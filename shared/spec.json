@@ -1,0 +1,2653 @@
+{
+ "slicer": {
+  "params": {
+   "mode": {
+    "type": "enum",
+    "label": "Split Mode",
+    "label_ja": "分割モード",
+    "options": [
+     "silence",
+     "transient",
+     "peak",
+     "pitch",
+     "grid",
+     "hybrid",
+     "manual"
+    ],
+    "default": "silence"
+   },
+   "threshold_db": {
+    "type": "float",
+    "label": "Threshold",
+    "label_ja": "スレッショルド",
+    "min": -90,
+    "max": 0,
+    "default": -40,
+    "unit": "dBFS",
+    "log": false
+   },
+   "release_threshold_db": {
+    "type": "float",
+    "label": "Release Threshold",
+    "label_ja": "リリース閾値",
+    "min": -96,
+    "max": 0,
+    "default": -46,
+    "unit": "dBFS",
+    "log": false
+   },
+   "min_silence_ms": {
+    "type": "float",
+    "label": "Min Silence",
+    "label_ja": "最小無音長",
+    "min": 5,
+    "max": 3000,
+    "default": 100,
+    "unit": "ms",
+    "log": true
+   },
+   "min_duration_ms": {
+    "type": "float",
+    "label": "Min Duration",
+    "label_ja": "最小長",
+    "min": 5,
+    "max": 5000,
+    "default": 50,
+    "unit": "ms",
+    "log": true
+   },
+   "max_duration_ms": {
+    "type": "float",
+    "label": "Max Duration",
+    "label_ja": "最大長",
+    "min": 50,
+    "max": 120000,
+    "default": 10000,
+    "unit": "ms",
+    "log": true
+   },
+   "short_policy": {
+    "type": "enum",
+    "label": "Short Regions",
+    "label_ja": "短い領域",
+    "options": [
+     "remove",
+     "merge"
+    ],
+    "default": "remove"
+   },
+   "pre_roll_ms": {
+    "type": "float",
+    "label": "Pre-roll",
+    "label_ja": "プリロール",
+    "min": 0,
+    "max": 500,
+    "default": 10,
+    "unit": "ms",
+    "log": false
+   },
+   "post_roll_ms": {
+    "type": "float",
+    "label": "Post-roll",
+    "label_ja": "ポストロール",
+    "min": 0,
+    "max": 2000,
+    "default": 50,
+    "unit": "ms",
+    "log": false
+   },
+   "rms_window_ms": {
+    "type": "float",
+    "label": "RMS Window",
+    "label_ja": "RMS窓",
+    "min": 2,
+    "max": 200,
+    "default": 20,
+    "unit": "ms",
+    "log": true
+   },
+   "hop_length_ms": {
+    "type": "float",
+    "label": "Hop",
+    "label_ja": "ホップ",
+    "min": 1,
+    "max": 50,
+    "default": 5,
+    "unit": "ms",
+    "log": true
+   },
+   "sensitivity": {
+    "type": "float",
+    "label": "Sensitivity",
+    "label_ja": "感度",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false
+   },
+   "min_onset_interval_ms": {
+    "type": "float",
+    "label": "Min Onset Interval",
+    "label_ja": "最小発音間隔",
+    "min": 10,
+    "max": 2000,
+    "default": 60,
+    "unit": "ms",
+    "log": true
+   },
+   "backtrack": {
+    "type": "bool",
+    "label": "Backtracking",
+    "label_ja": "立ち上がりへ遡る",
+    "default": true
+   },
+   "peak_valley_db": {
+    "type": "float",
+    "label": "Peak Valley",
+    "label_ja": "ピーク間の谷",
+    "min": 1,
+    "max": 40,
+    "default": 6,
+    "unit": "dB",
+    "log": false
+   },
+   "pitch_change_cents": {
+    "type": "float",
+    "label": "Pitch Change",
+    "label_ja": "音程変化",
+    "min": 30,
+    "max": 1200,
+    "default": 80,
+    "unit": "cent",
+    "log": false
+   },
+   "pitch_hold_ms": {
+    "type": "float",
+    "label": "Pitch Hold",
+    "label_ja": "継続時間",
+    "min": 20,
+    "max": 1000,
+    "default": 80,
+    "unit": "ms",
+    "log": false
+   },
+   "hybrid_pitch": {
+    "type": "bool",
+    "label": "Hybrid + Pitch",
+    "label_ja": "Hybridで音程も使う",
+    "default": false
+   },
+   "bpm": {
+    "type": "float",
+    "label": "BPM",
+    "label_ja": "BPM",
+    "min": 20,
+    "max": 400,
+    "default": 120,
+    "unit": "",
+    "log": false
+   },
+   "beats_per_bar": {
+    "type": "float",
+    "label": "Beats per Bar",
+    "label_ja": "1小節の拍数",
+    "min": 1,
+    "max": 16,
+    "default": 4,
+    "unit": "",
+    "log": false
+   },
+   "grid_offset_ms": {
+    "type": "float",
+    "label": "Grid Offset",
+    "label_ja": "グリッド開始",
+    "min": 0,
+    "max": 10000,
+    "default": 0,
+    "unit": "ms",
+    "log": false
+   },
+   "grid": {
+    "type": "enum",
+    "label": "Grid",
+    "label_ja": "グリッド",
+    "options": [
+     "bar",
+     "1/2",
+     "1/4",
+     "1/8",
+     "1/16",
+     "1/32"
+    ],
+    "default": "1/8"
+   },
+   "fade_in_ms": {
+    "type": "float",
+    "label": "Fade In",
+    "label_ja": "フェードイン",
+    "min": 0,
+    "max": 500,
+    "default": 2,
+    "unit": "ms",
+    "log": false
+   },
+   "fade_out_ms": {
+    "type": "float",
+    "label": "Fade Out",
+    "label_ja": "フェードアウト",
+    "min": 0,
+    "max": 2000,
+    "default": 5,
+    "unit": "ms",
+    "log": false
+   },
+   "zero_crossing": {
+    "type": "bool",
+    "label": "Zero Crossing",
+    "label_ja": "ゼロクロスに合わせる",
+    "default": true
+   },
+   "normalize": {
+    "type": "bool",
+    "label": "Normalize",
+    "label_ja": "ノーマライズ",
+    "default": false
+   },
+   "normalize_target_db": {
+    "type": "float",
+    "label": "Normalize Target",
+    "label_ja": "ノーマライズ目標",
+    "min": -24,
+    "max": 0,
+    "default": -1,
+    "unit": "dBFS",
+    "log": false
+   },
+   "remove_silence": {
+    "type": "bool",
+    "label": "Remove Silence",
+    "label_ja": "無音を除外",
+    "default": true
+   },
+   "pitch_detection": {
+    "type": "bool",
+    "label": "Pitch Detection",
+    "label_ja": "音程を検出",
+    "default": true
+   },
+   "auto_mapping": {
+    "type": "enum",
+    "label": "Auto Mapping",
+    "label_ja": "自動マッピング",
+    "options": [
+     "none",
+     "chromatic",
+     "pitch",
+     "instrument",
+     "drum"
+    ],
+    "default": "chromatic"
+   }
+  },
+  "presets": {
+   "Human Voice": {
+    "mode": "silence",
+    "threshold_db": -42,
+    "release_threshold_db": -50,
+    "min_silence_ms": 180,
+    "min_duration_ms": 120,
+    "pre_roll_ms": 25,
+    "post_roll_ms": 80
+   },
+   "Animal Voice": {
+    "mode": "silence",
+    "threshold_db": -38,
+    "release_threshold_db": -46,
+    "min_silence_ms": 120,
+    "min_duration_ms": 60,
+    "pre_roll_ms": 15,
+    "post_roll_ms": 80
+   },
+   "Sound Effects": {
+    "mode": "silence",
+    "threshold_db": -45,
+    "release_threshold_db": -55,
+    "min_silence_ms": 250,
+    "min_duration_ms": 40,
+    "post_roll_ms": 150,
+    "auto_mapping": "drum"
+   },
+   "Drum Loop": {
+    "mode": "transient",
+    "sensitivity": 0.55,
+    "min_onset_interval_ms": 50,
+    "pre_roll_ms": 2,
+    "post_roll_ms": 0,
+    "min_duration_ms": 30,
+    "pitch_detection": false,
+    "auto_mapping": "drum"
+   },
+   "Percussion": {
+    "mode": "hybrid",
+    "sensitivity": 0.6,
+    "min_onset_interval_ms": 40,
+    "threshold_db": -45,
+    "release_threshold_db": -55,
+    "pre_roll_ms": 3,
+    "post_roll_ms": 60,
+    "min_duration_ms": 25,
+    "auto_mapping": "drum"
+   },
+   "Piano": {
+    "mode": "hybrid",
+    "sensitivity": 0.4,
+    "min_onset_interval_ms": 90,
+    "threshold_db": -50,
+    "release_threshold_db": -60,
+    "pre_roll_ms": 5,
+    "post_roll_ms": 200,
+    "auto_mapping": "pitch"
+   },
+   "Guitar": {
+    "mode": "hybrid",
+    "sensitivity": 0.45,
+    "min_onset_interval_ms": 80,
+    "threshold_db": -46,
+    "release_threshold_db": -56,
+    "pre_roll_ms": 5,
+    "post_roll_ms": 150,
+    "auto_mapping": "pitch"
+   },
+   "Vocal Chop": {
+    "mode": "hybrid",
+    "sensitivity": 0.5,
+    "min_onset_interval_ms": 90,
+    "threshold_db": -40,
+    "release_threshold_db": -46,
+    "min_silence_ms": 60,
+    "min_duration_ms": 60,
+    "pre_roll_ms": 8,
+    "post_roll_ms": 20,
+    "hybrid_pitch": true
+   },
+   "Field Recording": {
+    "mode": "silence",
+    "threshold_db": -50,
+    "release_threshold_db": -54,
+    "min_silence_ms": 500,
+    "min_duration_ms": 200,
+    "max_duration_ms": 30000,
+    "pre_roll_ms": 50,
+    "post_roll_ms": 300
+   },
+   "Custom": {}
+  }
+ },
+ "ppq": 960,
+ "engine_sample_rate": 48000,
+ "sync": [
+  "free",
+  "1/1",
+  "1/2",
+  "1/2.",
+  "1/2t",
+  "1/4",
+  "1/4.",
+  "1/4t",
+  "1/8",
+  "1/8.",
+  "1/8t",
+  "1/16",
+  "1/16.",
+  "1/16t",
+  "1/32"
+ ],
+ "keys": [
+  "C",
+  "C#",
+  "D",
+  "D#",
+  "E",
+  "F",
+  "F#",
+  "G",
+  "G#",
+  "A",
+  "A#",
+  "B"
+ ],
+ "scales": {
+  "chromatic": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "major": [
+   0,
+   2,
+   4,
+   5,
+   7,
+   9,
+   11
+  ],
+  "minor": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   8,
+   10
+  ],
+  "harmonic_minor": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   8,
+   11
+  ],
+  "dorian": [
+   0,
+   2,
+   3,
+   5,
+   7,
+   9,
+   10
+  ],
+  "mixolydian": [
+   0,
+   2,
+   4,
+   5,
+   7,
+   9,
+   10
+  ],
+  "lydian": [
+   0,
+   2,
+   4,
+   6,
+   7,
+   9,
+   11
+  ],
+  "phrygian": [
+   0,
+   1,
+   3,
+   5,
+   7,
+   8,
+   10
+  ],
+  "major_pentatonic": [
+   0,
+   2,
+   4,
+   7,
+   9
+  ],
+  "minor_pentatonic": [
+   0,
+   3,
+   5,
+   7,
+   10
+  ]
+ },
+ "effects": {
+  "eq": {
+   "label": "Parametric EQ",
+   "label_ja": "パラメトリックEQ",
+   "params": {
+    "hp_on": {
+     "type": "bool",
+     "label": "HP On",
+     "label_ja": "HPオン",
+     "default": false
+    },
+    "hp_freq": {
+     "type": "float",
+     "label": "HP Freq",
+     "label_ja": "HP周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 30,
+     "unit": "Hz",
+     "log": true
+    },
+    "low_freq": {
+     "type": "float",
+     "label": "Low Freq",
+     "label_ja": "Low周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 100,
+     "unit": "Hz",
+     "log": true
+    },
+    "low_gain": {
+     "type": "float",
+     "label": "Low Gain",
+     "label_ja": "Lowゲイン",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "mid1_freq": {
+     "type": "float",
+     "label": "Mid1 Freq",
+     "label_ja": "Mid1周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 400,
+     "unit": "Hz",
+     "log": true
+    },
+    "mid1_gain": {
+     "type": "float",
+     "label": "Mid1 Gain",
+     "label_ja": "Mid1ゲイン",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "mid1_q": {
+     "type": "float",
+     "label": "Mid1 Q",
+     "label_ja": "Mid1 Q",
+     "min": 0.1,
+     "max": 18,
+     "default": 1,
+     "unit": "",
+     "log": true
+    },
+    "mid2_freq": {
+     "type": "float",
+     "label": "Mid2 Freq",
+     "label_ja": "Mid2周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 2500,
+     "unit": "Hz",
+     "log": true
+    },
+    "mid2_gain": {
+     "type": "float",
+     "label": "Mid2 Gain",
+     "label_ja": "Mid2ゲイン",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "mid2_q": {
+     "type": "float",
+     "label": "Mid2 Q",
+     "label_ja": "Mid2 Q",
+     "min": 0.1,
+     "max": 18,
+     "default": 1,
+     "unit": "",
+     "log": true
+    },
+    "high_freq": {
+     "type": "float",
+     "label": "High Freq",
+     "label_ja": "High周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 8000,
+     "unit": "Hz",
+     "log": true
+    },
+    "high_gain": {
+     "type": "float",
+     "label": "High Gain",
+     "label_ja": "Highゲイン",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "lp_on": {
+     "type": "bool",
+     "label": "LP On",
+     "label_ja": "LPオン",
+     "default": false
+    },
+    "lp_freq": {
+     "type": "float",
+     "label": "LP Freq",
+     "label_ja": "LP周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 18000,
+     "unit": "Hz",
+     "log": true
+    }
+   },
+   "presets": {}
+  },
+  "compressor": {
+   "label": "Compressor",
+   "label_ja": "コンプレッサー",
+   "params": {
+    "threshold": {
+     "type": "float",
+     "label": "Threshold",
+     "label_ja": "スレッショルド",
+     "min": -60,
+     "max": 0,
+     "default": -18,
+     "unit": "dB",
+     "log": false
+    },
+    "ratio": {
+     "type": "float",
+     "label": "Ratio",
+     "label_ja": "レシオ",
+     "min": 1,
+     "max": 30,
+     "default": 4,
+     "unit": ":1",
+     "log": true
+    },
+    "attack": {
+     "type": "float",
+     "label": "Attack",
+     "label_ja": "アタック",
+     "min": 0.1,
+     "max": 200,
+     "default": 10,
+     "unit": "ms",
+     "log": true
+    },
+    "release": {
+     "type": "float",
+     "label": "Release",
+     "label_ja": "リリース",
+     "min": 5,
+     "max": 2000,
+     "default": 120,
+     "unit": "ms",
+     "log": true
+    },
+    "knee": {
+     "type": "float",
+     "label": "Knee",
+     "label_ja": "ニー",
+     "min": 0,
+     "max": 24,
+     "default": 6,
+     "unit": "dB",
+     "log": false
+    },
+    "makeup": {
+     "type": "float",
+     "label": "Makeup",
+     "label_ja": "メイクアップ",
+     "min": -12,
+     "max": 36,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "sidechain": {
+     "type": "track",
+     "label": "Sidechain",
+     "label_ja": "サイドチェーン",
+     "default": ""
+    }
+   },
+   "presets": {}
+  },
+  "limiter": {
+   "label": "Limiter",
+   "label_ja": "リミッター",
+   "params": {
+    "gain": {
+     "type": "float",
+     "label": "Input Gain",
+     "label_ja": "入力ゲイン",
+     "min": -12,
+     "max": 36,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "ceiling": {
+     "type": "float",
+     "label": "Ceiling",
+     "label_ja": "シーリング",
+     "min": -24,
+     "max": 0,
+     "default": -1,
+     "unit": "dB",
+     "log": false
+    },
+    "release": {
+     "type": "float",
+     "label": "Release",
+     "label_ja": "リリース",
+     "min": 5,
+     "max": 1000,
+     "default": 80,
+     "unit": "ms",
+     "log": true
+    }
+   },
+   "presets": {}
+  },
+  "gate": {
+   "label": "Noise Gate",
+   "label_ja": "ノイズゲート",
+   "params": {
+    "threshold": {
+     "type": "float",
+     "label": "Threshold",
+     "label_ja": "スレッショルド",
+     "min": -80,
+     "max": 0,
+     "default": -45,
+     "unit": "dB",
+     "log": false
+    },
+    "attack": {
+     "type": "float",
+     "label": "Attack",
+     "label_ja": "アタック",
+     "min": 0.1,
+     "max": 100,
+     "default": 1,
+     "unit": "ms",
+     "log": true
+    },
+    "hold": {
+     "type": "float",
+     "label": "Hold",
+     "label_ja": "ホールド",
+     "min": 0,
+     "max": 500,
+     "default": 40,
+     "unit": "ms",
+     "log": false
+    },
+    "release": {
+     "type": "float",
+     "label": "Release",
+     "label_ja": "リリース",
+     "min": 5,
+     "max": 2000,
+     "default": 100,
+     "unit": "ms",
+     "log": true
+    },
+    "range": {
+     "type": "float",
+     "label": "Range",
+     "label_ja": "減衰量",
+     "min": -90,
+     "max": 0,
+     "default": -80,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "reverb": {
+   "label": "Reverb",
+   "label_ja": "リバーブ",
+   "params": {
+    "decay": {
+     "type": "float",
+     "label": "Decay",
+     "label_ja": "ディケイ",
+     "min": 0.1,
+     "max": 15,
+     "default": 2,
+     "unit": "s",
+     "log": true
+    },
+    "size": {
+     "type": "float",
+     "label": "Size",
+     "label_ja": "サイズ",
+     "min": 0.2,
+     "max": 2,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "predelay": {
+     "type": "float",
+     "label": "Pre-delay",
+     "label_ja": "プリディレイ",
+     "min": 0,
+     "max": 200,
+     "default": 15,
+     "unit": "ms",
+     "log": false
+    },
+    "damping": {
+     "type": "float",
+     "label": "Damping",
+     "label_ja": "高域減衰",
+     "min": 20,
+     "max": 20000,
+     "default": 7000,
+     "unit": "Hz",
+     "log": true
+    },
+    "low_cut": {
+     "type": "float",
+     "label": "Low Cut",
+     "label_ja": "ローカット",
+     "min": 20,
+     "max": 20000,
+     "default": 180,
+     "unit": "Hz",
+     "log": true
+    },
+    "width": {
+     "type": "float",
+     "label": "Width",
+     "label_ja": "広がり",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "delay": {
+   "label": "Delay",
+   "label_ja": "ディレイ",
+   "params": {
+    "sync": {
+     "type": "enum",
+     "label": "Sync",
+     "label_ja": "同期",
+     "options": [
+      "free",
+      "1/1",
+      "1/2",
+      "1/2.",
+      "1/2t",
+      "1/4",
+      "1/4.",
+      "1/4t",
+      "1/8",
+      "1/8.",
+      "1/8t",
+      "1/16",
+      "1/16.",
+      "1/16t",
+      "1/32"
+     ],
+     "default": "1/8."
+    },
+    "time": {
+     "type": "float",
+     "label": "Time",
+     "label_ja": "タイム",
+     "min": 1,
+     "max": 2000,
+     "default": 300,
+     "unit": "ms",
+     "log": true
+    },
+    "feedback": {
+     "type": "float",
+     "label": "Feedback",
+     "label_ja": "フィードバック",
+     "min": 0,
+     "max": 0.98,
+     "default": 0.35,
+     "unit": "",
+     "log": false
+    },
+    "ping_pong": {
+     "type": "bool",
+     "label": "Ping-pong",
+     "label_ja": "ピンポン",
+     "default": true
+    },
+    "low_cut": {
+     "type": "float",
+     "label": "Low Cut",
+     "label_ja": "ローカット",
+     "min": 20,
+     "max": 20000,
+     "default": 200,
+     "unit": "Hz",
+     "log": true
+    },
+    "high_cut": {
+     "type": "float",
+     "label": "High Cut",
+     "label_ja": "ハイカット",
+     "min": 20,
+     "max": 20000,
+     "default": 8000,
+     "unit": "Hz",
+     "log": true
+    }
+   },
+   "presets": {}
+  },
+  "chorus": {
+   "label": "Chorus",
+   "label_ja": "コーラス",
+   "params": {
+    "rate": {
+     "type": "float",
+     "label": "Rate",
+     "label_ja": "レート",
+     "min": 0.02,
+     "max": 10,
+     "default": 0.8,
+     "unit": "Hz",
+     "log": true
+    },
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 10,
+     "default": 3,
+     "unit": "ms",
+     "log": false
+    },
+    "delay": {
+     "type": "float",
+     "label": "Delay",
+     "label_ja": "ディレイ",
+     "min": 1,
+     "max": 40,
+     "default": 12,
+     "unit": "ms",
+     "log": false
+    },
+    "spread": {
+     "type": "float",
+     "label": "Spread",
+     "label_ja": "広がり",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "flanger": {
+   "label": "Flanger",
+   "label_ja": "フランジャー",
+   "params": {
+    "rate": {
+     "type": "float",
+     "label": "Rate",
+     "label_ja": "レート",
+     "min": 0.02,
+     "max": 10,
+     "default": 0.3,
+     "unit": "Hz",
+     "log": true
+    },
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 5,
+     "default": 2,
+     "unit": "ms",
+     "log": false
+    },
+    "delay": {
+     "type": "float",
+     "label": "Delay",
+     "label_ja": "ディレイ",
+     "min": 0.1,
+     "max": 10,
+     "default": 1,
+     "unit": "ms",
+     "log": false
+    },
+    "feedback": {
+     "type": "float",
+     "label": "Feedback",
+     "label_ja": "フィードバック",
+     "min": -0.95,
+     "max": 0.95,
+     "default": 0.6,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "phaser": {
+   "label": "Phaser",
+   "label_ja": "フェイザー",
+   "params": {
+    "rate": {
+     "type": "float",
+     "label": "Rate",
+     "label_ja": "レート",
+     "min": 0.02,
+     "max": 10,
+     "default": 0.4,
+     "unit": "Hz",
+     "log": true
+    },
+    "center": {
+     "type": "float",
+     "label": "Center",
+     "label_ja": "中心周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 900,
+     "unit": "Hz",
+     "log": true
+    },
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 4,
+     "default": 2,
+     "unit": "oct",
+     "log": false
+    },
+    "feedback": {
+     "type": "float",
+     "label": "Feedback",
+     "label_ja": "フィードバック",
+     "min": -0.95,
+     "max": 0.95,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "distortion": {
+   "label": "Distortion",
+   "label_ja": "ディストーション",
+   "params": {
+    "mode": {
+     "type": "enum",
+     "label": "Mode",
+     "label_ja": "モード",
+     "options": [
+      "hard",
+      "fold",
+      "fuzz",
+      "rectify",
+      "sine"
+     ],
+     "default": "hard"
+    },
+    "drive": {
+     "type": "float",
+     "label": "Drive",
+     "label_ja": "ドライブ",
+     "min": 0,
+     "max": 60,
+     "default": 18,
+     "unit": "dB",
+     "log": false
+    },
+    "bias": {
+     "type": "float",
+     "label": "Bias",
+     "label_ja": "バイアス",
+     "min": -1,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false
+    },
+    "tone": {
+     "type": "float",
+     "label": "Tone",
+     "label_ja": "トーン",
+     "min": 20,
+     "max": 20000,
+     "default": 16000,
+     "unit": "Hz",
+     "log": true
+    },
+    "output": {
+     "type": "float",
+     "label": "Output",
+     "label_ja": "出力",
+     "min": -36,
+     "max": 12,
+     "default": -6,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {
+    "Intentional Clip": {
+     "mode": "hard",
+     "drive": 24,
+     "output": -8
+    },
+    "Blown 808": {
+     "mode": "fuzz",
+     "drive": 30,
+     "tone": 6000,
+     "output": -10
+    },
+    "Glitch Fold": {
+     "mode": "fold",
+     "drive": 20,
+     "output": -10
+    }
+   }
+  },
+  "saturation": {
+   "label": "Saturation",
+   "label_ja": "サチュレーション",
+   "params": {
+    "drive": {
+     "type": "float",
+     "label": "Drive",
+     "label_ja": "ドライブ",
+     "min": 0,
+     "max": 36,
+     "default": 6,
+     "unit": "dB",
+     "log": false
+    },
+    "warmth": {
+     "type": "float",
+     "label": "Warmth",
+     "label_ja": "偶数倍音",
+     "min": 0,
+     "max": 1,
+     "default": 0.2,
+     "unit": "",
+     "log": false
+    },
+    "output": {
+     "type": "float",
+     "label": "Output",
+     "label_ja": "出力",
+     "min": -24,
+     "max": 12,
+     "default": -2,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "bitcrusher": {
+   "label": "Bitcrusher",
+   "label_ja": "ビットクラッシャー",
+   "params": {
+    "bits": {
+     "type": "float",
+     "label": "Bits",
+     "label_ja": "ビット",
+     "min": 1,
+     "max": 16,
+     "default": 8,
+     "unit": "bit",
+     "log": false
+    },
+    "rate": {
+     "type": "float",
+     "label": "Sample Rate",
+     "label_ja": "サンプルレート",
+     "min": 200,
+     "max": 48000,
+     "default": 11025,
+     "unit": "Hz",
+     "log": true
+    },
+    "jitter": {
+     "type": "float",
+     "label": "Jitter",
+     "label_ja": "ジッター",
+     "min": 0,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {
+    "8bit Kawaii": {
+     "bits": 8,
+     "rate": 11025
+    },
+    "Broken Phone": {
+     "bits": 5,
+     "rate": 5000,
+     "jitter": 0.3
+    }
+   }
+  },
+  "highpass": {
+   "label": "High Pass Filter",
+   "label_ja": "ハイパスフィルター",
+   "params": {
+    "freq": {
+     "type": "float",
+     "label": "Frequency",
+     "label_ja": "周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 120,
+     "unit": "Hz",
+     "log": true
+    },
+    "q": {
+     "type": "float",
+     "label": "Resonance",
+     "label_ja": "レゾナンス",
+     "min": 0.1,
+     "max": 18,
+     "default": 0.707,
+     "unit": "",
+     "log": true
+    },
+    "slope": {
+     "type": "enum",
+     "label": "Slope",
+     "label_ja": "傾斜",
+     "options": [
+      "12",
+      "24"
+     ],
+     "default": "12"
+    }
+   },
+   "presets": {}
+  },
+  "lowpass": {
+   "label": "Low Pass Filter",
+   "label_ja": "ローパスフィルター",
+   "params": {
+    "freq": {
+     "type": "float",
+     "label": "Frequency",
+     "label_ja": "周波数",
+     "min": 20,
+     "max": 20000,
+     "default": 8000,
+     "unit": "Hz",
+     "log": true
+    },
+    "q": {
+     "type": "float",
+     "label": "Resonance",
+     "label_ja": "レゾナンス",
+     "min": 0.1,
+     "max": 18,
+     "default": 0.707,
+     "unit": "",
+     "log": true
+    },
+    "slope": {
+     "type": "enum",
+     "label": "Slope",
+     "label_ja": "傾斜",
+     "options": [
+      "12",
+      "24"
+     ],
+     "default": "12"
+    }
+   },
+   "presets": {}
+  },
+  "width": {
+   "label": "Stereo Width",
+   "label_ja": "ステレオ幅",
+   "params": {
+    "width": {
+     "type": "float",
+     "label": "Width",
+     "label_ja": "幅",
+     "min": 0,
+     "max": 2,
+     "default": 1.2,
+     "unit": "",
+     "log": false
+    },
+    "mono_below": {
+     "type": "float",
+     "label": "Mono Below",
+     "label_ja": "低域モノ化",
+     "min": 0,
+     "max": 500,
+     "default": 0,
+     "unit": "Hz",
+     "log": false
+    }
+   },
+   "presets": {}
+  },
+  "autotune": {
+   "label": "Auto-Tune",
+   "label_ja": "オートチューン",
+   "params": {
+    "key": {
+     "type": "enum",
+     "label": "Key",
+     "label_ja": "キー",
+     "options": [
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B"
+     ],
+     "default": "C"
+    },
+    "scale": {
+     "type": "enum",
+     "label": "Scale",
+     "label_ja": "スケール",
+     "options": [
+      "chromatic",
+      "major",
+      "minor",
+      "harmonic_minor",
+      "dorian",
+      "mixolydian",
+      "lydian",
+      "phrygian",
+      "major_pentatonic",
+      "minor_pentatonic"
+     ],
+     "default": "chromatic"
+    },
+    "speed": {
+     "type": "float",
+     "label": "Retune Speed",
+     "label_ja": "リチューン速度",
+     "min": 0,
+     "max": 400,
+     "default": 0,
+     "unit": "ms",
+     "log": false
+    },
+    "amount": {
+     "type": "float",
+     "label": "Amount",
+     "label_ja": "補正量",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "transpose": {
+     "type": "float",
+     "label": "Transpose",
+     "label_ja": "移調",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "reference": {
+     "type": "float",
+     "label": "A4",
+     "label_ja": "基準A4",
+     "min": 400,
+     "max": 480,
+     "default": 440,
+     "unit": "Hz",
+     "log": false
+    },
+    "min_freq": {
+     "type": "float",
+     "label": "Min Freq",
+     "label_ja": "最低検出音",
+     "min": 60,
+     "max": 400,
+     "default": 75,
+     "unit": "Hz",
+     "log": false
+    },
+    "max_freq": {
+     "type": "float",
+     "label": "Max Freq",
+     "label_ja": "最高検出音",
+     "min": 300,
+     "max": 1500,
+     "default": 1100,
+     "unit": "Hz",
+     "log": false
+    }
+   },
+   "presets": {
+    "Kawaii Hard Tune": {
+     "speed": 0,
+     "amount": 1
+    },
+    "Natural": {
+     "speed": 80,
+     "amount": 0.8
+    },
+    "Hyperpop +5": {
+     "speed": 0,
+     "transpose": 5
+    },
+    "Chipmunk +12": {
+     "speed": 0,
+     "transpose": 12
+    }
+   }
+  },
+  "ott": {
+   "label": "OTT Multiband",
+   "label_ja": "OTTマルチバンド",
+   "params": {
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    },
+    "time": {
+     "type": "float",
+     "label": "Time",
+     "label_ja": "タイム",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "unit": "x",
+     "log": true
+    },
+    "low": {
+     "type": "float",
+     "label": "Low",
+     "label_ja": "Low",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "mid": {
+     "type": "float",
+     "label": "Mid",
+     "label_ja": "Mid",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "high": {
+     "type": "float",
+     "label": "High",
+     "label_ja": "High",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "output": {
+     "type": "float",
+     "label": "Output",
+     "label_ja": "出力",
+     "min": -36,
+     "max": 12,
+     "default": -6,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {
+    "Future Bass": {
+     "depth": 0.6
+    },
+    "Max Hyperpop": {
+     "depth": 1,
+     "time": 0.5,
+     "output": -10
+    }
+   }
+  },
+  "pump": {
+   "label": "Pump (Ducking)",
+   "label_ja": "ポンプ(ダッキング)",
+   "params": {
+    "sync": {
+     "type": "enum",
+     "label": "Rate",
+     "label_ja": "周期",
+     "options": [
+      "1/1",
+      "1/2",
+      "1/2.",
+      "1/2t",
+      "1/4",
+      "1/4.",
+      "1/4t",
+      "1/8",
+      "1/8.",
+      "1/8t",
+      "1/16",
+      "1/16.",
+      "1/16t",
+      "1/32"
+     ],
+     "default": "1/4"
+    },
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 1,
+     "default": 0.85,
+     "unit": "",
+     "log": false
+    },
+    "curve": {
+     "type": "float",
+     "label": "Curve",
+     "label_ja": "カーブ",
+     "min": 0.2,
+     "max": 6,
+     "default": 1.6,
+     "unit": "",
+     "log": true
+    },
+    "attack": {
+     "type": "float",
+     "label": "Attack",
+     "label_ja": "アタック",
+     "min": 0,
+     "max": 50,
+     "default": 3,
+     "unit": "ms",
+     "log": false
+    },
+    "length": {
+     "type": "float",
+     "label": "Length",
+     "label_ja": "長さ",
+     "min": 0.1,
+     "max": 1,
+     "default": 0.9,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {
+    "4-on-the-floor": {
+     "sync": "1/4"
+    },
+    "Future Bass 1/2": {
+     "sync": "1/2",
+     "curve": 2.2
+    }
+   }
+  }
+ },
+ "synth": {
+  "params": {
+   "osc1_wave": {
+    "type": "enum",
+    "label": "Osc1 Wave",
+    "label_ja": "Osc1波形",
+    "options": [
+     "sine",
+     "square",
+     "sawtooth",
+     "triangle",
+     "pulse25",
+     "pulse12",
+     "noise",
+     "off"
+    ],
+    "default": "sawtooth"
+   },
+   "osc1_level": {
+    "type": "float",
+    "label": "Osc1 Level",
+    "label_ja": "Osc1レベル",
+    "min": 0,
+    "max": 1,
+    "default": 0.8,
+    "unit": "",
+    "log": false
+   },
+   "osc1_semi": {
+    "type": "float",
+    "label": "Osc1 Semi",
+    "label_ja": "Osc1半音",
+    "min": -36,
+    "max": 36,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "osc2_wave": {
+    "type": "enum",
+    "label": "Osc2 Wave",
+    "label_ja": "Osc2波形",
+    "options": [
+     "sine",
+     "square",
+     "sawtooth",
+     "triangle",
+     "pulse25",
+     "pulse12",
+     "noise",
+     "off"
+    ],
+    "default": "off"
+   },
+   "osc2_level": {
+    "type": "float",
+    "label": "Osc2 Level",
+    "label_ja": "Osc2レベル",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false
+   },
+   "osc2_semi": {
+    "type": "float",
+    "label": "Osc2 Semi",
+    "label_ja": "Osc2半音",
+    "min": -36,
+    "max": 36,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "osc2_fine": {
+    "type": "float",
+    "label": "Osc2 Fine",
+    "label_ja": "Osc2微調整",
+    "min": -100,
+    "max": 100,
+    "default": 0,
+    "unit": "cent",
+    "log": false
+   },
+   "unison": {
+    "type": "float",
+    "label": "Unison",
+    "label_ja": "ユニゾン",
+    "min": 1,
+    "max": 9,
+    "default": 1,
+    "unit": "",
+    "log": false
+   },
+   "detune": {
+    "type": "float",
+    "label": "Detune",
+    "label_ja": "デチューン",
+    "min": 0,
+    "max": 100,
+    "default": 18,
+    "unit": "cent",
+    "log": false
+   },
+   "spread": {
+    "type": "float",
+    "label": "Spread",
+    "label_ja": "広がり",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "unit": "",
+    "log": false
+   },
+   "sub_level": {
+    "type": "float",
+    "label": "Sub Level",
+    "label_ja": "サブ",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "noise_level": {
+    "type": "float",
+    "label": "Noise",
+    "label_ja": "ノイズ",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "fm_amount": {
+    "type": "float",
+    "label": "FM (Osc2→1)",
+    "label_ja": "FM量",
+    "min": 0,
+    "max": 8,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "attack": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 5000,
+    "default": 4,
+    "unit": "ms",
+    "log": false
+   },
+   "decay": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "ディケイ",
+    "min": 1,
+    "max": 8000,
+    "default": 200,
+    "unit": "ms",
+    "log": true
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.8,
+    "unit": "",
+    "log": false
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 1,
+    "max": 8000,
+    "default": 120,
+    "unit": "ms",
+    "log": true
+   },
+   "filter_type": {
+    "type": "enum",
+    "label": "Filter",
+    "label_ja": "フィルター",
+    "options": [
+     "lowpass",
+     "highpass",
+     "bandpass",
+     "off"
+    ],
+    "default": "lowpass"
+   },
+   "cutoff": {
+    "type": "float",
+    "label": "Cutoff",
+    "label_ja": "カットオフ",
+    "min": 20,
+    "max": 20000,
+    "default": 12000,
+    "unit": "Hz",
+    "log": true
+   },
+   "resonance": {
+    "type": "float",
+    "label": "Resonance",
+    "label_ja": "レゾナンス",
+    "min": 0.3,
+    "max": 18,
+    "default": 0.7,
+    "unit": "",
+    "log": true
+   },
+   "fenv_amount": {
+    "type": "float",
+    "label": "Filter Env",
+    "label_ja": "フィルターEnv量",
+    "min": -8,
+    "max": 8,
+    "default": 0,
+    "unit": "oct",
+    "log": false
+   },
+   "fenv_attack": {
+    "type": "float",
+    "label": "F.Attack",
+    "label_ja": "F.アタック",
+    "min": 0,
+    "max": 5000,
+    "default": 1,
+    "unit": "ms",
+    "log": false
+   },
+   "fenv_decay": {
+    "type": "float",
+    "label": "F.Decay",
+    "label_ja": "F.ディケイ",
+    "min": 1,
+    "max": 8000,
+    "default": 250,
+    "unit": "ms",
+    "log": true
+   },
+   "fenv_sustain": {
+    "type": "float",
+    "label": "F.Sustain",
+    "label_ja": "F.サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "keytrack": {
+    "type": "float",
+    "label": "Key Track",
+    "label_ja": "キートラック",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "penv_amount": {
+    "type": "float",
+    "label": "Pitch Env",
+    "label_ja": "ピッチEnv量",
+    "min": -60,
+    "max": 60,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "penv_decay": {
+    "type": "float",
+    "label": "P.Decay",
+    "label_ja": "P.ディケイ",
+    "min": 1,
+    "max": 2000,
+    "default": 60,
+    "unit": "ms",
+    "log": true
+   },
+   "lfo_wave": {
+    "type": "enum",
+    "label": "LFO Wave",
+    "label_ja": "LFO波形",
+    "options": [
+     "sine",
+     "square",
+     "sawtooth",
+     "triangle"
+    ],
+    "default": "sine"
+   },
+   "lfo_sync": {
+    "type": "enum",
+    "label": "LFO Sync",
+    "label_ja": "LFO同期",
+    "options": [
+     "free",
+     "1/1",
+     "1/2",
+     "1/2.",
+     "1/2t",
+     "1/4",
+     "1/4.",
+     "1/4t",
+     "1/8",
+     "1/8.",
+     "1/8t",
+     "1/16",
+     "1/16.",
+     "1/16t",
+     "1/32"
+    ],
+    "default": "free"
+   },
+   "lfo_rate": {
+    "type": "float",
+    "label": "LFO Rate",
+    "label_ja": "LFOレート",
+    "min": 0.02,
+    "max": 40,
+    "default": 5,
+    "unit": "Hz",
+    "log": true
+   },
+   "lfo_pitch": {
+    "type": "float",
+    "label": "LFO→Pitch",
+    "label_ja": "LFO→ピッチ",
+    "min": 0,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "lfo_filter": {
+    "type": "float",
+    "label": "LFO→Filter",
+    "label_ja": "LFO→フィルター",
+    "min": 0,
+    "max": 6,
+    "default": 0,
+    "unit": "oct",
+    "log": false
+   },
+   "lfo_amp": {
+    "type": "float",
+    "label": "LFO→Amp",
+    "label_ja": "LFO→音量",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "burst": {
+    "type": "float",
+    "label": "Burst",
+    "label_ja": "連打",
+    "min": 1,
+    "max": 6,
+    "default": 1,
+    "unit": "",
+    "log": false
+   },
+   "drive": {
+    "type": "float",
+    "label": "Drive",
+    "label_ja": "ドライブ",
+    "min": 0,
+    "max": 48,
+    "default": 0,
+    "unit": "dB",
+    "log": false
+   },
+   "fixed_pitch": {
+    "type": "float",
+    "label": "Fixed Pitch",
+    "label_ja": "固定音高(0=無効)",
+    "min": 0,
+    "max": 127,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "mono": {
+    "type": "bool",
+    "label": "Mono",
+    "label_ja": "モノ",
+    "default": false
+   },
+   "portamento": {
+    "type": "float",
+    "label": "Portamento",
+    "label_ja": "ポルタメント",
+    "min": 0,
+    "max": 1000,
+    "default": 0,
+    "unit": "ms",
+    "log": false
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "ベロシティ感度",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "unit": "",
+    "log": false
+   },
+   "gain": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "ゲイン",
+    "min": -36,
+    "max": 12,
+    "default": -8,
+    "unit": "dB",
+    "log": false
+   }
+  },
+  "presets": {
+   "Synth Bass": {
+    "osc1_wave": "sawtooth",
+    "osc2_wave": "square",
+    "osc2_level": 0.4,
+    "sub_level": 0.6,
+    "cutoff": 500,
+    "resonance": 1.6,
+    "fenv_amount": 2.5,
+    "fenv_decay": 180,
+    "sustain": 0.7,
+    "decay": 250,
+    "release": 80,
+    "mono": true,
+    "portamento": 25
+   },
+   "Synth Lead": {
+    "osc1_wave": "sawtooth",
+    "osc2_wave": "square",
+    "osc2_level": 0.4,
+    "osc2_fine": 7,
+    "unison": 3,
+    "detune": 12,
+    "cutoff": 6000,
+    "lfo_pitch": 0.12,
+    "release": 150,
+    "mono": true,
+    "portamento": 30
+   },
+   "Pad": {
+    "osc1_wave": "sawtooth",
+    "osc2_wave": "triangle",
+    "osc2_semi": 12,
+    "unison": 5,
+    "detune": 20,
+    "cutoff": 1800,
+    "attack": 500,
+    "decay": 1500,
+    "release": 1200,
+    "lfo_filter": 0.4,
+    "lfo_rate": 0.2,
+    "gain": -12
+   },
+   "Pluck": {
+    "osc1_wave": "sawtooth",
+    "osc2_wave": "square",
+    "osc2_semi": 12,
+    "osc2_level": 0.3,
+    "unison": 3,
+    "cutoff": 900,
+    "fenv_amount": 4,
+    "fenv_decay": 160,
+    "attack": 0,
+    "decay": 350,
+    "sustain": 0,
+    "release": 250
+   },
+   "Electric Keys": {
+    "osc1_wave": "sine",
+    "osc2_wave": "sine",
+    "osc2_semi": 0,
+    "osc2_level": 0,
+    "fm_amount": 1.2,
+    "sub_level": 0.1,
+    "attack": 1,
+    "decay": 2200,
+    "sustain": 0.15,
+    "release": 300,
+    "lfo_amp": 0.15,
+    "lfo_rate": 4.5,
+    "filter_type": "off"
+   },
+   "Kick": {
+    "osc1_wave": "sine",
+    "osc1_level": 1,
+    "attack": 0,
+    "decay": 320,
+    "sustain": 0,
+    "release": 40,
+    "penv_amount": 36,
+    "penv_decay": 45,
+    "fixed_pitch": 31,
+    "drive": 10,
+    "filter_type": "off",
+    "mono": true,
+    "gain": -3,
+    "velocity_sens": 0.5
+   },
+   "Snare": {
+    "osc1_wave": "triangle",
+    "osc1_level": 0.6,
+    "noise_level": 0.8,
+    "attack": 0,
+    "decay": 170,
+    "sustain": 0,
+    "release": 60,
+    "penv_amount": 14,
+    "penv_decay": 30,
+    "fixed_pitch": 55,
+    "filter_type": "highpass",
+    "cutoff": 180,
+    "drive": 6,
+    "gain": -5
+   },
+   "Hi-Hat": {
+    "osc1_wave": "off",
+    "noise_level": 1,
+    "attack": 0,
+    "decay": 45,
+    "sustain": 0,
+    "release": 25,
+    "filter_type": "highpass",
+    "cutoff": 8000,
+    "resonance": 1.2,
+    "fixed_pitch": 60,
+    "gain": -9
+   },
+   "Open Hat": {
+    "osc1_wave": "off",
+    "noise_level": 1,
+    "attack": 0,
+    "decay": 320,
+    "sustain": 0,
+    "release": 120,
+    "filter_type": "highpass",
+    "cutoff": 7000,
+    "resonance": 1.2,
+    "fixed_pitch": 60,
+    "gain": -11
+   },
+   "Clap": {
+    "osc1_wave": "off",
+    "noise_level": 1,
+    "attack": 0,
+    "decay": 180,
+    "sustain": 0,
+    "release": 80,
+    "filter_type": "bandpass",
+    "cutoff": 1500,
+    "resonance": 1.1,
+    "burst": 4,
+    "fixed_pitch": 60,
+    "gain": 0
+   },
+   "Kawaii Supersaw": {
+    "osc1_wave": "sawtooth",
+    "osc2_wave": "square",
+    "osc2_semi": 12,
+    "osc2_level": 0.25,
+    "unison": 7,
+    "detune": 24,
+    "spread": 1,
+    "sub_level": 0.2,
+    "cutoff": 9000,
+    "attack": 6,
+    "decay": 400,
+    "sustain": 0.85,
+    "release": 180,
+    "gain": -13
+   },
+   "Future Bass Wobble": {
+    "osc1_wave": "sawtooth",
+    "unison": 7,
+    "detune": 26,
+    "spread": 1,
+    "sub_level": 0.25,
+    "cutoff": 1200,
+    "resonance": 1.2,
+    "lfo_sync": "1/8t",
+    "lfo_filter": 3,
+    "attack": 10,
+    "release": 200,
+    "gain": -11
+   },
+   "Chiptune": {
+    "osc1_wave": "pulse25",
+    "osc1_level": 0.7,
+    "attack": 0,
+    "decay": 200,
+    "sustain": 0.6,
+    "release": 40,
+    "filter_type": "off",
+    "lfo_pitch": 0.15,
+    "lfo_rate": 6,
+    "gain": -13
+   },
+   "Kawaii Bell": {
+    "osc1_wave": "sine",
+    "osc2_wave": "sine",
+    "osc2_semi": 19,
+    "osc2_level": 0.15,
+    "fm_amount": 2.2,
+    "attack": 0,
+    "decay": 900,
+    "sustain": 0,
+    "release": 700,
+    "filter_type": "off",
+    "gain": -10
+   },
+   "808": {
+    "osc1_wave": "sine",
+    "osc1_level": 1,
+    "attack": 1,
+    "decay": 2500,
+    "sustain": 0.5,
+    "release": 150,
+    "penv_amount": 18,
+    "penv_decay": 40,
+    "drive": 14,
+    "filter_type": "lowpass",
+    "cutoff": 2500,
+    "mono": true,
+    "portamento": 60,
+    "gain": -6
+   },
+   "Hyperpop Metal": {
+    "osc1_wave": "square",
+    "osc2_wave": "sine",
+    "osc2_semi": 7,
+    "osc2_level": 0.2,
+    "fm_amount": 5,
+    "unison": 3,
+    "detune": 30,
+    "cutoff": 7000,
+    "decay": 300,
+    "sustain": 0.5,
+    "drive": 24,
+    "gain": -14
+   },
+   "Laser Tom": {
+    "osc1_wave": "square",
+    "osc1_level": 0.6,
+    "attack": 0,
+    "decay": 220,
+    "sustain": 0,
+    "release": 40,
+    "penv_amount": 30,
+    "penv_decay": 120,
+    "cutoff": 5000,
+    "gain": -9
+   }
+  }
+ },
+ "drumkit": {
+  "35": "Kick",
+  "36": "Kick",
+  "37": "Laser Tom",
+  "38": "Snare",
+  "39": "Clap",
+  "40": "Snare",
+  "42": "Hi-Hat",
+  "44": "Hi-Hat",
+  "46": "Open Hat",
+  "48": "Laser Tom"
+ },
+ "sampler": {
+  "params": {
+   "mode": {
+    "type": "enum",
+    "label": "Pitch Mode",
+    "label_ja": "音程モード",
+    "options": [
+     "classic",
+     "pitch_shift"
+    ],
+    "default": "classic"
+   },
+   "coarse_tune": {
+    "type": "float",
+    "label": "Coarse",
+    "label_ja": "粗調整",
+    "min": -48,
+    "max": 48,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "fine_tune": {
+    "type": "float",
+    "label": "Fine",
+    "label_ja": "微調整",
+    "min": -100,
+    "max": 100,
+    "default": 0,
+    "unit": "cent",
+    "log": false
+   },
+   "gain": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "ゲイン",
+    "min": -48,
+    "max": 24,
+    "default": 0,
+    "unit": "dB",
+    "log": false
+   },
+   "pan": {
+    "type": "float",
+    "label": "Pan",
+    "label_ja": "パン",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "attack": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 5000,
+    "default": 1,
+    "unit": "ms",
+    "log": false
+   },
+   "decay": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "ディケイ",
+    "min": 1,
+    "max": 8000,
+    "default": 200,
+    "unit": "ms",
+    "log": true
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 1,
+    "unit": "",
+    "log": false
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 1,
+    "max": 8000,
+    "default": 60,
+    "unit": "ms",
+    "log": true
+   },
+   "lowpass": {
+    "type": "float",
+    "label": "Low Pass",
+    "label_ja": "ローパス",
+    "min": 20,
+    "max": 20000,
+    "default": 20000,
+    "unit": "Hz",
+    "log": true
+   },
+   "highpass": {
+    "type": "float",
+    "label": "High Pass",
+    "label_ja": "ハイパス",
+    "min": 20,
+    "max": 20000,
+    "default": 20,
+    "unit": "Hz",
+    "log": true
+   },
+   "resonance": {
+    "type": "float",
+    "label": "Resonance",
+    "label_ja": "レゾナンス",
+    "min": 0.3,
+    "max": 18,
+    "default": 0.707,
+    "unit": "",
+    "log": true
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "ベロシティ感度",
+    "min": 0,
+    "max": 1,
+    "default": 0.7,
+    "unit": "",
+    "log": false
+   },
+   "polyphony": {
+    "type": "float",
+    "label": "Polyphony",
+    "label_ja": "最大発音数",
+    "min": 1,
+    "max": 64,
+    "default": 16,
+    "unit": "",
+    "log": false
+   },
+   "mono": {
+    "type": "bool",
+    "label": "Mono",
+    "label_ja": "モノ",
+    "default": false
+   },
+   "portamento": {
+    "type": "float",
+    "label": "Portamento",
+    "label_ja": "ポルタメント",
+    "min": 0,
+    "max": 1000,
+    "default": 0,
+    "unit": "ms",
+    "log": false
+   },
+   "zone_select": {
+    "type": "enum",
+    "label": "Same-key Zones",
+    "label_ja": "同一キーの選択",
+    "options": [
+     "first",
+     "round_robin",
+     "random"
+    ],
+    "default": "first"
+   },
+   "drum_mode": {
+    "type": "bool",
+    "label": "Drum Pads",
+    "label_ja": "ドラムパッド",
+    "default": false
+   }
+  },
+  "zone": {
+   "root_note": {
+    "type": "float",
+    "label": "Root",
+    "label_ja": "ルート音",
+    "min": 0,
+    "max": 127,
+    "default": 60,
+    "unit": "",
+    "log": false
+   },
+   "coarse_tune": {
+    "type": "float",
+    "label": "Coarse",
+    "label_ja": "粗調整",
+    "min": -48,
+    "max": 48,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "fine_tune": {
+    "type": "float",
+    "label": "Fine",
+    "label_ja": "微調整",
+    "min": -100,
+    "max": 100,
+    "default": 0,
+    "unit": "cent",
+    "log": false
+   },
+   "gain": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "ゲイン",
+    "min": -48,
+    "max": 24,
+    "default": 0,
+    "unit": "dB",
+    "log": false
+   },
+   "pan": {
+    "type": "float",
+    "label": "Pan",
+    "label_ja": "パン",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "key_low": {
+    "type": "float",
+    "label": "Key Low",
+    "label_ja": "最低音",
+    "min": 0,
+    "max": 127,
+    "default": 0,
+    "unit": "",
+    "log": false
+   },
+   "key_high": {
+    "type": "float",
+    "label": "Key High",
+    "label_ja": "最高音",
+    "min": 0,
+    "max": 127,
+    "default": 127,
+    "unit": "",
+    "log": false
+   },
+   "vel_low": {
+    "type": "float",
+    "label": "Vel Low",
+    "label_ja": "最低ベロシティ",
+    "min": 1,
+    "max": 127,
+    "default": 1,
+    "unit": "",
+    "log": false
+   },
+   "vel_high": {
+    "type": "float",
+    "label": "Vel High",
+    "label_ja": "最高ベロシティ",
+    "min": 1,
+    "max": 127,
+    "default": 127,
+    "unit": "",
+    "log": false
+   },
+   "loop_mode": {
+    "type": "enum",
+    "label": "Loop",
+    "label_ja": "ループ",
+    "options": [
+     "off",
+     "forward",
+     "pingpong"
+    ],
+    "default": "off"
+   },
+   "loop_crossfade": {
+    "type": "float",
+    "label": "Loop XFade",
+    "label_ja": "ループXFade",
+    "min": 0,
+    "max": 500,
+    "default": 10,
+    "unit": "ms",
+    "log": false
+   },
+   "fade_in": {
+    "type": "float",
+    "label": "Fade In",
+    "label_ja": "フェードイン",
+    "min": 0,
+    "max": 5000,
+    "default": 0,
+    "unit": "ms",
+    "log": false
+   },
+   "fade_out": {
+    "type": "float",
+    "label": "Fade Out",
+    "label_ja": "フェードアウト",
+    "min": 0,
+    "max": 5000,
+    "default": 0,
+    "unit": "ms",
+    "log": false
+   },
+   "reverse": {
+    "type": "bool",
+    "label": "Reverse",
+    "label_ja": "リバース",
+    "default": false
+   },
+   "one_shot": {
+    "type": "bool",
+    "label": "One Shot",
+    "label_ja": "ワンショット",
+    "default": false
+   },
+   "key_track": {
+    "type": "bool",
+    "label": "Key Track",
+    "label_ja": "キー追従",
+    "default": true
+   }
+  }
+ }
+}

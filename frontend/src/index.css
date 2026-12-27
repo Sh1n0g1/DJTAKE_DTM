@@ -1,0 +1,45 @@
+@import "tailwindcss";
+@theme {
+  --color-app: #1A0D1B; --color-panel: #2B162B; --color-bar: #3D2340; --color-line: #221223; --color-grid: #50324F;
+  --color-ink: #EBF0F2; --color-dim: #B8A6BC; --color-accent: #00FFE1; --color-rec: #EF5350; --color-play: #66BB6A; --color-sel: #B000A4; --color-warn: #E8B04B;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, "BIZ UDGothic", monospace;
+}
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-app text-ink; font-size: 12px; line-height: 1.35; overflow: hidden; user-select: none; }
+  input, textarea, select { @apply bg-line text-ink border border-grid rounded-[3px] px-1.5 h-6 outline-none; }
+  textarea { height: auto; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 1px solid var(--color-accent); outline-offset: 0; }
+  input[type=checkbox], input[type=radio], input[type=range] { height: auto; padding: 0; accent-color: var(--color-accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  * { scrollbar-width: thin; scrollbar-color: #604961 transparent; }
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[3px] bg-bar border border-grid whitespace-nowrap; }
+  .btn:hover:not(:disabled) { background: #583059; }
+  .btn.on { background: var(--color-sel); border-color: var(--color-accent); }
+  .btn.primary { background: var(--color-sel); border-color: var(--color-sel); }
+  .btn.danger { color: var(--color-rec); }
+  .tab { @apply h-6 px-2.5 text-dim border-b-2 border-transparent whitespace-nowrap; }
+  .tab.on { @apply text-ink border-accent; }
+  .lbl { @apply text-dim text-[11px]; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  /* AIの回答 (shell/Markdown.tsx) */
+  .md { @apply flex flex-col gap-2 leading-5 min-w-0; overflow-wrap: anywhere; }
+  .md :is(h1, h2, h3, h4, h5, h6) { @apply font-bold text-[13px]; }
+  .md :is(h1, h2) { @apply text-[14px]; }
+  .md ul { @apply list-disc pl-4; }
+  .md ol { @apply list-decimal pl-5; }
+  .md li::marker { @apply text-dim; }
+  .md :is(ul, ol).contains-task-list { @apply list-none pl-0; }
+  .md li > :is(ul, ol) { @apply mt-0.5; }
+  .md a { @apply text-accent underline; }
+  .md code { @apply bg-line rounded-[2px] px-1; font-family: var(--font-mono); }
+  .md pre { @apply bg-line border border-grid rounded p-2 overflow-x-auto; }
+  .md pre code { @apply p-0; overflow-wrap: normal; }
+  .md blockquote { @apply border-l-2 border-grid pl-2 text-dim; }
+  .md hr { @apply border-grid; }
+  .md :is(th, td) { @apply border border-grid px-1.5 py-0.5 text-left align-top; overflow-wrap: normal; }
+  .md th { @apply bg-bar font-semibold; }
+}

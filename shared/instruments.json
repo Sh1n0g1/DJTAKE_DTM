@@ -1,0 +1,7640 @@
+{
+ "chip.pico": {
+  "id": "chip.pico",
+  "name": "Piko Piko",
+  "name_ja": "ピコピコ",
+  "category": "chiptune",
+  "tags": [
+   "ピコピコ",
+   "chip",
+   "8bit",
+   "ゲーム",
+   "square",
+   "pulse"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "pulse",
+      "level": 1,
+      "semi": 0,
+      "pw": 0.25
+     }
+    ],
+    "a": 2,
+    "d": 85,
+    "s": 0.15,
+    "r": 35,
+    "lp0": 14000,
+    "lp1": 14000,
+    "vib_rate": 6,
+    "vib_delay": 60,
+    "gain": -7
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    }
+   ]
+  },
+  "params": {
+   "pulse_width": {
+    "type": "float",
+    "label": "Pulse Width",
+    "label_ja": "パルス幅",
+    "min": 0.05,
+    "max": 0.5,
+    "default": 0.25,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.0.pw",
+      "mode": "set",
+      "k": 1
+     }
+    ],
+    "steps": [
+     0.125,
+     0.25,
+     0.5
+    ]
+   },
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.lp1",
+      "mode": "oct",
+      "k": 5
+     },
+     {
+      "to": "v.lp0",
+      "mode": "oct",
+      "k": 5
+     }
+    ]
+   },
+   "vibrato": {
+    "type": "float",
+    "label": "Vibrato",
+    "label_ja": "ビブラート",
+    "min": 0,
+    "max": 1,
+    "default": 0.0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vib",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "bits": {
+    "type": "float",
+    "label": "Bit Depth",
+    "label_ja": "ビット深度(24=オフ)",
+    "min": 3,
+    "max": 24,
+    "default": 24,
+    "unit": "bit",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.bits",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "crush_rate": {
+    "type": "float",
+    "label": "Crush Rate",
+    "label_ja": "粗さ(48000=オフ)",
+    "min": 1000,
+    "max": 48000,
+    "default": 48000,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "b.crush",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 2,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 85,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.15,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 35,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "pulse_width",
+   "decay_ms",
+   "brightness",
+   "vibrato"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "chip.square": {
+  "id": "chip.square",
+  "name": "Candy Square",
+  "name_ja": "キャンディスクエア",
+  "category": "chiptune",
+  "tags": [
+   "ピコピコ",
+   "lead",
+   "リード",
+   "8bit"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "pulse",
+      "level": 1,
+      "semi": 0,
+      "pw": 0.5
+     },
+     {
+      "wave": "tri",
+      "level": 0.25,
+      "semi": -12
+     }
+    ],
+    "a": 3,
+    "d": 300,
+    "s": 0.75,
+    "r": 60,
+    "lp0": 12000,
+    "lp1": 12000,
+    "vib": 0.12,
+    "vib_rate": 5.5,
+    "vib_delay": 120,
+    "mono": true,
+    "glide": 0,
+    "gain": -14
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    }
+   ]
+  },
+  "params": {
+   "pulse_width": {
+    "type": "float",
+    "label": "Pulse Width",
+    "label_ja": "パルス幅",
+    "min": 0.05,
+    "max": 0.5,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.0.pw",
+      "mode": "set",
+      "k": 1
+     }
+    ],
+    "steps": [
+     0.125,
+     0.25,
+     0.5
+    ]
+   },
+   "sub_level": {
+    "type": "float",
+    "label": "Octave Below",
+    "label_ja": "低い三角波",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.1.level",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.lp1",
+      "mode": "oct",
+      "k": 4
+     },
+     {
+      "to": "v.lp0",
+      "mode": "oct",
+      "k": 4
+     }
+    ]
+   },
+   "vibrato": {
+    "type": "float",
+    "label": "Vibrato",
+    "label_ja": "ビブラート",
+    "min": 0,
+    "max": 1,
+    "default": 0.12,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vib",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "vibrato_delay_ms": {
+    "type": "float",
+    "label": "Vibrato Delay",
+    "label_ja": "ビブラート開始",
+    "min": 0,
+    "max": 2000,
+    "default": 120,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vib_delay",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "glide_ms": {
+    "type": "float",
+    "label": "Glide",
+    "label_ja": "グライド",
+    "min": 0,
+    "max": 500,
+    "default": 0,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.glide",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "mono": {
+    "type": "bool",
+    "label": "Mono",
+    "label_ja": "単音",
+    "default": true,
+    "bind": [
+     {
+      "to": "v.mono",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "bits": {
+    "type": "float",
+    "label": "Bit Depth",
+    "label_ja": "ビット深度(24=オフ)",
+    "min": 3,
+    "max": 24,
+    "default": 24,
+    "unit": "bit",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.bits",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "crush_rate": {
+    "type": "float",
+    "label": "Crush Rate",
+    "label_ja": "粗さ(48000=オフ)",
+    "min": 1000,
+    "max": 48000,
+    "default": 48000,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "b.crush",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 3,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 300,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 60,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "pulse_width",
+   "sub_level",
+   "vibrato",
+   "glide_ms"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "chip.bubble": {
+  "id": "chip.bubble",
+  "name": "Bubble Pop",
+  "name_ja": "バブルポップ",
+  "category": "chiptune",
+  "tags": [
+   "ぽこぽこ",
+   "ピコピコ",
+   "丸い",
+   "pop"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "sine",
+      "level": 0.8,
+      "semi": 0
+     },
+     {
+      "wave": "tri",
+      "level": 0.3,
+      "semi": 0
+     }
+    ],
+    "a": 1,
+    "d": 140,
+    "s": 0,
+    "r": 60,
+    "penv": 12,
+    "penv_ms": 55,
+    "gain": -4
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    }
+   ]
+  },
+  "params": {
+   "drop": {
+    "type": "float",
+    "label": "Pitch Drop",
+    "label_ja": "落下幅",
+    "min": -24,
+    "max": 36,
+    "default": 12,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.penv",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "drop_ms": {
+    "type": "float",
+    "label": "Drop Time",
+    "label_ja": "落下時間",
+    "min": 5,
+    "max": 500,
+    "default": 55,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.penv_ms",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "roundness": {
+    "type": "float",
+    "label": "Triangle Mix",
+    "label_ja": "三角波の量",
+    "min": 0,
+    "max": 1,
+    "default": 0.3,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.1.level",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 1,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 140,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 60,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "drop",
+   "drop_ms",
+   "decay_ms",
+   "roundness"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "chip.sparkle": {
+  "id": "chip.sparkle",
+  "name": "Pixel Sparkle",
+  "name_ja": "ピクセルスパークル",
+  "category": "chiptune",
+  "tags": [
+   "キラキラ",
+   "きらきら",
+   "bell",
+   "star"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "sine",
+      "level": 0.8,
+      "semi": 0,
+      "decay": 0
+     },
+     {
+      "wave": "sine",
+      "level": 0.28,
+      "semi": 12,
+      "decay": 260
+     },
+     {
+      "wave": "sine",
+      "level": 0.16,
+      "semi": 24,
+      "decay": 120
+     }
+    ],
+    "a": 1,
+    "d": 700,
+    "s": 0,
+    "r": 350,
+    "lp0": 16000,
+    "lp1": 16000,
+    "gain": -8
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    }
+   ]
+  },
+  "params": {
+   "shine": {
+    "type": "float",
+    "label": "Shine",
+    "label_ja": "倍音のきらめき",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.1.level",
+      "mode": "oct",
+      "k": 3
+     },
+     {
+      "to": "v.layers.2.level",
+      "mode": "oct",
+      "k": 4
+     }
+    ]
+   },
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.lp1",
+      "mode": "oct",
+      "k": 5
+     },
+     {
+      "to": "v.lp0",
+      "mode": "oct",
+      "k": 5
+     }
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0.16,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 1,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 700,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 350,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "shine",
+   "decay_ms",
+   "delay_send",
+   "brightness"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "kawaii.bell": {
+  "id": "kawaii.bell",
+  "name": "Sugar Bell",
+  "name_ja": "シュガーベル",
+  "category": "future",
+  "tags": [
+   "キラキラ",
+   "きらきら",
+   "ベル",
+   "bell",
+   "fm"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "sine",
+      "level": 1,
+      "semi": 0
+     }
+    ],
+    "fm_ratio": 3,
+    "fm0": 2.2,
+    "fm1": 0.15,
+    "fm_ms": 180,
+    "a": 1,
+    "d": 1400,
+    "s": 0,
+    "r": 700,
+    "vel_fm": 0.6,
+    "gain": -7
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.4,
+      "size": 0.8,
+      "predelay": 8,
+      "damping": 6500
+     }
+    }
+   ]
+  },
+  "params": {
+   "fm_index": {
+    "type": "float",
+    "label": "Bell Tone",
+    "label_ja": "きらめき(変調指数)",
+    "min": 0,
+    "max": 8,
+    "default": 2.2,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.fm0",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "fm_index_end": {
+    "type": "float",
+    "label": "End Index",
+    "label_ja": "減衰後の指数",
+    "min": 0,
+    "max": 4,
+    "default": 0.15,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.fm1",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "fm_decay_ms": {
+    "type": "float",
+    "label": "Tone Decay",
+    "label_ja": "きらめきの長さ",
+    "min": 10,
+    "max": 2000,
+    "default": 180,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.fm_ms",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "fm_ratio": {
+    "type": "float",
+    "label": "Ratio",
+    "label_ja": "変調比",
+    "min": 0.5,
+    "max": 12,
+    "default": 3,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.fm_ratio",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.18,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 1,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 1400,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 700,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "fm_index",
+   "fm_decay_ms",
+   "decay_ms",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "kawaii.pluck": {
+  "id": "kawaii.pluck",
+  "name": "Jelly Pluck",
+  "name_ja": "ゼリープラック",
+  "category": "future",
+  "tags": [
+   "ぷるぷる",
+   "pluck",
+   "プラック",
+   "ピコピコ"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "tri",
+      "level": 0.7,
+      "semi": 0
+     },
+     {
+      "wave": "pulse",
+      "level": 0.4,
+      "semi": 0,
+      "pw": 0.3
+     }
+    ],
+    "a": 1,
+    "d": 420,
+    "s": 0,
+    "r": 180,
+    "lp0": 8000,
+    "lp1": 1200,
+    "lp_ms": 140,
+    "res": 1.4,
+    "vel_bright": 1.6,
+    "gain": -6
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    },
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.4,
+      "size": 0.8,
+      "predelay": 8,
+      "damping": 6500
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.lp1",
+      "mode": "oct",
+      "k": 4
+     },
+     {
+      "to": "v.lp0",
+      "mode": "oct",
+      "k": 4
+     }
+    ]
+   },
+   "filter_ms": {
+    "type": "float",
+    "label": "Filter Close",
+    "label_ja": "閉じる速さ",
+    "min": 5,
+    "max": 2000,
+    "default": 140,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.lp_ms",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "cutoff_start": {
+    "type": "float",
+    "label": "Start Cutoff",
+    "label_ja": "開始カットオフ",
+    "min": 200,
+    "max": 18000,
+    "default": 8000,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.lp0",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "cutoff_end": {
+    "type": "float",
+    "label": "End Cutoff",
+    "label_ja": "終了カットオフ",
+    "min": 100,
+    "max": 18000,
+    "default": 1200,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.lp1",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "resonance": {
+    "type": "float",
+    "label": "Resonance",
+    "label_ja": "レゾナンス",
+    "min": 0.5,
+    "max": 12,
+    "default": 1.4,
+    "unit": "",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.res",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "pulse_width": {
+    "type": "float",
+    "label": "Pulse Width",
+    "label_ja": "パルス幅",
+    "min": 0.05,
+    "max": 0.5,
+    "default": 0.3,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.1.pw",
+      "mode": "set",
+      "k": 1
+     }
+    ],
+    "steps": [
+     0.125,
+     0.25,
+     0.5
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0.1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.08,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 1,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 420,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 180,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "filter_ms",
+   "pulse_width",
+   "delay_send"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "kawaii.keys": {
+  "id": "kawaii.keys",
+  "name": "Toy Keys",
+  "name_ja": "トイキーズ",
+  "category": "future",
+  "tags": [
+   "おもちゃ",
+   "toy",
+   "ピアノ",
+   "鍵盤",
+   "和音",
+   "ふわふわ"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "sine",
+      "level": 1,
+      "semi": 0
+     },
+     {
+      "wave": "sine",
+      "level": 0.22,
+      "semi": 12,
+      "decay": 500
+     },
+     {
+      "wave": "sine",
+      "level": 0.1,
+      "semi": 28,
+      "decay": 90
+     }
+    ],
+    "a": 1,
+    "d": 2200,
+    "s": 0,
+    "r": 260,
+    "click": 0.35,
+    "click_freq": 1150,
+    "click_ms": 9,
+    "vel_bright": 1.5,
+    "lp0": 9000,
+    "lp1": 5000,
+    "lp_ms": 400,
+    "gain": -9
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.4,
+      "size": 0.8,
+      "predelay": 8,
+      "damping": 6500
+     }
+    }
+   ]
+  },
+  "params": {
+   "knock": {
+    "type": "float",
+    "label": "Wood Knock",
+    "label_ja": "木の打音",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.click",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.lp1",
+      "mode": "oct",
+      "k": 4
+     },
+     {
+      "to": "v.lp0",
+      "mode": "oct",
+      "k": 4
+     }
+    ]
+   },
+   "tine": {
+    "type": "float",
+    "label": "Overtone",
+    "label_ja": "倍音",
+    "min": 0,
+    "max": 1,
+    "default": 0.22,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.1.level",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.12,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 1,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 2200,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 260,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "knock",
+   "brightness",
+   "decay_ms",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "future.saw": {
+  "id": "future.saw",
+  "name": "Cloud Supersaw",
+  "name_ja": "クラウドスーパーソー",
+  "category": "future",
+  "tags": [
+   "ふわふわ",
+   "supersaw",
+   "和音",
+   "chord",
+   "drop"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "saw",
+      "level": 1,
+      "semi": 0
+     }
+    ],
+    "unison": 7,
+    "detune": 14,
+    "spread": 0.9,
+    "center": 1.1,
+    "a": 6,
+    "d": 500,
+    "s": 0.85,
+    "r": 160,
+    "lp0": 11000,
+    "lp1": 11000,
+    "res": 0.8,
+    "hp": 90,
+    "gain": -13
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.4,
+      "size": 0.8,
+      "predelay": 8,
+      "damping": 6500
+     }
+    },
+    {
+     "id": "pump",
+     "type": "pump",
+     "params": {
+      "sync": "1/4",
+      "depth": 0
+     }
+    }
+   ]
+  },
+  "params": {
+   "detune": {
+    "type": "float",
+    "label": "Detune",
+    "label_ja": "デチューン",
+    "min": 0,
+    "max": 18,
+    "default": 14,
+    "unit": "cent",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.detune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "width": {
+    "type": "float",
+    "label": "Width",
+    "label_ja": "広がり",
+    "min": 0,
+    "max": 1,
+    "default": 0.9,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.spread",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "cutoff": {
+    "type": "float",
+    "label": "Filter",
+    "label_ja": "フィルター",
+    "min": 80,
+    "max": 18000,
+    "default": 11000,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.lp0",
+      "mode": "set",
+      "k": 1
+     },
+     {
+      "to": "v.lp1",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "ducking": {
+    "type": "float",
+    "label": "Tempo Ducking",
+    "label_ja": "ダッキング量(テンポ同期)",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.pump.depth",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "center": {
+    "type": "float",
+    "label": "Core",
+    "label_ja": "中央の芯",
+    "min": 0,
+    "max": 2,
+    "default": 1.1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.center",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "resonance": {
+    "type": "float",
+    "label": "Resonance",
+    "label_ja": "レゾナンス",
+    "min": 0.5,
+    "max": 8,
+    "default": 0.8,
+    "unit": "",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.res",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.08,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 6,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 500,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.85,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 160,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "detune",
+   "width",
+   "cutoff",
+   "ducking"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "future.pad": {
+  "id": "future.pad",
+  "name": "Cotton Pad",
+  "name_ja": "コットンパッド",
+  "category": "future",
+  "tags": [
+   "ふわふわ",
+   "pad",
+   "パッド",
+   "綿"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "saw",
+      "level": 0.6,
+      "semi": 0
+     },
+     {
+      "wave": "tri",
+      "level": 0.5,
+      "semi": 12
+     }
+    ],
+    "unison": 5,
+    "detune": 11,
+    "spread": 1,
+    "center": 0.8,
+    "drift": 0.06,
+    "a": 420,
+    "d": 1500,
+    "s": 0.8,
+    "r": 1100,
+    "lp0": 2600,
+    "lp1": 2600,
+    "res": 0.7,
+    "hp": 80,
+    "gain": -9
+   },
+   "b": {},
+   "fx": [
+    {
+     "id": "chorus",
+     "type": "chorus",
+     "send": 0,
+     "params": {
+      "rate": 0.45,
+      "depth": 4,
+      "delay": 14
+     }
+    },
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.4,
+      "size": 0.8,
+      "predelay": 8,
+      "damping": 6500
+     }
+    },
+    {
+     "id": "pump",
+     "type": "pump",
+     "params": {
+      "sync": "1/4",
+      "depth": 0
+     }
+    }
+   ]
+  },
+  "params": {
+   "cutoff": {
+    "type": "float",
+    "label": "Filter",
+    "label_ja": "フィルター",
+    "min": 80,
+    "max": 18000,
+    "default": 2600,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.lp0",
+      "mode": "set",
+      "k": 1
+     },
+     {
+      "to": "v.lp1",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "drift": {
+    "type": "float",
+    "label": "Pitch Drift",
+    "label_ja": "ピッチ揺れ",
+    "min": 0,
+    "max": 0.5,
+    "default": 0.06,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.drift",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "detune": {
+    "type": "float",
+    "label": "Detune",
+    "label_ja": "デチューン",
+    "min": 0,
+    "max": 30,
+    "default": 11,
+    "unit": "cent",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.detune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "width": {
+    "type": "float",
+    "label": "Width",
+    "label_ja": "広がり",
+    "min": 0,
+    "max": 1,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.spread",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "chorus_send": {
+    "type": "float",
+    "label": "Chorus",
+    "label_ja": "コーラス",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.chorus.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "ducking": {
+    "type": "float",
+    "label": "Tempo Ducking",
+    "label_ja": "ダッキング量(テンポ同期)",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.pump.depth",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.2,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 420,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 1500,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.8,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 1100,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "cutoff",
+   "attack_ms",
+   "chorus_send",
+   "ducking"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "future.sub": {
+  "id": "future.sub",
+  "name": "Soft Sub",
+  "name_ja": "ソフトサブ",
+  "category": "future",
+  "tags": [
+   "ベース",
+   "bass",
+   "sub",
+   "低音",
+   "ふわふわ"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "sine",
+      "level": 1,
+      "semi": 0
+     }
+    ],
+    "a": 6,
+    "d": 600,
+    "s": 0.9,
+    "r": 70,
+    "mono": true,
+    "glide": 45,
+    "gain": -7
+   },
+   "b": {
+    "drive": 2
+   },
+   "fx": [
+    {
+     "id": "pump",
+     "type": "pump",
+     "params": {
+      "sync": "1/4",
+      "depth": 0
+     }
+    }
+   ]
+  },
+  "params": {
+   "glide_ms": {
+    "type": "float",
+    "label": "Glide",
+    "label_ja": "グライド",
+    "min": 0,
+    "max": 1000,
+    "default": 45,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.glide",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "warmth": {
+    "type": "float",
+    "label": "Warmth",
+    "label_ja": "倍音の温かさ",
+    "min": 0,
+    "max": 24,
+    "default": 2,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.drive",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "ducking": {
+    "type": "float",
+    "label": "Tempo Ducking",
+    "label_ja": "ダッキング量(テンポ同期)",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.pump.depth",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 6,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 600,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.9,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 70,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "glide_ms",
+   "warmth",
+   "release_ms",
+   "ducking"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "hyper.lead": {
+  "id": "hyper.lead",
+  "name": "Glass Lead",
+  "name_ja": "グラスリード",
+  "category": "hyperpop",
+  "tags": [
+   "lead",
+   "リード",
+   "ガラス",
+   "metal",
+   "キラキラ"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "sine",
+      "level": 0.8,
+      "semi": 0
+     },
+     {
+      "wave": "pulse",
+      "level": 0.45,
+      "semi": 0,
+      "pw": 0.2
+     }
+    ],
+    "fm_ratio": 2,
+    "fm0": 3.2,
+    "fm1": 1.4,
+    "fm_ms": 250,
+    "a": 2,
+    "d": 400,
+    "s": 0.75,
+    "r": 90,
+    "vib": 0.08,
+    "vib_rate": 6,
+    "vib_delay": 180,
+    "mono": true,
+    "glide": 55,
+    "gain": -12
+   },
+   "b": {
+    "drive": 12,
+    "tone": 8500
+   },
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    }
+   ]
+  },
+  "params": {
+   "fm_index": {
+    "type": "float",
+    "label": "Glass",
+    "label_ja": "硬さ(変調指数)",
+    "min": 0,
+    "max": 10,
+    "default": 3.2,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.fm0",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "drive_db": {
+    "type": "float",
+    "label": "Drive",
+    "label_ja": "ドライブ",
+    "min": 0,
+    "max": 36,
+    "default": 12,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.drive",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "harshness": {
+    "type": "float",
+    "label": "High Edge",
+    "label_ja": "高域の刺さり",
+    "min": 1500,
+    "max": 18000,
+    "default": 8500,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "b.tone",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "glide_ms": {
+    "type": "float",
+    "label": "Glide",
+    "label_ja": "ポルタメント",
+    "min": 0,
+    "max": 1000,
+    "default": 55,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.glide",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "pulse_width": {
+    "type": "float",
+    "label": "Pulse Width",
+    "label_ja": "パルス幅",
+    "min": 0.05,
+    "max": 0.5,
+    "default": 0.2,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.1.pw",
+      "mode": "set",
+      "k": 1
+     }
+    ],
+    "steps": [
+     0.125,
+     0.25,
+     0.5
+    ]
+   },
+   "vibrato": {
+    "type": "float",
+    "label": "Vibrato",
+    "label_ja": "ビブラート",
+    "min": 0,
+    "max": 1,
+    "default": 0.08,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vib",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "mono": {
+    "type": "bool",
+    "label": "Mono",
+    "label_ja": "単音",
+    "default": true,
+    "bind": [
+     {
+      "to": "v.mono",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0.1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 2,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 400,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 90,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "fm_index",
+   "drive_db",
+   "harshness",
+   "glide_ms"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "hyper.bass": {
+  "id": "hyper.bass",
+  "name": "Crunch Bass",
+  "name_ja": "クランチベース",
+  "category": "hyperpop",
+  "tags": [
+   "bass",
+   "ベース",
+   "歪み",
+   "distortion",
+   "808"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "saw",
+      "level": 0.6,
+      "semi": 0
+     },
+     {
+      "wave": "pulse",
+      "level": 0.5,
+      "semi": 0,
+      "pw": 0.4
+     }
+    ],
+    "a": 2,
+    "d": 500,
+    "s": 0.8,
+    "r": 70,
+    "lp0": 5000,
+    "lp1": 1800,
+    "lp_ms": 220,
+    "mono": true,
+    "glide": 30,
+    "sub": 0.8,
+    "gain": -9
+   },
+   "b": {
+    "drive": 24,
+    "pre_hp": 170,
+    "post_hp": 150,
+    "tone": 7000,
+    "level": 0.45
+   },
+   "fx": []
+  },
+  "params": {
+   "drive_db": {
+    "type": "float",
+    "label": "Drive",
+    "label_ja": "歪み",
+    "min": 0,
+    "max": 48,
+    "default": 24,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.drive",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "crunch": {
+    "type": "float",
+    "label": "Crunch Level",
+    "label_ja": "歪みの量",
+    "min": 0,
+    "max": 1,
+    "default": 0.45,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.level",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sub_level": {
+    "type": "float",
+    "label": "Clean Sub",
+    "label_ja": "クリーンな芯",
+    "min": 0,
+    "max": 1,
+    "default": 0.8,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.sub",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "glide_ms": {
+    "type": "float",
+    "label": "Glide",
+    "label_ja": "グライド",
+    "min": 0,
+    "max": 1000,
+    "default": 30,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.glide",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "tone": {
+    "type": "float",
+    "label": "Tone",
+    "label_ja": "高域",
+    "min": 800,
+    "max": 18000,
+    "default": 7000,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "b.tone",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "mono": {
+    "type": "bool",
+    "label": "Mono",
+    "label_ja": "単音",
+    "default": true,
+    "bind": [
+     {
+      "to": "v.mono",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 2,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 500,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.8,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 70,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "drive_db",
+   "crunch",
+   "sub_level",
+   "glide_ms"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "hyper.glitch": {
+  "id": "hyper.glitch",
+  "name": "Glitch Blip",
+  "name_ja": "グリッチブリップ",
+  "category": "hyperpop",
+  "tags": [
+   "glitch",
+   "グリッチ",
+   "ピコピコ",
+   "バグ",
+   "blip"
+  ],
+  "kind": "synth",
+  "playable": "keys",
+  "version": "1.0.0",
+  "patch": {
+   "v": {
+    "layers": [
+     {
+      "wave": "pulse",
+      "level": 1,
+      "semi": 0,
+      "pw": 0.2
+     }
+    ],
+    "a": 1,
+    "d": 260,
+    "s": 0.2,
+    "r": 30,
+    "glitch": 12,
+    "glitch_ms": 28,
+    "gate": 0.35,
+    "gate_ms": 22,
+    "gain": -9
+   },
+   "b": {
+    "bits": 6,
+    "crush": 14000
+   },
+   "fx": [
+    {
+     "id": "delay",
+     "type": "delay",
+     "send": 0,
+     "params": {
+      "sync": "1/8.",
+      "feedback": 0.28,
+      "high_cut": 6000,
+      "low_cut": 400
+     }
+    }
+   ]
+  },
+  "params": {
+   "chaos": {
+    "type": "float",
+    "label": "Pitch Jump",
+    "label_ja": "音程の飛び",
+    "min": 0,
+    "max": 24,
+    "default": 12,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.glitch",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "step_ms": {
+    "type": "float",
+    "label": "Step Time",
+    "label_ja": "変化の間隔",
+    "min": 5,
+    "max": 200,
+    "default": 28,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.glitch_ms",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gate": {
+    "type": "float",
+    "label": "Gate",
+    "label_ja": "ゲートの深さ",
+    "min": 0,
+    "max": 1,
+    "default": 0.35,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gate",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gate_ms": {
+    "type": "float",
+    "label": "Gate Time",
+    "label_ja": "ゲート間隔",
+    "min": 5,
+    "max": 200,
+    "default": 22,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.gate_ms",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "pulse_width": {
+    "type": "float",
+    "label": "Pulse Width",
+    "label_ja": "パルス幅",
+    "min": 0.05,
+    "max": 0.5,
+    "default": 0.2,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.layers.0.pw",
+      "mode": "set",
+      "k": 1
+     }
+    ],
+    "steps": [
+     0.125,
+     0.25,
+     0.5
+    ]
+   },
+   "bits": {
+    "type": "float",
+    "label": "Bit Depth",
+    "label_ja": "ビット深度",
+    "min": 2,
+    "max": 24,
+    "default": 6,
+    "unit": "bit",
+    "log": false,
+    "bind": [
+     {
+      "to": "b.bits",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "crush_rate": {
+    "type": "float",
+    "label": "Crush Rate",
+    "label_ja": "粗さ",
+    "min": 1000,
+    "max": 48000,
+    "default": 14000,
+    "unit": "Hz",
+    "log": true,
+    "bind": [
+     {
+      "to": "b.crush",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "delay_send": {
+    "type": "float",
+    "label": "Echo Send",
+    "label_ja": "エコー量",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.delay.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "attack_ms": {
+    "type": "float",
+    "label": "Attack",
+    "label_ja": "アタック",
+    "min": 0,
+    "max": 3000,
+    "default": 1,
+    "unit": "ms",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.a",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "decay_ms": {
+    "type": "float",
+    "label": "Decay",
+    "label_ja": "音の長さ",
+    "min": 5,
+    "max": 6000,
+    "default": 260,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.d",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "sustain": {
+    "type": "float",
+    "label": "Sustain",
+    "label_ja": "サステイン",
+    "min": 0,
+    "max": 1,
+    "default": 0.2,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.s",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release_ms": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "リリース",
+    "min": 5,
+    "max": 6000,
+    "default": 30,
+    "unit": "ms",
+    "log": true,
+    "bind": [
+     {
+      "to": "v.r",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "velocity_sens": {
+    "type": "float",
+    "label": "Velocity Sens",
+    "label_ja": "強弱の効き",
+    "min": 0,
+    "max": 1,
+    "default": 0.75,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.vel_sens",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "chaos",
+   "step_ms",
+   "bits",
+   "gate"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  }
+ },
+ "drums.pop": {
+  "id": "drums.pop",
+  "name": "Candy Kit",
+  "name_ja": "キャンディキット",
+  "category": "drums",
+  "tags": [
+   "ドラム",
+   "drum",
+   "kawaii",
+   "ピコピコ",
+   "キック",
+   "クラップ"
+  ],
+  "kind": "kit",
+  "playable": "pads",
+  "version": "1.0.0",
+  "patch": {
+   "v": {},
+   "b": {},
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.4,
+      "size": 0.8,
+      "predelay": 8,
+      "damping": 6500
+     }
+    }
+   ]
+  },
+  "params": {
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "pads.v.note",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "length": {
+    "type": "float",
+    "label": "Length",
+    "label_ja": "長さ",
+    "min": 0,
+    "max": 1,
+    "default": 0.5,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "pads.v.d",
+      "mode": "oct",
+      "k": 3
+     },
+     {
+      "to": "pads.v.noise_d",
+      "mode": "oct",
+      "k": 3
+     }
+    ]
+   },
+   "punch": {
+    "type": "float",
+    "label": "Punch",
+    "label_ja": "パンチ(歪み)",
+    "min": 0,
+    "max": 24,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "pads.b.drive",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.05,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "pads.v.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "tune",
+   "length",
+   "punch",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "DJTK17-DTM original",
+   "url": null,
+   "author": "DJTK17-DTM",
+   "attribution_required": false
+  },
+  "pads": [
+   {
+    "id": "kick",
+    "name": "Kick",
+    "name_ja": "キック",
+    "note": 36,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "sine",
+        "level": 1,
+        "semi": 0
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 31,
+      "a": 0,
+      "d": 330,
+      "r": 60,
+      "penv": 34,
+      "penv_ms": 60,
+      "click": 0.25,
+      "click_freq": 2500,
+      "click_ms": 3,
+      "gain": -4
+     },
+     "b": {
+      "drive": 6
+     }
+    }
+   },
+   {
+    "id": "rim",
+    "name": "Rim",
+    "name_ja": "リム",
+    "note": 37,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "tri",
+        "level": 0.6,
+        "semi": 0
+       },
+       {
+        "wave": "sine",
+        "level": 0.5,
+        "semi": 7
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 79,
+      "a": 0,
+      "d": 45,
+      "r": 20,
+      "click": 0.5,
+      "click_freq": 1800,
+      "click_ms": 5,
+      "gain": -6
+     },
+     "b": {}
+    }
+   },
+   {
+    "id": "snare",
+    "name": "Snare",
+    "name_ja": "スネア",
+    "note": 38,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "tri",
+        "level": 0.7,
+        "semi": 0
+       },
+       {
+        "wave": "sine",
+        "level": 0.35,
+        "semi": 7,
+        "decay": 70
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 55,
+      "a": 0,
+      "d": 150,
+      "r": 60,
+      "penv": 10,
+      "penv_ms": 25,
+      "noise": 0.75,
+      "noise_mode": "hp",
+      "noise_freq": 1400,
+      "noise_d": 190,
+      "gain": -6
+     },
+     "b": {
+      "drive": 4
+     }
+    }
+   },
+   {
+    "id": "clap",
+    "name": "Clap",
+    "name_ja": "クラップ",
+    "note": 39,
+    "patch": {
+     "v": {
+      "layers": [],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 60,
+      "a": 0,
+      "d": 200,
+      "r": 60,
+      "noise": 1.6,
+      "noise_mode": "bp",
+      "noise_freq": 1500,
+      "noise_q": 1.1,
+      "noise_d": 170,
+      "burst": 4,
+      "burst_ms": 11,
+      "gain": -3
+     },
+     "b": {}
+    }
+   },
+   {
+    "id": "hat_closed",
+    "name": "Closed Hat",
+    "name_ja": "クローズドハット",
+    "note": 42,
+    "patch": {
+     "v": {
+      "layers": [],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 60,
+      "a": 0,
+      "d": 60,
+      "r": 20,
+      "noise": 1,
+      "noise_mode": "hp",
+      "noise_freq": 8200,
+      "noise_q": 1.2,
+      "noise_d": 45,
+      "gain": -9
+     },
+     "b": {}
+    },
+    "chokes": [
+     "hat_open"
+    ]
+   },
+   {
+    "id": "hat_open",
+    "name": "Open Hat",
+    "name_ja": "オープンハット",
+    "note": 46,
+    "patch": {
+     "v": {
+      "layers": [],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 60,
+      "a": 0,
+      "d": 420,
+      "r": 60,
+      "noise": 1,
+      "noise_mode": "hp",
+      "noise_freq": 7400,
+      "noise_q": 1.2,
+      "noise_d": 330,
+      "gain": -10
+     },
+     "b": {}
+    }
+   },
+   {
+    "id": "pico",
+    "name": "Pico",
+    "name_ja": "ピコ音",
+    "note": 47,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "pulse",
+        "level": 1,
+        "semi": 0,
+        "pw": 0.25
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 84,
+      "a": 1,
+      "d": 110,
+      "r": 30,
+      "penv": -12,
+      "penv_ms": 30,
+      "gain": -12
+     },
+     "b": {}
+    }
+   },
+   {
+    "id": "reverse",
+    "name": "Reverse FX",
+    "name_ja": "逆再生風FX",
+    "note": 49,
+    "patch": {
+     "v": {
+      "layers": [],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 60,
+      "a": 650,
+      "d": 35,
+      "r": 20,
+      "noise": 1,
+      "noise_mode": "bp",
+      "noise_freq": 900,
+      "noise_to": 7000,
+      "noise_ms": 650,
+      "noise_q": 1.2,
+      "noise_d": 6000,
+      "gain": -3
+     },
+     "b": {}
+    }
+   },
+   {
+    "id": "tom_high",
+    "name": "High Tom",
+    "name_ja": "タム(高)",
+    "note": 50,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "sine",
+        "level": 1,
+        "semi": 0
+       },
+       {
+        "wave": "tri",
+        "level": 0.3,
+        "semi": 7,
+        "decay": 60
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 50,
+      "a": 0,
+      "d": 230,
+      "r": 60,
+      "penv": 9,
+      "penv_ms": 45,
+      "noise": 0.12,
+      "noise_mode": "bp",
+      "noise_freq": 1800,
+      "noise_d": 40,
+      "click": 0.3,
+      "click_freq": 2200,
+      "click_ms": 3,
+      "gain": -5
+     },
+     "b": {
+      "drive": 3
+     }
+    }
+   },
+   {
+    "id": "tom_mid",
+    "name": "Mid Tom",
+    "name_ja": "タム(中)",
+    "note": 48,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "sine",
+        "level": 1,
+        "semi": 0
+       },
+       {
+        "wave": "tri",
+        "level": 0.3,
+        "semi": 7,
+        "decay": 60
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 45,
+      "a": 0,
+      "d": 260,
+      "r": 60,
+      "penv": 9,
+      "penv_ms": 50,
+      "noise": 0.12,
+      "noise_mode": "bp",
+      "noise_freq": 1500,
+      "noise_d": 40,
+      "click": 0.3,
+      "click_freq": 2000,
+      "click_ms": 3,
+      "gain": -5
+     },
+     "b": {
+      "drive": 3
+     }
+    }
+   },
+   {
+    "id": "tom_low",
+    "name": "Low Tom",
+    "name_ja": "タム(低)",
+    "note": 45,
+    "patch": {
+     "v": {
+      "layers": [
+       {
+        "wave": "sine",
+        "level": 1,
+        "semi": 0
+       },
+       {
+        "wave": "tri",
+        "level": 0.3,
+        "semi": 7,
+        "decay": 60
+       }
+      ],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 40,
+      "a": 0,
+      "d": 320,
+      "r": 70,
+      "penv": 9,
+      "penv_ms": 55,
+      "noise": 0.12,
+      "noise_mode": "bp",
+      "noise_freq": 1200,
+      "noise_d": 45,
+      "click": 0.3,
+      "click_freq": 1800,
+      "click_ms": 3,
+      "gain": -5
+     },
+     "b": {
+      "drive": 3
+     }
+    }
+   },
+   {
+    "id": "crash",
+    "name": "Crash",
+    "name_ja": "クラッシュ",
+    "note": 57,
+    "patch": {
+     "v": {
+      "layers": [],
+      "s": 0,
+      "vel_sens": 0.7,
+      "note": 60,
+      "a": 0,
+      "d": 1700,
+      "r": 400,
+      "noise": 1,
+      "noise_mode": "hp",
+      "noise_freq": 4200,
+      "noise_q": 0.8,
+      "noise_d": 1300,
+      "gain": -9
+     },
+     "b": {}
+    }
+   }
+  ]
+ },
+ "piano.upright_kw": {
+  "id": "piano.upright_kw",
+  "name": "Upright Piano KW",
+  "name_ja": "アップライトピアノ",
+  "category": "acoustic",
+  "tags": [
+   "ピアノ",
+   "piano",
+   "生音",
+   "アコースティック"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2022-02-21",
+  "patch": {
+   "s": {
+    "gain": -4,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Gonzalo, Roberto (FreePats)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2022-02-21",
+   "page": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html",
+   "url": "https://freepats.zenvoid.org/Piano/UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221.7z",
+   "filename": "UprightPianoKW-SFZ+FLAC-20220221.7z",
+   "size": 33294287,
+   "sha256": "3a66da3b25a2fd9499d90bcf09f1aee4431825796e249361b48af59b1201e703",
+   "sha256_measured_at": "2026-12-26",
+   "sfz": "UprightPianoKW-20220221.sfz",
+   "velocity_layers": 2,
+   "changes": [
+    "44.1kHz/24bitから48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "drums.muldjord": {
+  "id": "drums.muldjord",
+  "name": "MuldjordKit",
+  "name_ja": "生ドラム MuldjordKit",
+  "category": "drums",
+  "tags": [
+   "ドラム",
+   "drum",
+   "生音",
+   "アコースティック",
+   "rock"
+  ],
+  "kind": "sampled",
+  "playable": "pads",
+  "version": "2020-10-18",
+  "patch": {
+   "s": {
+    "gain": -3,
+    "choke": 60
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "length": {
+    "type": "float",
+    "label": "Length",
+    "label_ja": "長さ",
+    "min": 0.05,
+    "max": 1,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.length",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "variation": {
+    "type": "enum",
+    "label": "Variation",
+    "label_ja": "打音の切替",
+    "options": [
+     "random",
+     "round_robin"
+    ],
+    "default": "random",
+    "bind": [
+     {
+      "to": "s.variation",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "tune",
+   "length",
+   "brightness",
+   "reverb_send"
+  ],
+  "pads": [
+   {
+    "id": "kick_l",
+    "name": "Kick L",
+    "name_ja": "キック左",
+    "note": 36,
+    "sfz_key": 48
+   },
+   {
+    "id": "kick_r",
+    "name": "Kick R",
+    "name_ja": "キック右",
+    "note": 35,
+    "sfz_key": 49
+   },
+   {
+    "id": "snare_1",
+    "name": "Snare 1",
+    "name_ja": "スネア1",
+    "note": 38,
+    "sfz_key": 50
+   },
+   {
+    "id": "snare_2",
+    "name": "Snare 2",
+    "name_ja": "スネア2",
+    "note": 40,
+    "sfz_key": 51
+   },
+   {
+    "id": "snare_rest_1",
+    "name": "Snare Rest 1",
+    "name_ja": "スネア(レスト)1",
+    "note": 37,
+    "sfz_key": 65
+   },
+   {
+    "id": "snare_rest_2",
+    "name": "Snare Rest 2",
+    "name_ja": "スネア(レスト)2",
+    "note": 39,
+    "sfz_key": 66
+   },
+   {
+    "id": "hat_closed",
+    "name": "Closed Hat",
+    "name_ja": "クローズドハット",
+    "note": 42,
+    "sfz_key": 52,
+    "chokes": [
+     "hat_open"
+    ]
+   },
+   {
+    "id": "hat_open",
+    "name": "Open Hat",
+    "name_ja": "オープンハット",
+    "note": 46,
+    "sfz_key": 53
+   },
+   {
+    "id": "tom_1",
+    "name": "Tom 1",
+    "name_ja": "タム1",
+    "note": 50,
+    "sfz_key": 61
+   },
+   {
+    "id": "tom_2",
+    "name": "Tom 2",
+    "name_ja": "タム2",
+    "note": 48,
+    "sfz_key": 62
+   },
+   {
+    "id": "tom_3",
+    "name": "Tom 3",
+    "name_ja": "タム3",
+    "note": 45,
+    "sfz_key": 63
+   },
+   {
+    "id": "tom_4",
+    "name": "Floor Tom",
+    "name_ja": "フロアタム",
+    "note": 41,
+    "sfz_key": 64
+   },
+   {
+    "id": "crash_l",
+    "name": "Crash L",
+    "name_ja": "クラッシュ左",
+    "note": 49,
+    "sfz_key": 58
+   },
+   {
+    "id": "crash_r",
+    "name": "Crash R",
+    "name_ja": "クラッシュ右",
+    "note": 57,
+    "sfz_key": 59
+   },
+   {
+    "id": "ride_l",
+    "name": "Ride L",
+    "name_ja": "ライド左",
+    "note": 51,
+    "sfz_key": 54
+   },
+   {
+    "id": "ride_bell_l",
+    "name": "Ride Bell L",
+    "name_ja": "ライドベル左",
+    "note": 53,
+    "sfz_key": 55
+   },
+   {
+    "id": "ride_r",
+    "name": "Ride R",
+    "name_ja": "ライド右",
+    "note": 59,
+    "sfz_key": 56
+   },
+   {
+    "id": "ride_bell_r",
+    "name": "Ride Bell R",
+    "name_ja": "ライドベル右",
+    "note": 56,
+    "sfz_key": 57
+   },
+   {
+    "id": "china",
+    "name": "China",
+    "name_ja": "チャイナ",
+    "note": 52,
+    "sfz_key": 60
+   }
+  ],
+  "license": {
+   "name": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/",
+   "author": "Lars Muldjord",
+   "attribution_required": true
+  },
+  "manifest": {
+   "version": "2020-10-18",
+   "page": "https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html",
+   "url": "https://github.com/freepats/muldjordkit/releases/download/2020-10-18/MuldjordKit-SFZ+FLAC-20201018.7z",
+   "filename": "MuldjordKit-SFZ+FLAC-20201018.7z",
+   "size": 165026479,
+   "sha256": "89261006296a9a4d93dfda2c1c5a3925215e24329f408c2c8bc1bcf6ea123c8f",
+   "sha256_measured_at": "2026-12-26",
+   "sfz": "MuldjordKit 20201018.sfz",
+   "changes": [
+    "44.1kHz/24bitから48kHz/32bit floatへ変換",
+    "鍵盤割り当てをGM配列のパッドへ変更",
+    "クローズドハットでオープンハットを減衰させる設定を追加(元SFZには無い)",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "guitar.clean": {
+  "id": "guitar.clean",
+  "name": "Electric Guitar Clean",
+  "name_ja": "エレキギター(クリーン)",
+  "category": "guitar",
+  "tags": [
+   "ギター",
+   "guitar",
+   "エレキ",
+   "electric",
+   "クリーン",
+   "clean",
+   "生音",
+   "rock"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2026-08-07",
+  "optional": true,
+  "range": [
+   35,
+   86
+  ],
+  "patch": {
+   "s": {
+    "gain": -8,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "FreePats (FSBS Electric Guitar)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2026-08-07",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html",
+   "url": "https://github.com/freepats/electric-guitar-FSBS-clean/releases/download/2026-08-07/EGuitarFSBS-clean-SFZ+FLAC-20260807.7z",
+   "filename": "EGuitarFSBS-clean-SFZ+FLAC-20260807.7z",
+   "size": 123736791,
+   "sha256": "a929a3cbfc8289e325be56dab49f5fd560bbc3995c40b69f8f05caee380e8be3",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "EGuitarFSBS-clean bridge 20260807.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "guitar.jazz": {
+  "id": "guitar.jazz",
+  "name": "Electric Guitar Jazz",
+  "name_ja": "エレキギター(ジャズ)",
+  "category": "guitar",
+  "tags": [
+   "ギター",
+   "guitar",
+   "エレキ",
+   "electric",
+   "ジャズ",
+   "jazz",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2026-08-07",
+  "optional": true,
+  "range": [
+   35,
+   86
+  ],
+  "patch": {
+   "s": {
+    "gain": -8,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "FreePats (FSBS Electric Guitar)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2026-08-07",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html",
+   "url": "https://github.com/freepats/electric-guitar-FSBS-jazz/releases/download/2026-08-07/EGuitarFSBS-jazz-SFZ+FLAC-20260807.7z",
+   "filename": "EGuitarFSBS-jazz-SFZ+FLAC-20260807.7z",
+   "size": 65919794,
+   "sha256": "c584f2e176575ba78c2ae8f45e04309badd0c912e654582880dba3146715c688",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "EGuitarFSBS-jazz bridge 20260807.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "guitar.dist": {
+  "id": "guitar.dist",
+  "name": "Electric Guitar Distorted",
+  "name_ja": "エレキギター(歪み)",
+  "category": "guitar",
+  "tags": [
+   "ギター",
+   "guitar",
+   "エレキ",
+   "electric",
+   "ディストーション",
+   "歪み",
+   "distortion",
+   "rock",
+   "metal",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2022-09-11",
+  "optional": true,
+  "range": [
+   35,
+   86
+  ],
+  "patch": {
+   "s": {
+    "gain": -9,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "FreePats (FSBS Electric Guitar)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2022-09-11",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/distorted-electric-guitar.html",
+   "url": "https://github.com/freepats/electric-guitar-FSBS-dist2/releases/download/2022-09-11/EGuitarFSBS-dist2-SFZ+FLAC-20220911.7z",
+   "filename": "EGuitarFSBS-dist2-SFZ+FLAC-20220911.7z",
+   "size": 135646700,
+   "sha256": "fee513712e10b31c78e45c7263c2860882c8e462d1733a7876a0d97d14303f4c",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "EGuitarFSBS-dist2 bridge 20220911.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "guitar.nylon": {
+  "id": "guitar.nylon",
+  "name": "Nylon Guitar",
+  "name_ja": "クラシックギター",
+  "category": "guitar",
+  "tags": [
+   "ギター",
+   "guitar",
+   "アコギ",
+   "アコースティック",
+   "ナイロン",
+   "nylon",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-06-18",
+  "optional": true,
+  "range": [
+   29,
+   88
+  ],
+  "patch": {
+   "s": {
+    "gain": -6,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "roberto@zenvoid.org (FreePats)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-06-18",
+   "page": "https://freepats.zenvoid.org/Guitar/acoustic-guitar.html",
+   "url": "https://freepats.zenvoid.org/Guitar/SpanishClassicalGuitar/SpanishClassicalGuitar-SFZ+FLAC-20190618.7z",
+   "filename": "SpanishClassicalGuitar-SFZ+FLAC-20190618.7z",
+   "size": 4713892,
+   "sha256": "903916921a21662d2237ade7f0e98e55de93cb7b86da219e4e10f4ad385b8f5e",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "SpanishClassicalGuitar-20190618.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "bass.finger": {
+  "id": "bass.finger",
+  "name": "Finger Bass",
+  "name_ja": "エレキベース(指弾き)",
+  "category": "guitar",
+  "tags": [
+   "ベース",
+   "bass",
+   "エレキ",
+   "低音",
+   "指弾き",
+   "生音",
+   "rock"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-09-30",
+  "optional": true,
+  "range": [
+   26,
+   55
+  ],
+  "patch": {
+   "s": {
+    "gain": -6,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Andrea Biasior",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-09-30",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html",
+   "url": "https://github.com/freepats/electric-bass-YR/releases/download/2019-09-30/FingerBassYR-SFZ+FLAC-20190930.7z",
+   "filename": "FingerBassYR-SFZ+FLAC-20190930.7z",
+   "size": 3252347,
+   "sha256": "36f87ec9eb086ef25050312522aacf71213c582f46989e0c5a12681304596587",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "FingerBassYR 20190930.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない",
+    "録音の範囲(〜A#2)より上は、一番高い録音を伸ばして補った"
+   ]
+  }
+ },
+ "bass.pick": {
+  "id": "bass.pick",
+  "name": "Picked Bass",
+  "name_ja": "エレキベース(ピック)",
+  "category": "guitar",
+  "tags": [
+   "ベース",
+   "bass",
+   "エレキ",
+   "低音",
+   "ピック",
+   "生音",
+   "rock"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-09-30",
+  "optional": true,
+  "range": [
+   26,
+   55
+  ],
+  "patch": {
+   "s": {
+    "gain": -5,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Andrea Biasior",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-09-30",
+   "page": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html",
+   "url": "https://github.com/freepats/electric-bass-YR/releases/download/2019-09-30/PickedBassYR-SFZ+FLAC-20190930.7z",
+   "filename": "PickedBassYR-SFZ+FLAC-20190930.7z",
+   "size": 2819607,
+   "sha256": "aa7650fc206a7ed83ecafa36a24572e1f4ea041938182b981bf111b99e1b8e85",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "PickedBassYR 20190930.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない",
+    "録音の範囲(〜A#2)より上は、一番高い録音を伸ばして補った"
+   ]
+  }
+ },
+ "organ.pipe": {
+  "id": "organ.pipe",
+  "name": "Pipe Organ",
+  "name_ja": "パイプオルガン",
+  "category": "organ",
+  "tags": [
+   "オルガン",
+   "organ",
+   "パイプオルガン",
+   "教会",
+   "church",
+   "バッハ",
+   "クラシック"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-09-24",
+  "optional": true,
+  "range": [
+   33,
+   100
+  ],
+  "retune": {
+   "0": -11,
+   "6": 10
+  },
+  "patch": {
+   "s": {
+    "gain": -11,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0.25,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "roberto@zenvoid.org (FreePats)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-09-24",
+   "page": "https://freepats.zenvoid.org/Organ/pipe-organ.html",
+   "url": "https://freepats.zenvoid.org/Organ/ChurchOrganEmulation/ChurchOrganEmulation-SFZ-20190924.tar.xz",
+   "filename": "ChurchOrganEmulation-SFZ-20190924.tar.xz",
+   "size": 13033856,
+   "sha256": "1f0b70a2c2af14cdf051ef2d256b3bb652e7d64c0fdc8bed06642ad2af916db9",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "ChurchOrganEmulation-20190924.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない",
+    "元の古典調律(Cの録音が+11セント、F#の録音が-10セント)を平均律へ補正"
+   ]
+  }
+ },
+ "organ.rock": {
+  "id": "organ.rock",
+  "name": "Rock Organ",
+  "name_ja": "ロックオルガン",
+  "category": "organ",
+  "tags": [
+   "オルガン",
+   "organ",
+   "ハモンド",
+   "hammond",
+   "rock",
+   "ロック"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-07-15",
+  "optional": true,
+  "range": [
+   31,
+   108
+  ],
+  "patch": {
+   "s": {
+    "gain": -10,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Strix SoundFont Team",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-07-15",
+   "page": "https://freepats.zenvoid.org/Organ/electric-organ.html",
+   "url": "https://freepats.zenvoid.org/Organ/RockOrganEmulation/RockOrganEmulation-SFZ-20190715.tar.xz",
+   "filename": "RockOrganEmulation-SFZ-20190715.tar.xz",
+   "size": 12576272,
+   "sha256": "07321d9498dc31982c44ea9483919df3f426e3d392a15bb2947b0e3fe247f718",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "RockOrganEmulation-20190715.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "organ.drawbar": {
+  "id": "organ.drawbar",
+  "name": "Drawbar Organ",
+  "name_ja": "ドローバーオルガン",
+  "category": "organ",
+  "tags": [
+   "オルガン",
+   "organ",
+   "ハモンド",
+   "hammond",
+   "ジャズ",
+   "jazz",
+   "ゴスペル"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-07-12",
+  "optional": true,
+  "range": [
+   33,
+   98
+  ],
+  "patch": {
+   "s": {
+    "gain": -11,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "roberto@zenvoid.org (FreePats)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-07-12",
+   "page": "https://freepats.zenvoid.org/Organ/electric-organ.html",
+   "url": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+   "filename": "DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+   "size": 6042972,
+   "sha256": "e2da18b0a4d13be7020037e18e4a719387433357e7603d0773990e794dcf5d0f",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "DrawbarOrganEmulation-20190712.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "wind.tenor_sax": {
+  "id": "wind.tenor_sax",
+  "name": "Tenor Saxophone",
+  "name_ja": "テナーサックス",
+  "category": "wind",
+  "tags": [
+   "サックス",
+   "sax",
+   "管楽器",
+   "ジャズ",
+   "jazz",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2020-07-17",
+  "optional": true,
+  "range": [
+   43,
+   89
+  ],
+  "patch": {
+   "s": {
+    "gain": -9,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Versilian Studios LLC / FreePats",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2020-07-17",
+   "page": "https://freepats.zenvoid.org/Reed/saxophone.html",
+   "url": "https://freepats.zenvoid.org/Reed/TenorSaxophone/TenorSaxophone-SFZ-20200717.tar.xz",
+   "filename": "TenorSaxophone-SFZ-20200717.tar.xz",
+   "size": 41773384,
+   "sha256": "9ee7ee1f54c5f9526f7b9349f88e5f6eadc582c2b2ccaedb4589e8c27f0c7d3e",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "TenorSaxophone-20200717.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "wind.clarinet": {
+  "id": "wind.clarinet",
+  "name": "Clarinet",
+  "name_ja": "クラリネット",
+  "category": "wind",
+  "tags": [
+   "クラリネット",
+   "clarinet",
+   "管楽器",
+   "木管",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-08-18",
+  "optional": true,
+  "range": [
+   45,
+   91
+  ],
+  "patch": {
+   "s": {
+    "gain": -12,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Tyler Dence, Kaili Dence",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-08-18",
+   "page": "https://freepats.zenvoid.org/Reed/clarinet.html",
+   "url": "https://freepats.zenvoid.org/Reed/Clarinet1/Clarinet-SFZ-20190818.tar.xz",
+   "filename": "Clarinet-SFZ-20190818.tar.xz",
+   "size": 6963336,
+   "sha256": "481fd688f003fc4930e49123199fd88e7430376cb80f3ecfa685d7f610d20a98",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "Clarinet-20190818.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "wind.recorder": {
+  "id": "wind.recorder",
+  "name": "Wooden Recorder",
+  "name_ja": "リコーダー",
+  "category": "wind",
+  "tags": [
+   "リコーダー",
+   "recorder",
+   "笛",
+   "管楽器",
+   "木管",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2020-12-05",
+  "optional": true,
+  "range": [
+   69,
+   100
+  ],
+  "preview_note": 76,
+  "fix": {
+   "E5_02": {
+    "gain": 0
+   }
+  },
+  "patch": {
+   "s": {
+    "gain": -13,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Eugene Vlaskin / FreePats",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2020-12-05",
+   "page": "https://freepats.zenvoid.org/Wind/recorder.html",
+   "url": "https://freepats.zenvoid.org/Wind/Recorder1/Recorder-SFZ+FLAC-20201205.7z",
+   "filename": "Recorder-SFZ+FLAC-20201205.7z",
+   "size": 9323066,
+   "sha256": "871910afe843f90b604acb6acca99697afd0113d4cb0871a93c7660cebab30f1",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "Recorder-20201205.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない",
+    "元SFZでE5の片方の録音だけ8dB小さい設定を、他の音と揃えた"
+   ]
+  }
+ },
+ "strings.harp": {
+  "id": "strings.harp",
+  "name": "Concert Harp",
+  "name_ja": "ハープ",
+  "category": "mallet",
+  "tags": [
+   "ハープ",
+   "harp",
+   "キラキラ",
+   "弦",
+   "クラシック",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2020-07-02",
+  "optional": true,
+  "range": [
+   28,
+   102
+  ],
+  "fix": {
+   "F4_mf1": {
+    "key_high": 68
+   }
+  },
+  "patch": {
+   "s": {
+    "gain": -5,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Versilian Studios LLC / FreePats",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2020-07-02",
+   "page": "https://freepats.zenvoid.org/OrchestralStrings/harp.html",
+   "url": "https://freepats.zenvoid.org/OrchestralStrings/ConcertHarp/ConcertHarp-SFZ-20200702.tar.xz",
+   "filename": "ConcertHarp-SFZ-20200702.tar.xz",
+   "size": 9502812,
+   "sha256": "e7dacbb92ff11bbb2eff97fe837e370341ef175e6b401309f05b623da87e3a1e",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "ConcertHarp-20200702.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない",
+    "元SFZではG#4の弱音が無音になるため、隣の録音の範囲を1音広げた"
+   ]
+  }
+ },
+ "mallet.xylophone": {
+  "id": "mallet.xylophone",
+  "name": "Xylophone",
+  "name_ja": "シロフォン(木琴)",
+  "category": "mallet",
+  "tags": [
+   "木琴",
+   "シロフォン",
+   "xylophone",
+   "打楽器",
+   "マレット",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2020-07-06",
+  "optional": true,
+  "range": [
+   46,
+   99
+  ],
+  "preview_note": 72,
+  "patch": {
+   "s": {
+    "gain": -3,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Versilian Studios LLC / FreePats",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2020-07-06",
+   "page": "https://freepats.zenvoid.org/ChromaticPercussion/xylophone.html",
+   "url": "https://freepats.zenvoid.org/ChromaticPercussion/Xylophone1/Xylophone-MediumMallets-SFZ-20200706.tar.xz",
+   "filename": "Xylophone-MediumMallets-SFZ-20200706.tar.xz",
+   "size": 4528996,
+   "sha256": "75a435a7bb5648409eadf1767040ef5f2f406342c4ed7f8ee868ccd9e17a0bbc",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "Xylophone-MediumMallets-20200706.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "mallet.tubular": {
+  "id": "mallet.tubular",
+  "name": "Tubular Bells",
+  "name_ja": "チューブラーベル",
+  "category": "mallet",
+  "tags": [
+   "鐘",
+   "ベル",
+   "bell",
+   "チャイム",
+   "教会",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2024-11-30",
+  "optional": true,
+  "range": [
+   57,
+   85
+  ],
+  "preview_note": 69,
+  "patch": {
+   "s": {
+    "gain": -6,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Versilian Studios LLC / FreePats",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2024-11-30",
+   "page": "https://freepats.zenvoid.org/ChromaticPercussion/tubular-bells.html",
+   "url": "https://github.com/freepats/tubular-bells1/releases/download/2024-11-30/TubularBells-SFZ+FLAC-20241130.7z",
+   "filename": "TubularBells-SFZ+FLAC-20241130.7z",
+   "size": 14042014,
+   "sha256": "222d0cd92320525d4e3baafccfb37aa194ff71d8501b7fb878d6910abb8a25ec",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "TubularBells 20241130.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "mallet.kalimba": {
+  "id": "mallet.kalimba",
+  "name": "Kalimba",
+  "name_ja": "カリンバ",
+  "category": "mallet",
+  "tags": [
+   "カリンバ",
+   "kalimba",
+   "親指ピアノ",
+   "オルゴール",
+   "ふわふわ",
+   "キラキラ",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2019-07-23",
+  "optional": true,
+  "range": [
+   48,
+   84
+  ],
+  "preview_note": 72,
+  "patch": {
+   "s": {
+    "gain": -3,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Xavimart, Gonzalo, Roberto (FreePats)",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2019-07-23",
+   "page": "https://freepats.zenvoid.org/Ethnic/kalimba.html",
+   "url": "https://freepats.zenvoid.org/Ethnic/Kalimba/Kalimba-SFZ-20190723.tar.xz",
+   "filename": "Kalimba-SFZ-20190723.tar.xz",
+   "size": 10772472,
+   "sha256": "e26a7346c37849f571d28cb97ece8e1e32b8bcddf93866294d1d41fa55014782",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "Kalimba-20190723.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ },
+ "piano.honky": {
+  "id": "piano.honky",
+  "name": "Honky-tonk Piano",
+  "name_ja": "ホンキートンクピアノ",
+  "category": "acoustic",
+  "tags": [
+   "ピアノ",
+   "piano",
+   "ホンキートンク",
+   "レトロ",
+   "古い",
+   "生音"
+  ],
+  "kind": "sampled",
+  "playable": "keys",
+  "version": "2020-04-01",
+  "optional": true,
+  "range": [
+   19,
+   108
+  ],
+  "patch": {
+   "s": {
+    "gain": -5,
+    "release": 1
+   },
+   "fx": [
+    {
+     "id": "reverb",
+     "type": "reverb",
+     "send": 0,
+     "params": {
+      "decay": 1.6,
+      "size": 1,
+      "predelay": 12,
+      "damping": 6000
+     }
+    }
+   ]
+  },
+  "params": {
+   "brightness": {
+    "type": "float",
+    "label": "Brightness",
+    "label_ja": "明るさ",
+    "min": -1,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.bright",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "dynamics": {
+    "type": "float",
+    "label": "Dynamics",
+    "label_ja": "強弱の幅",
+    "min": 0,
+    "max": 2,
+    "default": 1,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.dyn",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "reverb_send": {
+    "type": "float",
+    "label": "Reverb Send",
+    "label_ja": "響き",
+    "min": 0,
+    "max": 1,
+    "default": 0,
+    "unit": "",
+    "log": false,
+    "bind": [
+     {
+      "to": "fx.reverb.send",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "gain_db": {
+    "type": "float",
+    "label": "Gain",
+    "label_ja": "音量",
+    "min": -36,
+    "max": 12,
+    "default": 0,
+    "unit": "dB",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.gain",
+      "mode": "lin",
+      "k": 1
+     }
+    ]
+   },
+   "tune": {
+    "type": "float",
+    "label": "Tune",
+    "label_ja": "音の高さ",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false,
+    "bind": [
+     {
+      "to": "s.tune",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   },
+   "release": {
+    "type": "float",
+    "label": "Release",
+    "label_ja": "離鍵後の余韻",
+    "min": 0.2,
+    "max": 5,
+    "default": 1,
+    "unit": "x",
+    "log": true,
+    "bind": [
+     {
+      "to": "s.release",
+      "mode": "set",
+      "k": 1
+     }
+    ]
+   }
+  },
+  "macros": [
+   "brightness",
+   "dynamics",
+   "release",
+   "reverb_send"
+  ],
+  "license": {
+   "name": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Piotr Barcz",
+   "attribution_required": false
+  },
+  "manifest": {
+   "version": "2020-04-01",
+   "page": "https://freepats.zenvoid.org/Piano/honky-tonk-piano.html",
+   "url": "https://github.com/freepats/old-piano-FB/releases/download/2020-04-01/PianoFB-SFZ+FLAC-20200401.7z",
+   "filename": "PianoFB-SFZ+FLAC-20200401.7z",
+   "size": 35745634,
+   "sha256": "da35c93967c421b17f7219c12a37830ffd2b19f54f8a0a71203fc6161b079b45",
+   "sha256_measured_at": "2026-12-28",
+   "sfz": "PianoFB 20200401.sfz",
+   "changes": [
+    "48kHz/32bit floatへ変換",
+    "SFZを内部ゾーン定義へ変換",
+    "個別の音量正規化はしていない"
+   ]
+  }
+ }
+}

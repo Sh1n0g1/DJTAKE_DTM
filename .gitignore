@@ -1,0 +1,13 @@
+node_modules/
+dist/
+__pycache__/
+.env
+.mcp.json
+data/*
+!data/import/
+data/import/*
+!data/import/.gitkeep
+frontend/test-results/
+frontend/playwright-report/
+
+/WORK/

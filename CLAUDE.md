@@ -1,0 +1,28 @@
+# DJTK17-DTM 開発メモ
+
+アプリ名は「DJTK17-DTM」(旧称 WaveForge、DJTK-DTM)。小文字の `waveforge` は、保存データ・Dockerボリューム・環境変数・MCP登録名の識別子なので変えない。ロゴは `frontend/public/logo.png`。
+
+仕様の原典は `PROMPT.md`(編集しない)。見た目のルールは `DESIGN.md`。進捗と残作業は `docs/ROADMAP.md`、REST/WSの契約は `docs/API.md`。
+
+## 守ること
+- 音を作る処理は `engine/`(TypeScript)だけに置く。ブラウザのAudioWorkletと書き出し用CLIが同じコードを使い、「再生=書き出し」を保つ。例外は歌声(`services/vocal.py`)で、外部エンジンの結果を素材として取り込む。
+- 編集は必ずCommand(`backend/app/services/commands.py`)を通す。GUI・REST・MCP・AIチャットで別経路を作らない。
+- エフェクト/シンセ/サンプラー/スライサーの定義は `shared/gen_spec.py`、音源パックは `shared/gen_instruments.py`、講座の音と試聴版は `shared/gen_course.py`(作曲講座は `shared/gen_compose.py`)を直して再生成する。JSONを手で編集しない。
+- 位置は整数フレーム(48kHz)かtick(PPQ 960)。変換は `TempoMap` だけで行う(TS: `engine/src/time.ts`、Python: `services/timeutil.py`)。
+- 解析できない時は推測値を返さず、`null` と理由を返す。未実装の操作は無効にして理由を示す。
+- `.env` にはAPIキーが入る。読まない・表示しない・コミットしない。
+- nginxは、locationに `proxy_set_header` / `add_header` を1つでも書くと上位の設定を引き継がない。必要なものを全て書く。
+
+## 構成
+`engine/` DSP・エンジン・render CLI / `shared/` 定義 / `backend/` FastAPI / `mcp-server/` RESTのMCPラッパー / `frontend/` React
+frontend: `stores/project.ts` の `exec()` が編集の唯一の入口、`audio/engine.ts` がワークレットの窓口、`shell/` 外枠、`editors/` 下部エディタ、`sampler/` サンプラー・スライサー・音源・鍵盤、`tutorial/` レッスン(本文は `lessons.ts`、対象は `data-tour` のID)、`course/` 音楽制作講座(本文は `lessons.ts`)、`compose/` 作曲講座(本文は `lessons.ts`、編集は `store.ts` の `put()` で下書きに書く)。文字列は `t('日本語')`、英訳は各フォルダの `en.ts`。
+
+## コマンド (ホストにNodeは不要)
+```bash
+docker compose up -d --build                         # http://localhost:5041
+./dk.sh engine npx vitest run                        # エンジン
+./dk.sh frontend npx tsc --noEmit && ./dk.sh frontend npx vitest run
+docker build -f backend/Dockerfile --target test -t wf-test . && docker run --rm wf-test
+./e2e.sh                                             # 起動中の画面をPlaywrightで操作
+```
+Git BashからDockerにコンテナ側のパスを渡す時は `MSYS_NO_PATHCONV=1` を付ける。

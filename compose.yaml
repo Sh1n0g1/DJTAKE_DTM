@@ -1,0 +1,87 @@
+name: waveforge
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-backend-env: &backend-env
+  WAVEFORGE_API_TOKEN: ${WAVEFORGE_API_TOKEN:-}
+  WAVEFORGE_MAX_UPLOAD_MB: ${WAVEFORGE_MAX_UPLOAD_MB:-2048}
+  WAVEFORGE_MAX_MEDIA_SEC: ${WAVEFORGE_MAX_MEDIA_SEC:-7200}
+  WAVEFORGE_FFMPEG_TIMEOUT: ${WAVEFORGE_FFMPEG_TIMEOUT:-900}
+  WAVEFORGE_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+
+services:
+  backend:
+    <<: *hardening
+    build: { context: ., dockerfile: backend/Dockerfile, target: runtime }
+    image: waveforge-backend
+    environment:
+      <<: *backend-env
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_EFFORT: ${AI_EFFORT:-medium}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    volumes:
+      - data:/data
+      - ./data/import:/import:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [default, vocal]
+    mem_limit: 6g
+    pids_limit: 512
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  # 実録音源(ピアノ/ドラム)を初回だけ公式配布元から取得する。失敗してもDAW本体は使える
+  instruments:
+    <<: *hardening
+    restart: "no"
+    image: waveforge-backend
+    pull_policy: never
+    command: ["python", "-m", "app.services.instruments", "install-all"]
+    environment: *backend-env
+    volumes:
+      - data:/data
+      - ./data/import:/import:ro
+    mem_limit: 4g
+    depends_on: { backend: { condition: service_healthy } }
+
+  mcp:
+    <<: *hardening
+    build: { context: ., dockerfile: mcp-server/Dockerfile, target: runtime }
+    environment:
+      WAVEFORGE_API_TOKEN: ${WAVEFORGE_API_TOKEN:-}
+      WAVEFORGE_PUBLIC_URL: http://localhost:${WAVEFORGE_PORT:-5041}
+    volumes: ["data:/data:ro"]
+    depends_on: { backend: { condition: service_healthy } }
+
+  web:
+    <<: *hardening
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    ports: ["127.0.0.1:${WAVEFORGE_PORT:-5041}:8080"]
+    depends_on: { backend: { condition: service_healthy } }
+
+  # 歌声エンジン(任意)。初回だけ: docker compose --profile vocal up -d voicevox
+  # 歌詞と音符が外に出ないよう、外部と通信できないネットワークに置く。ホストにも公開しない
+  voicevox:
+    <<: *hardening
+    profiles: [vocal]
+    image: voicevox/voicevox_engine:cpu-0.27.0@sha256:49feab047c832d02b11862698638d3fdcbf9169577f0e7769d881c5cb9f021b8
+    user: user
+    entrypoint: ["/opt/voicevox_engine/run"]
+    networks: [vocal]
+    mem_limit: 4g
+    pids_limit: 512
+
+networks:
+  vocal: { internal: true }
+
+volumes:
+  data:

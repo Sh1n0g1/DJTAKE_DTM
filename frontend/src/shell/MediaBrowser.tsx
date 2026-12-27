@@ -1,0 +1,34 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../api/client.ts';
+import type { Media } from '../api/types.ts';
+import { audio } from '../audio/engine.ts';
+import { drawPeaks, getPeaks, onPeaks } from '../audio/peaks.ts';
+import { Canvas } from '../components/canvas.tsx';
+import { openMenu, SEP } from '../components/controls.tsx';
+import { useT } from '../i18n.ts';
+import { useProject } from '../stores/project.ts';
+import { fail, run, setUI } from '../stores/ui.ts';
+import * as A from './actions.ts';
+
+const KINDS = [['', 'すべて'], ['audio', '音声'], ['video', '動画'], ['recording', '録音'], ['sample', 'サンプル'], ['sampler', 'サンプラー'], ['preset', 'プリセット']] as const;
+export function pickFiles() { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*,video/*,.wav,.mp3,.flac,.aac,.m4a,.ogg,.aif,.aiff,.mp4,.mov,.mkv,.webm,.avi'; i.onchange = () => i.files?.length && setUI({ dialog: { type: 'import', files: [...i.files] } }); i.click(); }
+export function MediaBrowser() {
+  const t = useT(), tick = useProject(s => s.mediaTick), doc = useProject(s => s.doc)!, practice = useProject(s => !!s.practice), [kind, setKind] = useState<string>(''), [q, setQ] = useState(''), [list, set] = useState<Media[] | null>(null), [presets, setP] = useState<any[]>([]), [sel, setSel] = useState<string | null>(null), [, re] = useState(0), playing = useRef<string | null>(null);
+  useEffect(() => onPeaks(() => re(v => v + 1)), []);
+  useEffect(() => { let on = true; const id = setTimeout(() => { if (kind === 'preset') api.get('/presets').then(r => on && setP(r.presets)).catch(fail); else if (kind !== 'sampler') api.get(`/media?limit=1000&practice=${practice}&query=${encodeURIComponent(q)}${kind ? `&kind=${kind}` : ''}`).then(r => on && set(r.media)).catch(fail); }, 150); return () => { on = false; clearTimeout(id); }; }, [q, kind, tick, practice]);
+  const play = (m: Media) => { if (playing.current === m.id && audio.previewPos >= 0) { audio.stopPreview(); playing.current = null; } else { playing.current = m.id; void run(audio.preview(m.id, 0, m.frames)); } };
+  const menu = (e: React.MouseEvent, m: Media) => { setSel(m.id); openMenu(e, [{ label: t('トラックに配置'), onClick: () => void A.placeMedia(m) }, { label: t('サンプラーを作成'), onClick: () => void A.makeSampler(m) }, { label: t('自動スライス'), onClick: () => void A.openSlicer(m.id) }, { label: t('エディタで開く'), onClick: () => setUI({ editMediaId: m.id, clipIds: [], lowerTab: 'audio', showLower: true }) }, ...(m.has_video ? [{ label: t('動画プレビュー / 音声の切り出し'), onClick: () => setUI({ dialog: { type: 'video', media: m } }) }] : []), ...((m.audio_streams?.length ?? 0) > 1 ? [{ label: t('別の音声ストリームを取り出す'), sub: m.audio_streams!.map((s, i) => ({ label: `${i + 1}: ${s.codec} ${s.channels}ch ${s.language ?? ''} ${s.title ?? ''}`, disabled: i === m.stream, onClick: () => void run(api.post(`/media/${m.id}/extract-audio`, { stream: i })) })) }] : []), SEP, { label: t('削除'), danger: true, onClick: () => setUI({ dialog: { type: 'confirm', title: t('素材を削除'), text: t('「{n}」を削除します。元に戻せません。', { n: m.name }), onOk: () => A.deleteMedia(m) } }) }]); };
+  return <>
+    <div className="p-1.5 flex gap-1 border-b border-line"><input className="flex-1 min-w-0" type="search" placeholder={t('素材を検索')} aria-label={t('素材を検索')} value={q} onChange={e => setQ(e.target.value)} /><button className="btn primary" data-testid="import" onClick={pickFiles}>{t('インポート')}</button></div>
+    <div className="px-1.5 py-1 flex flex-wrap gap-1 border-b border-line">{KINDS.map(([k, n]) => <button key={k} className={'px-1.5 rounded h-5 ' + (kind === k ? 'bg-sel' : 'text-dim hover:text-ink')} aria-pressed={kind === k} onClick={() => setKind(k)}>{t(n)}</button>)}</div>
+    <div className="flex-1 overflow-auto min-h-0" onDragOver={e => e.preventDefault()} onDrop={e => { if (e.dataTransfer.files.length) { e.preventDefault(); setUI({ dialog: { type: 'import', files: [...e.dataTransfer.files] } }); } }}>
+      {kind === 'sampler' ? Object.entries(doc.samplers).filter(([, s]) => s.name.includes(q)).map(([i, s]) => <button key={i} className="w-full text-left px-2 h-7 hover:bg-bar flex gap-2 items-center" onClick={() => { const tr = Object.keys(doc.tracks).find(x => doc.tracks[x].sampler_id === i); setUI({ samplerId: i, ...(tr ? { trackId: tr } : {}), lowerTab: 'sampler', showLower: true }); }}><span className="flex-1 truncate">{s.name}</span><span className="lbl">{t('{n}ゾーン', { n: Object.keys(s.zones).length })}</span></button>)
+        : kind === 'preset' ? presets.filter(p => p.name.includes(q)).map(p => <div key={p.id} className="px-2 h-7 hover:bg-bar flex gap-2 items-center"><span className="flex-1 truncate">{p.name}</span><span className="lbl">{p.kind}</span><button className="text-dim hover:text-rec" aria-label={t('{n}を削除', { n: p.name })} onClick={() => void run(api.del(`/presets/${p.id}`).then(() => setP(x => x.filter(y => y.id !== p.id))))}>✕</button></div>)
+        : list?.map(m => { const p = getPeaks(m.id); return <div key={m.id} data-testid="media-item" data-tour={'media:' + m.id} tabIndex={0} draggable className={`px-1.5 py-1 flex gap-1.5 items-center cursor-default ${sel === m.id ? 'bg-sel/40' : 'hover:bg-bar'}`} title={`${m.name}\n${m.duration_sec.toFixed(2)}s  ${m.channels}ch  ${m.source_sample_rate} Hz${m.peak_dbfs != null ? `  peak ${m.peak_dbfs.toFixed(1)} dBFS` : ''}`}
+          onClick={() => setSel(m.id)} onDoubleClick={() => void A.placeMedia(m)} onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.stopPropagation(); void A.placeMedia(m); } }} onContextMenu={e => menu(e, m)} onDragStart={e => { e.dataTransfer.setData('application/x-wf-media', JSON.stringify({ id: m.id, name: m.name })); e.dataTransfer.effectAllowed = 'copy'; }}>
+          <button className="btn !px-1.5" aria-label={t('{n}を試聴', { n: m.name })} onClick={e => { e.stopPropagation(); play(m); }}>▶</button><div className="flex-1 min-w-0"><div className="flex gap-1"><span className="truncate flex-1">{m.name}</span>{m.has_video && <span className="lbl text-accent">{t('動画')}</span>}<span className="num lbl">{m.duration_sec.toFixed(1)}s</span></div><div className="h-5 text-dim">{p && <Canvas draw={(g, w, h) => { g.fillStyle = '#9C7C9D'; drawPeaks(g, p, 0, p.frames, 0, 0, w, h); }} keyOf={() => 0} />}</div></div><button className="text-dim hover:text-ink px-1" aria-label={t('{n}の操作', { n: m.name })} onClick={e => { e.stopPropagation(); menu(e, m); }}>⋯</button></div>; })}
+      {kind === 'sampler' && !Object.keys(doc.samplers).length && <Empty s={t('サンプラーはまだありません。素材の右クリックから作成できます。')} />}{kind === 'preset' && !presets.length && <Empty s={t('保存したプリセットはまだありません。')} />}
+      {kind !== 'sampler' && kind !== 'preset' && list && !list.length && <Empty s={q ? t('見つかりませんでした。') : t('音声や動画をドロップするか、インポートを押してください。')} />}
+    </div></>;
+}
+const Empty = ({ s }: { s: string }) => <p className="p-4 text-dim leading-5">{s}</p>;

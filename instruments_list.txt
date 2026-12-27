@@ -1,0 +1,76 @@
+﻿DJTK17-DTM 音源一覧
+音源パック 33種 + 基本シンセのプリセット 17種
+
+■ ピアノ (2種)
+  アップライトピアノ                Upright Piano KW            piano.upright_kw        録音  32MB  CC0 1.0
+  ホンキートンクピアノ              Honky-tonk Piano            piano.honky             録音  34MB  CC0 1.0
+
+■ ギター・ベース (6種)
+  エレキギター(クリーン)            Electric Guitar Clean       guitar.clean            録音  118MB  CC0 1.0
+  エレキギター(ジャズ)              Electric Guitar Jazz        guitar.jazz             録音  63MB  CC0 1.0
+  エレキギター(歪み)                Electric Guitar Distorted   guitar.dist             録音  129MB  CC0 1.0
+  クラシックギター                  Nylon Guitar                guitar.nylon            録音  4MB  CC0 1.0
+  エレキベース(指弾き)              Finger Bass                 bass.finger             録音  3MB  CC0 1.0
+  エレキベース(ピック)              Picked Bass                 bass.pick               録音  3MB  CC0 1.0
+
+■ オルガン (3種)
+  パイプオルガン                    Pipe Organ                  organ.pipe              録音  12MB  CC0 1.0
+  ロックオルガン                    Rock Organ                  organ.rock              録音  12MB  CC0 1.0
+  ドローバーオルガン                Drawbar Organ               organ.drawbar           録音  6MB  CC0 1.0
+
+■ 管楽器 (3種)
+  テナーサックス                    Tenor Saxophone             wind.tenor_sax          録音  40MB  CC0 1.0
+  クラリネット                      Clarinet                    wind.clarinet           録音  7MB  CC0 1.0
+  リコーダー                        Wooden Recorder             wind.recorder           録音  9MB  CC0 1.0
+
+■ ハープ・木琴・ベル (4種)
+  ハープ                            Concert Harp                strings.harp            録音  9MB  CC0 1.0
+  シロフォン(木琴)                  Xylophone                   mallet.xylophone        録音  4MB  CC0 1.0
+  チューブラーベル                  Tubular Bells               mallet.tubular          録音  13MB  CC0 1.0
+  カリンバ                          Kalimba                     mallet.kalimba          録音  10MB  CC0 1.0
+
+■ ドラム (2種)
+  キャンディキット                  Candy Kit                   drums.pop               内蔵
+  生ドラム MuldjordKit              MuldjordKit                 drums.muldjord          録音  157MB  CC BY 4.0
+
+■ チップチューン (4種)
+  ピコピコ                          Piko Piko                   chip.pico               内蔵
+  キャンディスクエア                Candy Square                chip.square             内蔵
+  バブルポップ                      Bubble Pop                  chip.bubble             内蔵
+  ピクセルスパークル                Pixel Sparkle               chip.sparkle            内蔵
+
+■ Kawaii Future Bass (6種)
+  シュガーベル                      Sugar Bell                  kawaii.bell             内蔵
+  ゼリープラック                    Jelly Pluck                 kawaii.pluck            内蔵
+  トイキーズ                        Toy Keys                    kawaii.keys             内蔵
+  クラウドスーパーソー              Cloud Supersaw              future.saw              内蔵
+  コットンパッド                    Cotton Pad                  future.pad              内蔵
+  ソフトサブ                        Soft Sub                    future.sub              内蔵
+
+■ Hyperpop (3種)
+  グラスリード                      Glass Lead                  hyper.lead              内蔵
+  クランチベース                    Crunch Bass                 hyper.bass              内蔵
+  グリッチブリップ                  Glitch Blip                 hyper.glitch            内蔵
+
+■ 基本シンセ (プリセット)
+  Synth Bass
+  Synth Lead
+  Pad
+  Pluck
+  Electric Keys
+  Kick
+  Snare
+  Hi-Hat
+  Open Hat
+  Clap
+  Kawaii Supersaw
+  Future Bass Wobble
+  Chiptune
+  Kawaii Bell
+  808
+  Hyperpop Metal
+  Laser Tom
+
+内蔵: 導入なしで使えます。
+録音: 音源ブラウザ(画面右の「音源」)の「導入」で取得してから使います。導入済みならそのまま使えます。
+CC BY 4.0の音源を使った曲を公開するときは、CREDITS.mdの表記を添えてください。CC0は表記不要です。
