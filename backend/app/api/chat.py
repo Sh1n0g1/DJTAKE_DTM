@@ -17,7 +17,7 @@ from ..config import SPEC
 from ..errors import AppError, bad, not_found
 from ..models import ChatRow, Session, TransactionRow, new_id
 from ..services import commands as C
-from ..services import compose, jobs, llm, media, vocal
+from ..services import compose, jobs, llm, media, quota, vocal
 from ..services import projects as P
 from ..websocket.hub import hub
 
@@ -134,7 +134,7 @@ def clear(pid: str):
 
 @router.post("/projects/{pid}/chat")
 def send(pid: str, b: Msg):
-    P.load(pid); a = llm.current()
+    P.load(pid); quota.spend(0); a = llm.current()
     if not a or not a.configured: raise AppError(503, "ai_not_configured", "AIが未設定です。アカウントの画面でAnthropicのAPIキーを登録するか、Claude CodeからMCPで操作してください(MCPの場合はキー不要)")
     if not cfg.PUBLIC: return _send(pid, b, a)
     job = _talk.submit(contextvars.copy_context().run, _send, pid, b, a)

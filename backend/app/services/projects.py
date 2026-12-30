@@ -14,7 +14,9 @@ from ..websocket.hub import hub
 from .timeutil import TempoMap, project_end
 
 ABSENT = {"$absent": True}
-_lock = threading.RLock()
+_lock = threading.RLock()                   # _cache のためだけ。長い処理の間は持たない
+_edits: dict[str, threading.RLock] = {}     # 編集の順番はプロジェクトごと。1人の重い編集で他の人を待たせない
+MAX_DOC, MAX_SEC = 16 << 20, 20             # 公開モードの、1つの文書の大きさと、1回の編集にかけられる時間
 _cache: dict[str, tuple[int, dict]] = {}
 _owners: dict[str, str] = {}  # プロジェクト → 持ち主。後から変わることはない
 dumps, loads = orjson.dumps, orjson.loads
@@ -94,7 +96,7 @@ def renumber(doc: dict, extra: dict | None = None) -> tuple[dict, dict]:
     """既存プロジェクトと衝突しないよう、全エンティティのIDを振り直した複製と、旧ID→新IDの対応を返す。"""
     ids = {doc["id"], *doc["tracks"], *doc["clips"], *doc["samplers"], *(e for t in doc["tracks"].values() for k in ("effects", "sends") for e in t[k])}
     ren = {i: new_id(i.split("_")[0][:4] or "id") for i in ids if re.fullmatch(r"[A-Za-z0-9_-]{4,64}", str(i))} | (extra or {}); text = dumps(doc).decode()
-    if ren: text = re.sub(r"(?<![A-Za-z0-9_-])(?:" + "|".join(map(re.escape, sorted(ren, key=len, reverse=True))) + r")(?![A-Za-z0-9_-])", lambda m: ren[m[0]], text)
+    if ren: text = re.sub(r"[A-Za-z0-9_-]+", lambda m: ren.get(m[0], m[0]), text)   # 区切りまでをひと続きに読むので、IDの一部だけが一致することはない
     return loads(text), ren
 
 
@@ -129,20 +131,25 @@ def load(pid: str) -> tuple[int, dict]:
             return _cache[pid]
 
 
+def editing(pid: str) -> threading.RLock:
+    load(pid)   # 自分のプロジェクトだけに鍵を作る
+    with _lock: return _edits.setdefault(pid, threading.RLock())
+
+
 def forget(pids):
     with _lock:
         for i in pids: _cache.pop(i, None)
 
 
 def delete(pid: str):
-    with _lock:
+    with editing(pid):
         load(pid)
         with Session() as s:
             s.delete(s.get(ProjectRow, pid))
             for m in (TransactionRow, SnapshotRow, TutorialRow, ChatRow):
                 s.query(m).filter(m.project_id == pid).delete()
             s.commit()
-        _cache.pop(pid, None)
+        forget([pid])
 
 
 def find_owner(kind: str, eid: str) -> str:
@@ -169,7 +176,11 @@ def _commit(pid, rev, old, new, actor, kind, label, commands, results, key, base
     from . import quota
     ops = diff(old, new); b = dumps(new)
     tid = tid or new_id("txn")
-    if (n := len(b) - len(dumps(old))) > 0: quota.spend(n)  # 減らす編集は、容量が一杯でもできる
+    if quota.capped() and len(b) > MAX_DOC: raise AppError(413, "too_heavy", f"プロジェクトが大きすぎます(上限 {MAX_DOC >> 20} MB)")
+    p = dumps(ops)
+    if quota.capped():  # 履歴の分も数える。減らす編集は、容量が一杯でもしばらくはできる
+        size = lambda x: len(orjson.dumps(x, option=orjson.OPT_SERIALIZE_NUMPY, default=str)); n = len(b) - len(dumps(old))
+        quota.spend(max(0, n) + len(p) + size(commands) + size(results), slack=0 if n > 0 else quota.limit() // 50)
     with Session() as s:
         r = s.get(ProjectRow, pid)
         r.doc = b; r.revision = rev + 1; r.name = new["name"]; r.updated_at = time.time()
@@ -177,19 +188,20 @@ def _commit(pid, rev, old, new, actor, kind, label, commands, results, key, base
             s.query(TransactionRow).filter(TransactionRow.project_id == pid, TransactionRow.undone.is_(True), TransactionRow.kind == "edit").update({"kind": "discarded"})
         if mark:
             s.get(TransactionRow, mark[0]).undone = mark[1]
-        s.add(TransactionRow(id=tid, project_id=pid, revision=rev + 1, base_revision=base, actor=actor, kind=kind, label=label, commands=commands, results=results, patch=dumps(ops), idempotency_key=key))
+        s.add(TransactionRow(id=tid, project_id=pid, revision=rev + 1, base_revision=base, actor=actor, kind=kind, label=label, commands=commands, results=results, patch=p, idempotency_key=key))
         s.commit()
-    _cache[pid] = (rev + 1, new)
+    with _lock: _cache[pid] = (rev + 1, new)
     hub.broadcast(pid, {"type": "patch", "revision": rev + 1, "patch": ops, "actor": actor, "label": label, "transaction_id": tid, "kind": kind})
     return tid, ops
 
 
 def execute(pid: str, commands: list[dict], actor="api", base_revision: int | None = None, dry_run=False, key: str | None = None, on_conflict="reject", label: str | None = None) -> dict:
     """複数コマンドを1トランザクションとして実行する。1つでも失敗すれば何も変わらない。"""
-    from .commands import run_command
+    from . import quota
+    from .commands import budget, run_command
     if not commands:
         raise bad("commandsが空です")
-    with _lock:
+    with editing(pid):
         rev, doc = load(pid)
         if key:
             with Session() as s:
@@ -206,6 +218,7 @@ def execute(pid: str, commands: list[dict], actor="api", base_revision: int | No
             between = [op for r in rows for op in loads(r.patch)]
             if on_conflict != "merge":
                 raise AppError(409, "revision_conflict", f"revision {base} は古くなっています(現在 {rev})", {"current_revision": rev, "changed_by": [{"revision": r.revision, "actor": r.actor, "label": r.label} for r in rows]})
+        budget(MAX_DOC * 2, MAX_SEC) if quota.capped() else budget()
         new, results, cmds, tid = clone(doc), [], [], new_id("txn")
         for i, c in enumerate(commands):
             try:
@@ -225,7 +238,7 @@ def execute(pid: str, commands: list[dict], actor="api", base_revision: int | No
 
 
 def undo_redo(pid: str, redo: bool, actor="human") -> dict:
-    with _lock:
+    with editing(pid):
         rev, doc = load(pid)
         q = select(TransactionRow).where(TransactionRow.project_id == pid, TransactionRow.kind == "edit", TransactionRow.undone.is_(redo))
         with Session() as s:
@@ -276,7 +289,7 @@ def snapshots(pid: str):
 
 def restore(pid: str, sid: str, actor="human"):
     """復元も1つの編集として記録するので、Undoできる。"""
-    with _lock, Session() as s:
+    with editing(pid), Session() as s:
         r = s.get(SnapshotRow, sid)
         if not r or r.project_id != pid:
             raise not_found("スナップショット", sid)
@@ -289,8 +302,7 @@ def restore(pid: str, sid: str, actor="human"):
 
 
 def save(pid: str):
-    load(pid)
-    with _lock, Session() as s:
+    with editing(pid), Session() as s:
         r = s.get(ProjectRow, pid)
         if not r:
             raise not_found("プロジェクト", pid)

@@ -9,11 +9,11 @@ import soundfile as sf
 import soxr
 
 from .. import who
-from ..config import DATA, RENDER_JS, SR
+from ..config import DATA, RENDER_JS, RENDER_SEC, SR
 from ..dsp.analysis import metrics
 from ..errors import AppError, bad
 from ..models import ExportRow, Session, new_id
-from . import media, projects, rights, tags
+from . import media, projects, quota, rights, tags
 from .timeutil import TempoMap, project_end
 
 MIME = {"wav": "audio/wav", "mp3": "audio/mpeg", "flac": "audio/flac", "zip": "application/zip", "mid": "audio/midi", "txt": "text/plain"}
@@ -21,7 +21,8 @@ TIMEOUT = 3600
 
 
 def _node(job: dict, progress=None, cancelled: threading.Event | None = None) -> dict:
-    p = subprocess.Popen(["node", "--max-old-space-size=4096", RENDER_JS], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+    # メモリが足りない時は、サーバー本体ではなくこの処理が先に止まるようにする
+    p = subprocess.Popen(["sh", "-c", 'echo 900 > /proc/self/oom_score_adj 2>/dev/null; exec "$@"', "sh", "node", "--max-old-space-size=4096", RENDER_JS], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
     timer = threading.Timer(TIMEOUT, p.kill); timer.start(); err: list[str] = []
     t = threading.Thread(target=lambda: err.append(p.stderr.read()), daemon=True); t.start(); last = {}
     try:
@@ -81,7 +82,6 @@ def encode(src: Path, dst_base: Path, fmt: str, rate: int) -> tuple[Path, int, n
 
 
 def add_export(path: Path, filename: str, project_id="", info=None) -> dict:
-    from . import quota
     try: quota.spend(path.stat().st_size)
     except AppError: path.unlink(missing_ok=True); raise
     e = ExportRow(id=path.name.split(".")[0], project_id=project_id, filename=media.safe_name(filename), path=path.name, mime=MIME[path.suffix[1:]], info=info or {})
@@ -104,6 +104,7 @@ def frame_range(doc, range_: str, a, b) -> tuple[int, int]:
     elif range_ == "custom": s, e = fr(a or 0), fr(end if b is None else b)
     else: s, e = 0, fr(end)
     if e <= s: raise bad("書き出す範囲が空です。クリップを追加するか範囲を指定してください")
+    quota.short(e - s, RENDER_SEC, "書き出し")
     if e - s > SR * 7200: raise bad("書き出せるのは2時間までです")
     return s, e
 
@@ -123,6 +124,7 @@ def tail_seconds(doc) -> float:
 def project_job(pid: str, o: dict, preview=False):
     _, doc = projects.load(pid); s, e = frame_range(doc, o["range"], o.get("start_tick"), o.get("end_tick"))
     if preview: e = min(e, s + SR * 30)
+    quota.spend((e - s) * 8, False)
     tail = 0.0 if not o["include_tail"] else o["tail_sec"] if o.get("tail_sec") is not None else tail_seconds(doc)
     ids = o.get("track_ids")
     for i in ids or []:
@@ -146,6 +148,10 @@ def stems_job(pid: str, o: dict):
     has = {c["track_id"] for c in doc["clips"].values()} | {t["midi_out"] for i, t in doc["tracks"].items() if t["midi_out"]}
     ids = o.get("track_ids") or [i for i, t in projects.ordered(doc["tracks"]) if i in has and t["type"] != "midi"]
     if not ids: raise bad("書き出すトラックがありません")
+    ids = list(dict.fromkeys(ids))
+    for i in ids:
+        if i not in doc["tracks"]: raise bad(f"トラックがありません: {i}")
+    quota.spend((e - s) * 8 * len(ids), False)   # 作業用のファイルが、トラックの数だけできる
     def run(progress, cancelled):
         xid = new_id("exp"); tmp = [DATA / "tmp" / f"{xid}_{k}.wav" for k in range(len(ids))]; made = []
         try:

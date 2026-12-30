@@ -1,6 +1,6 @@
 import { applyPatch, TempoMap, type PatchOp, type Project, type Track } from '@engine';
 import { create } from 'zustand';
-import { api, ApiError, ensureSession } from '../api/client.ts';
+import { api, ApiError, renewSession } from '../api/client.ts';
 import { fail, setUI, toast, ui } from './ui.ts';
 
 export interface Command { type: string; parameters: Record<string, any> }
@@ -45,7 +45,7 @@ function connect(id: string, g: number) {
     else if (m.type === 'chat') useProject.setState(s => ({ chatTick: s.chatTick + 1 }));
     wsl.forEach(f => f(m));
   };
-  w.onclose = () => { if (g !== gen) return; useProject.setState({ connected: false }); setTimeout(() => { if (g === gen) ensureSession().catch(() => {}).finally(() => g === gen && connect(id, g)); }, Math.min(8000, 500 * 2 ** retry++)); };
+  w.onclose = () => { if (g !== gen) return; useProject.setState({ connected: false }); setTimeout(() => { if (g === gen) renewSession().catch(e => { if (e?.code === 'login') gen++; /* ログアウト・停止: つなぎ直さない */ }).finally(() => g === gen && connect(id, g)); }, Math.min(8000, 500 * 2 ** retry++)); };
 }
 export async function openProject(id: string) {
   const r = await api.get(`/projects/${id}`); const g = ++gen; ws?.close();

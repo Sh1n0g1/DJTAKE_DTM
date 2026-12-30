@@ -11,11 +11,13 @@
 - 位置は整数フレーム(48kHz)かtick(PPQ 960)。変換は `TempoMap` だけで行う(TS: `engine/src/time.ts`、Python: `services/timeutil.py`)。
 - 解析できない時は推測値を返さず、`null` と理由を返す。未実装の操作は無効にして理由を示す。
 - `.env` にはAPIキーが入る。読まない・表示しない・コミットしない。
+- 利用者のデータを足す時は、モデルに `Owned` を付け、読み出し口で持ち主を確かめる(他人のものは404)。URLにIDがあるAPIは `security.py` の `_checks()` に登録する。登録し忘れると500になり、`test_public.py` も失敗する。
+- 公開モード(`WAVEFORGE_SITE_URL` あり)とローカルモードの両方で動くようにする。ローカルはログイン無しのまま保つ。
 - nginxは、locationに `proxy_set_header` / `add_header` を1つでも書くと上位の設定を引き継がない。必要なものを全て書く。
 
 ## 構成
 `engine/` DSP・エンジン・render CLI / `shared/` 定義 / `backend/` FastAPI / `mcp-server/` RESTのMCPラッパー / `frontend/` React
-frontend: `stores/project.ts` の `exec()` が編集の唯一の入口、`audio/engine.ts` がワークレットの窓口、`shell/` 外枠、`editors/` 下部エディタ、`sampler/` サンプラー・スライサー・音源・鍵盤、`tutorial/` レッスン(本文は `lessons.ts`、対象は `data-tour` のID)、`course/` 音楽制作講座(本文は `lessons.ts`)、`compose/` 作曲講座(本文は `lessons.ts`、編集は `store.ts` の `put()` で下書きに書く)。文字列は `t('日本語')`、英訳は各フォルダの `en.ts`。
+frontend: `stores/project.ts` の `exec()` が編集の唯一の入口、`audio/engine.ts` がワークレットの窓口、`shell/` 外枠、`editors/` 下部エディタ、`sampler/` サンプラー・スライサー・音源・鍵盤、`tutorial/` レッスン(本文は `lessons.ts`、対象は `data-tour` のID)、`course/` 音楽制作講座(本文は `lessons.ts`)、`account/` ログイン・アカウント(公開モード)、`compose/` 作曲講座(本文は `lessons.ts`、編集は `store.ts` の `put()` で下書きに書く)。文字列は `t('日本語')`、英訳は各フォルダの `en.ts`。
 
 ## コマンド (ホストにNodeは不要)
 ```bash
@@ -24,5 +26,6 @@ docker compose up -d --build                         # http://localhost:5041
 ./dk.sh frontend npx tsc --noEmit && ./dk.sh frontend npx vitest run
 docker build -f backend/Dockerfile --target test -t wf-test . && docker run --rm wf-test
 ./e2e.sh                                             # 起動中の画面をPlaywrightで操作
+./e2e-public.sh                                      # 公開モード。使い捨ての環境を立てて試す
 ```
 Git BashからDockerにコンテナ側のパスを渡す時は `MSYS_NO_PATHCONV=1` を付ける。

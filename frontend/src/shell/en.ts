@@ -87,7 +87,6 @@ addTranslations({
   "操作履歴": "History",
   "チャット履歴を消去": "Clear chat",
   "会話の記録を消去します。プロジェクトの編集内容は残ります。": "This clears the conversation. Your project edits are kept.",
-  "このチャットを使うには、.env に AI_PROVIDER と APIキーを書いて docker compose up -d を実行してください。": "To use this chat, set AI_PROVIDER and an API key in .env, then run docker compose up -d.",
   "Claude CodeなどからMCPで操作する場合、キーは不要です。": "No key is needed when controlling the DAW over MCP, for example from Claude Code.",
   "接続方法": "How to connect",
   "例: 「選択中のコードにアルペジオを重ねて」「ドロップのキックに合わせて他のトラックをダッキングして」": "Try: “Layer an arpeggio over the selected chords” or “Duck the other tracks to the drop kick”",

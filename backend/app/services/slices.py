@@ -15,12 +15,12 @@ import numpy as np
 import soundfile as sf
 
 from .. import who
-from ..config import DATA, SPEC, SR
+from ..config import DATA, LONG_SEC, SPEC, SR
 from ..dsp import slicer as D
 from ..errors import AppError, bad, not_found
 from ..models import ExportRow, PresetRow, Session, SliceSessionRow, new_id
 from ..websocket.hub import hub
-from . import media, projects, tags
+from . import media, projects, quota, tags
 from .commands import check
 from .timeutil import TempoMap
 
@@ -191,6 +191,7 @@ def load(sid) -> SliceSessionRow:
 
 def edit(sid, fn, coalesce: str | None = None) -> dict:
     """状態を書き換え、1操作=1 Undoとして保存する。"""
+    quota.spend(0)
     with media.lock_for(sid):
         r = load(sid); old = pack(r.state); st = unpack(old); fn(r, st)
         st["slices"].sort(key=lambda s: (s["start_frame"], s["end_frame"]))
@@ -239,7 +240,7 @@ def create(mid, params, preset=None, start=0, end=None, mapping=None, auto_thres
     if auto_threshold: p |= {k: v for k, v in threshold(mid, p, a, b).items() if k in ("threshold_db", "release_threshold_db") and v is not None}
     if mapping and mapping.get("mode"): p["auto_mapping"] = mapping["mode"]
     st = {"params": p, "preset": preset, "mapping": mapping, "range": [a, b], "slices": [], "warnings": [], "last": None}
-    fill(sid, mid, st); r = SliceSessionRow(id=sid, media_id=mid, revision=1, state=st, undo=[], redo=[])
+    quota.spend(0); fill(sid, mid, st); r = SliceSessionRow(id=sid, media_id=mid, revision=1, state=st, undo=[], redo=[])
     with Session() as s:
         s.add(r); s.commit()
     hub.broadcast_user(who.uid(), {"type": "slices", "session_id": sid, "revision": 1})
@@ -386,6 +387,7 @@ def merge_neighbor(slice_id, with_=None, direction="next"):
 
 # ---- 音声化 ----
 def audio(mid, s) -> np.ndarray:
+    quota.short(s["end_frame"] - s["start_frame"], LONG_SEC, "スライス")
     x = np.array(pcm(mid)[s["start_frame"]:s["end_frame"]], np.float32)
     if s["pitch_correction"] and s["cents"]:
         n = len(x); base = DATA / "tmp" / new_id("pc"); a, b = base.with_suffix(".in.wav"), base.with_suffix(".out.wav")
@@ -401,9 +403,13 @@ def audio(mid, s) -> np.ndarray:
     return x * g[:, None]
 
 
+def paid(p):
+    """書いたファイルを容量に数える。入らなければ消す。"""
+    try: quota.spend(p.stat().st_size)
+    except AppError: p.unlink(missing_ok=True); raise
+
+
 def register(eid, filename, path, mime, info):
-    from . import quota
-    if info.get("kind") == "slices": quota.spend(path.stat().st_size)
     with Session() as s:
         s.merge(ExportRow(id=eid, filename=filename, path=str(path), mime=mime, info=info)); s.commit()
     return f"/api/v1/exports/{eid}"
@@ -412,7 +418,8 @@ def register(eid, filename, path, mime, info):
 def preview(slice_id) -> dict:
     r, s, i = get_slice(slice_id); key = json.dumps([r.media_id, *(s[k] for k in ("start_frame", "end_frame", "gain_db", "fade_in_ms", "fade_out_ms", "reverse", "pitch_correction", "cents")), *([] if who.uid() == who.LOCAL else [who.uid()])])  # 共有の教材でも、試聴のファイルは人ごとに分ける
     eid = "exp_" + hashlib.sha256(key.encode()).hexdigest()[:12]; p = DATA / "exports" / f"{eid}.wav"
-    if not p.exists(): media.write_wav(p, audio(r.media_id, s))
+    if not p.exists():
+        quota.spend((s["end_frame"] - s["start_frame"]) * 8, False); media.write_wav(p, audio(r.media_id, s)); paid(p)
     return {"url": register(eid, public(r.id, r.media_id, s, i)["name"] + ".wav", p, "audio/wav", {"kind": "slice_preview", "slice_id": slice_id})}
 
 
@@ -423,6 +430,7 @@ def export(sid, ids=None, fmt="wav24") -> dict:
     if fmt not in FMT: raise bad(f"formatは {list(FMT)} から選んでください")
     r = load(sid); ss = pick(r.state, ids)
     if not ss: raise bad("書き出すスライスがありません")
+    quota.spend(sum(s["end_frame"] - s["start_frame"] for s in ss) * 8, False)
     idx = {s["id"]: i for i, s in enumerate(r.state["slices"])}; eid = new_id("exp"); path = DATA / "exports" / f"{eid}.zip"; meta = []
     try:
         with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
@@ -434,6 +442,7 @@ def export(sid, ids=None, fmt="wav24") -> dict:
     except Exception:
         path.unlink(missing_ok=True); raise
     fn = f"{media.get(r.media_id).name}_slices.zip"
+    paid(path)
     return {"export_id": eid, "url": register(eid, fn, path, "application/zip", {"kind": "slices", "session_id": sid, "count": len(ss)}), "filename": fn, "count": len(ss)}
 
 

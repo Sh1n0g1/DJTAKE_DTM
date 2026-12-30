@@ -1,4 +1,5 @@
 /** 音楽制作講座の画面。最初の画面、レッスン、DAWを操作している間の小さなカード。 */
+import { useSession } from '../account/session.ts';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
 import { audio } from '../audio/engine.ts';
@@ -72,7 +73,7 @@ function Home() {
 
 // ---- レッスン ----
 function Hint({ l }: { l: Lesson }) {
-  const t = useT(), [a, set] = useState<Advice | null>(null), doc = useProject(s => s.doc), [cfg, setCfg] = useState<any>(null), bars = Math.min(8, COURSE.lessons[l.id].bars); useEffect(() => set(null), [doc]); useEffect(() => { api.get('/ai/config').then(setCfg).catch(() => setCfg({ configured: false })); }, []);
+  const keys = useSession(s => s.keys), t = useT(), [a, set] = useState<Advice | null>(null), doc = useProject(s => s.doc), [cfg, setCfg] = useState<any>(null), bars = Math.min(8, COURSE.lessons[l.id].bars); useEffect(() => set(null), [doc]); useEffect(() => { api.get('/ai/config').then(setCfg).catch(() => setCfg({ configured: false })); }, [keys]);
   return <section className="flex flex-col gap-1.5"><div className="flex gap-1 flex-wrap"><button className="btn" data-testid="course-advise" onClick={() => set(advise(C.ctx(), bars))}>{t('いまの演奏へのヒント')}</button><button className="btn" disabled={!cfg?.configured} title={cfg?.configured ? t('練習プロジェクトをDAWで開き、AIチャットに相談します。演奏のデータが外部のAIに送られます。音声は送りません。') : t('AIが設定されていません。無くても、講座の内容とヒントは全て使えます。')} onClick={() => { C.toDaw(); setUI({ rightTab: 'chat', showRight: true }); }}>{t('AIチャットに相談')}</button></div>
     {a && <div className="rounded border border-warn p-2 flex flex-col gap-1" role="status" data-testid="course-advice"><p><b>{t('気づいたこと')}</b> {a.see}</p><p><b>{t('試すこと')}</b> {a.try}</p>{a.act && <button className="btn self-start" onClick={() => void C.act(a.act!())}>{t('この変更を試す')}</button>}<p className="lbl">{t(BASIS)}</p></div>}</section>;
 }

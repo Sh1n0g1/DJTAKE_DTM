@@ -11,14 +11,29 @@ from ..config import DATA, MAX_UPLOAD, SR
 from ..errors import AppError, bad, not_found
 from ..models import MediaRow, PracticeMediaRow, RecordingRow, Session, new_id
 from ..services import media as M
+from ..services import quota
+from .common import small
 
 router = APIRouter()
 
 
+def drop_upload(p: Path): [p.with_name(p.name + x).unlink(missing_ok=True) for x in ("", ".name", ".owner")]
+
+
+def drop_uploads(keep: int):
+    """確かめただけで取り込んでいない、自分の古いファイルを消す。"""
+    mine = []
+    for o in (DATA / "tmp").glob("upl_*.owner"):
+        try:
+            if o.read_text() == who.uid(): mine.append((o.stat().st_mtime, o.with_suffix("")))
+        except OSError: pass
+    for _, p in sorted(mine, reverse=True)[keep:]: drop_upload(p)
+
+
 async def save_upload(up) -> tuple[str, Path]:
     from fastapi.concurrency import run_in_threadpool
-    from ..services import quota
     await run_in_threadpool(quota.spend, 2 * (up.size or 0), False)  # 元のファイルと、変換した音の分
+    if quota.capped(): await run_in_threadpool(drop_uploads, 2)
     uid = new_id("upl"); p = DATA / "tmp" / uid; n = 0; p.with_name(uid + ".owner").write_text(who.uid())
     with open(p, "wb") as f:
         while c := await up.read(1 << 20):
@@ -52,7 +67,8 @@ async def probe(r: Request):
         if not hasattr(f.get("file"), "read"): raise bad("fileが必要です")
         uid, p = await save_upload(f["file"])
     try: return {"upload_id": uid, "name": (DATA / "tmp" / f"{uid}.name").read_text(encoding="utf-8"), **await run_in_threadpool(M.probe, p)}
-    except Exception: p.unlink(missing_ok=True); raise
+    except Exception: drop_upload(p); raise
+    finally: quota.forget()
 
 
 @router.post("/media/import", tags=["media"], status_code=201, openapi_extra={"requestBody": {"content": {"application/json": {"schema": {"type": "object", "properties": {"path": {"type": "string", "description": "data/import内の相対パス"}, "stream": {"type": "integer"}}}}, "multipart/form-data": {"schema": {"type": "object", "properties": {"file": {"type": "string", "format": "binary"}, "upload_id": {"type": "string"}, "stream": {"type": "integer"}, "name": {"type": "string"}}}}}}})
@@ -69,7 +85,7 @@ async def import_media(r: Request):
         else: raise bad("file か upload_id が必要です")
         if f.get("name"): name = M.safe_name(str(f["name"])) + Path(name).suffix
     try: return M.to_dict(await run_in_threadpool(M.import_file, p, name, st, True))
-    finally: p.unlink(missing_ok=True); [p.with_name(p.name + x).unlink(missing_ok=True) for x in (".name", ".owner")]
+    finally: drop_upload(p)
 
 
 @router.get("/media/{mid}", tags=["media"])
@@ -120,6 +136,9 @@ class NewRec(BaseModel):
     info: dict = {}
 
 
+MAX_OPEN = 50   # 確定していない録音の数(公開モード)
+
+
 def rec(i):
     with Session() as s:
         if (x := s.get(RecordingRow, i)) and x.owner == who.uid(): return x
@@ -130,6 +149,10 @@ def rdir(i): return DATA / "recordings" / i
 @router.post("/recordings", tags=["recording"], status_code=201)
 def new_rec(b: NewRec):
     if b.sample_rate != SR: raise bad("録音は48kHzで送ってください")
+    small("録音の情報", b.info, 16); quota.spend(0)
+    if quota.capped():
+        with Session() as s: n = s.scalar(select(func.count()).select_from(RecordingRow).where(RecordingRow.owner == who.uid(), RecordingRow.media_id.is_(None)))
+        if n >= MAX_OPEN: raise bad("確定していない録音が多すぎます。確定するか消してください")
     i = new_id("rec"); rdir(i).mkdir()
     with Session() as s: s.add(RecordingRow(id=i, name=M.safe_name(b.name), channels=b.channels, sample_rate=SR, info=b.info)); s.commit()
     return {"id": i}
@@ -138,8 +161,8 @@ def list_rec():
     with Session() as s: return {"recordings": [{"id": x.id, "name": x.name, "channels": x.channels, "created_at": x.created_at, "duration_sec": round(sum(p.stat().st_size for p in rdir(x.id).glob("*.f32")) / 4 / x.channels / SR, 2)} for x in s.scalars(select(RecordingRow).where(RecordingRow.owner == who.uid(), RecordingRow.media_id.is_(None)))]}
 @router.put("/recordings/{i}/chunks/{n}", tags=["recording"], status_code=204)
 async def chunk(i: str, n: int, r: Request):
-    from ..services import quota
-    x = rec(i); b = await r.body(); quota.spend(len(b))
+    from fastapi.concurrency import run_in_threadpool
+    x = await run_in_threadpool(rec, i); b = await r.body(); await run_in_threadpool(quota.spend, len(b))
     if x.media_id: raise AppError(409, "finished", "この録音は確定済みです")
     if not 0 <= n < 1_000_000 or len(b) > 16 << 20 or len(b) % (4 * x.channels): raise bad("チャンクが不正です")
     t = rdir(i) / f"{n:06d}.tmp"; t.write_bytes(b); t.replace(t.with_suffix(".f32"))

@@ -11,9 +11,10 @@ import numpy as np
 import soundfile as sf
 
 from .. import who
-from ..config import DATA, FFMPEG_TIMEOUT, IMPORT_DIR, MAX_DURATION, SR
+from ..config import DATA, FFMPEG_TIMEOUT, IMPORT_DIR, LONG_SEC, MAX_DURATION, SR
 from ..errors import AppError, bad, not_found
 from ..models import MediaRow, Session, new_id
+from . import quota
 
 FORMATS = "wav,w64,mp3,flac,aac,ogg,aiff,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi"
 # プレイリスト経由で別ファイルやネットワークを読ませない
@@ -88,7 +89,6 @@ def build_peaks(mid: str) -> float:
 
 
 def register(mid: str, name: str, kind: str, original="", src_sr=SR, info=None, owner: str | None = None) -> MediaRow:
-    from . import quota
     i = sf.info(wav_path(mid))
     try:
         if i.frames < 1: raise bad("音声データが空です")
@@ -101,6 +101,19 @@ def register(mid: str, name: str, kind: str, original="", src_sr=SR, info=None, 
     from ..websocket.hub import hub
     hub.broadcast_user(row.owner, {"type": "media", "media": to_dict(row)})
     return row
+
+
+def convert_wav(src: Path, name: str, kind: str) -> MediaRow:
+    """48kHzのWAVを、少しずつ読んで内部の形式に直す。小さなファイルが、広げると巨大になることがある。"""
+    try: i = sf.info(src)
+    except sf.LibsndfileError: raise bad("素材の形式が不正です")
+    if i.samplerate != SR or i.channels > 2 or i.frames > MAX_DURATION * SR: raise bad("素材の形式が不正です")
+    quota.spend(i.frames * i.channels * 4, False); mid = new_id("med")
+    try:
+        with sf.SoundFile(src) as f, sf.SoundFile(wav_path(mid), "w", SR, i.channels, "FLOAT", format="WAV") as o:
+            for b in f.blocks(1 << 18, dtype="float32", always_2d=True): o.write(b)
+        return register(mid, name, kind)
+    except Exception: wav_path(mid).unlink(missing_ok=True); raise
 
 
 def from_array(x: np.ndarray, name: str, kind="sample", info=None, owner: str | None = None) -> MediaRow:
@@ -160,6 +173,7 @@ def read(mid: str, start=0, end: int | None = None) -> np.ndarray:
     start = max(0, int(start)); end = r.frames if end is None else min(r.frames, int(end))
     if end <= start:
         raise bad("範囲が空です")
+    quota.short(end - start, LONG_SEC, "この処理")
     x, _ = sf.read(wav_path(mid), start=start, stop=end, dtype="float32", always_2d=True)
     return x
 
@@ -171,17 +185,18 @@ def derived(mid: str, stretch=1.0, pitch=0.0) -> Path:
         get(mid); return wav_path(mid)
     if not (0.1 <= stretch <= 10 and -60 <= pitch <= 60):
         raise bad("stretchは0.1〜10、pitchは-60〜60の範囲です")
-    r = get(mid)
+    r = get(mid); quota.short(r.frames * max(1, stretch), LONG_SEC, "伸縮と音程の変更")
     out = DATA / "cache" / f"{mid}_{stretch}_{pitch}.wav"
     with lock_for(out.name):
         if out.exists():
             os.utime(out); return out
         tmp = out.with_suffix(".rb.wav")
-        run(["rubberband", "-q", "--fine", "-t", str(stretch), "-p", str(pitch), str(wav_path(mid)), str(tmp)])
-        x, _ = sf.read(tmp, dtype="float32", always_2d=True)
+        try:
+            run(["rubberband", "-q", "--fine", "-t", str(stretch), "-p", str(pitch), str(wav_path(mid)), str(tmp)])
+            x, _ = sf.read(tmp, dtype="float32", always_2d=True)
+        finally: tmp.unlink(missing_ok=True)
         n = round(r.frames * stretch)
         write_wav(out, x[:n] if len(x) >= n else np.pad(x, ((0, n - len(x)), (0, 0))))
-        tmp.unlink(missing_ok=True)
         prune_cache()
     return out
 
@@ -220,25 +235,25 @@ def slice_media(mid: str, start: int, end: int, name: str | None) -> MediaRow:
     return from_array(x, name or f"{r.name} [{start / SR:.2f}-{end / SR:.2f}s]", "sample", {"source": {"media_id": mid, "start_frame": start, "end_frame": start + len(x)}})
 
 
-def in_use(mid: str) -> list[str]:
+def in_use(mid: str, owner: str) -> list[str]:
+    """使っている自分のプロジェクト。他人の文書に同じIDが書かれていても、数えないし知らせない。"""
     from sqlalchemy import func, select
     from ..models import ProjectRow, SnapshotRow
     with Session() as s:
         n = mid.encode()
-        a = s.scalars(select(ProjectRow.id).where(func.instr(ProjectRow.doc, n) > 0)).all()
-        b = s.scalars(select(SnapshotRow.project_id).where(func.instr(SnapshotRow.doc, n) > 0)).all()
+        a = s.scalars(select(ProjectRow.id).where(ProjectRow.owner == owner if owner else True, func.instr(ProjectRow.doc, n) > 0)).all()
+        b = s.scalars(select(SnapshotRow.project_id).join(ProjectRow, ProjectRow.id == SnapshotRow.project_id).where(ProjectRow.owner == owner if owner else True, func.instr(SnapshotRow.doc, n) > 0)).all()
     return sorted(set(a) | set(b))
 
 
 def delete(mid: str):
     r = get(mid)
     if r.owner != who.uid(): who.need_admin("共有の教材の削除")
-    if used := in_use(mid):
+    if used := in_use(mid, r.owner):
         raise AppError(409, "in_use", "プロジェクトまたはスナップショットで使用中の素材は削除できません", used)
     with Session() as s:
         s.delete(s.get(MediaRow, mid)); s.commit()
     remove_files(r)
-    from . import quota
     quota.forget()
 
 

@@ -11,6 +11,7 @@ import os
 import re
 import sys
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -25,6 +26,9 @@ from starlette.responses import JSONResponse
 API_URL = os.environ.get("WAVEFORGE_API_URL", "http://backend:8000/api/v1").rstrip("/")
 PUBLIC_URL = os.environ.get("WAVEFORGE_PUBLIC_URL", "http://localhost:5041").rstrip("/")
 TOKEN_FILE = Path(os.environ.get("WAVEFORGE_TOKEN_FILE", "/data/api_token"))
+# 公開モード: 利用者ごとのトークンを、確かめてからそのままAPIに渡す。サーバー自身のトークンは使わない
+SITE_URL = os.environ.get("WAVEFORGE_SITE_URL", "").strip().rstrip("/")
+bearer: ContextVar[str] = ContextVar("bearer", default="")
 MAX_AUDIO = 8 * 1024 * 1024
 transport: httpx2.AsyncBaseTransport | None = None  # テストで差し替える
 
@@ -54,6 +58,7 @@ class ApiError(Exception):
 
 
 def token() -> str:
+    if SITE_URL: return bearer.get()
     if t := os.environ.get("WAVEFORGE_API_TOKEN", "").strip():
         return t
     try:
@@ -1101,12 +1106,21 @@ class BearerAuth:
     def __init__(self, app):
         self.app = app
 
+    async def known(self, value: bytes) -> bool:
+        """本人のトークンかをAPIに確かめる。取り消しがすぐ効くよう、毎回たずねる。"""
+        bearer.set(value.decode("ascii", "replace"))
+        try: await get("/me/id")
+        except ApiError: return False
+        return True
+
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and scope["path"] != "/healthz":
             got = next((v for k, v in scope["headers"] if k == b"authorization"), b"")
-            want = token().encode()
-            scheme, _, value = got.partition(b" ")
-            if not want or scheme.lower() != b"bearer" or not hmac.compare_digest(value.strip(), want):
+            scheme, _, value = got.partition(b" "); value = value.strip()
+            if scheme.lower() != b"bearer" or not value: ok = False
+            elif SITE_URL: ok = await self.known(value)
+            else: want = token().encode(); ok = bool(want) and hmac.compare_digest(value, want)
+            if not ok:
                 body = {"error": {"code": "unauthorized", "message": "Authorization: Bearer <token> が必要です", "details": None}}
                 return await JSONResponse(body, 401, {"WWW-Authenticate": "Bearer"})(scope, receive, send)
         await self.app(scope, receive, send)
@@ -1114,13 +1128,15 @@ class BearerAuth:
 
 def create_app():
     hosts = os.environ.get("WAVEFORGE_MCP_ALLOWED_HOSTS", "localhost,localhost:*,127.0.0.1,127.0.0.1:*,mcp:8001").split(",")
-    sec = TransportSecuritySettings(allowed_hosts=hosts, allowed_origins=[f"http://{h}" for h in hosts])
+    if SITE_URL: hosts.append(SITE_URL.split("://", 1)[1])
+    sec = TransportSecuritySettings(allowed_hosts=hosts, allowed_origins=[f"http://{h}" for h in hosts] + [SITE_URL] * bool(SITE_URL))
     # 状態はすべてREST側にあるのでセッションレスで動かす
     return BearerAuth(mcp.streamable_http_app(stateless_http=True, json_response=True, transport_security=sec, max_request_body_size=32 * 1024 * 1024))
 
 
 if __name__ == "__main__":
     if "--stdio" in sys.argv:
+        if SITE_URL: sys.exit("公開モードでは、HTTPで接続してください")
         mcp.run("stdio")
     else:
         import uvicorn

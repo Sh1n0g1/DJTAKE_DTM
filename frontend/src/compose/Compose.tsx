@@ -1,4 +1,5 @@
 /** 作曲講座の画面。最初の画面、各回(基礎知識・やってみる)、DAWを操作している間の小さなカード。 */
+import { useSession } from '../account/session.ts';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
 import { audio } from '../audio/engine.ts';
@@ -76,7 +77,7 @@ function TaskRow({ l, x, i }: { l: Lesson; x: Task; i: number }) {
     {x.moves && <div className="flex gap-1 flex-wrap">{x.moves.map(m => <Move key={m} id={m} />)}</div>}</li>;
 }
 function Help() {
-  const t = useT(), part = C.useCompose(s => s.part), doc = useProject(s => s.doc), [a, set] = useState<Advice | null>(null), [cfg, setCfg] = useState<any>(null), dirty = C.dirty(); useEffect(() => set(null), [doc, part]); useEffect(() => { api.get('/ai/config').then(setCfg).catch(() => setCfg({ configured: false })); }, []);
+  const keys = useSession(s => s.keys), t = useT(), part = C.useCompose(s => s.part), doc = useProject(s => s.doc), [a, set] = useState<Advice | null>(null), [cfg, setCfg] = useState<any>(null), dirty = C.dirty(); useEffect(() => set(null), [doc, part]); useEffect(() => { api.get('/ai/config').then(setCfg).catch(() => setCfg({ configured: false })); }, [keys]);
   return <section className="flex flex-col gap-2"><div className="flex gap-1 flex-wrap"><button className="btn" data-testid="compose-advise" onClick={() => set(advise(C.now(), part, C.bars()))}>{t('いまの{n}への助言', { n: t(NAMES[part]) })}</button><button className="btn" disabled={!cfg?.configured || dirty} title={!cfg?.configured ? t('AIが設定されていません。無くても、全ての回を終えられます。') : dirty ? t('先に「この版を残す」か「変更を取り消す」を選んでください') : t('練習プロジェクトをDAWで開き、AIチャットに相談します。演奏のデータが外部のAIに送られます。音声は送りません。')} onClick={() => C.toDaw(true)}>{t('AI講師に相談')}</button></div>
     {a && <div className="rounded border border-warn p-2 flex flex-col gap-1" role="status" data-testid="compose-advice"><p><b>{t('気づいたこと')}</b> {a.see}</p><p><b>{t('試すこと')}</b> {a.try}</p>{a.move && <div><Move id={a.move} /></div>}<p className="lbl">{t('置かれた音の位置・高さ・長さだけを見ています。音は聴いていません。外部には送りません。')}</p></div>}
     <details className="rounded border border-grid p-2" data-testid="compose-tips"><summary className="cursor-pointer font-bold">{t('困ったときのヒント集')}</summary><ul className="flex flex-col gap-2 mt-2">{TIPS.map(x => <li key={x.q}><b>{x.q}</b><br />{x.a}<div className="mt-1"><Move id={x.move} /></div></li>)}</ul></details></section>;

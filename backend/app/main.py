@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from . import config, security, who
+from . import config, limits, security, who
 from .api import accounts, analysis, chat, entities, media, projects, render
 from .config import DATA, SESSION
 from .errors import AppError
@@ -44,20 +44,37 @@ async def lifespan(_):
 
 
 class Edge:
-    """全ての要求にかける最後の守り。本文の大きさを実際に数え、返事を途中の中継に残させない。"""
+    """全ての要求にかける守り。本人の確認と本文の大きさは、本文を読む前と途中に見る。返事は途中の中継に残させない。"""
     def __init__(self, app): self.app = app
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http": return await self.app(scope, receive, send)
-        n = 0
+        try: limit, slots = await limits.admit(scope)
+        except AppError as e: return await err(e.status, e.code, e.message, e.details)(scope, receive, send)
+        n, end = 0, None if limits.slow_ok(scope["path"]) else time.monotonic() + limits.BODY_SEC
+        stop: AppError | None = None; started = False
+        def halt(e: AppError):
+            nonlocal stop
+            stop = e; return e
         async def rx():
-            nonlocal n
-            m = await receive(); n += len(m.get("body", b""))
-            if n > config.MAX_BODY: raise AppError(413, "too_large", f"ファイルが大きすぎます(上限 {config.MAX_UPLOAD >> 20} MB)")
+            nonlocal n, end
+            if stop: raise stop
+            try: m = await (receive() if end is None else asyncio.wait_for(receive(), max(.01, end - time.monotonic())))
+            except TimeoutError: raise halt(AppError(408, "timeout", "データの受け取りに時間がかかりすぎました"))
+            if not m.get("more_body"): end = None   # 以降の receive は切断を待つだけなので、時間を切らない
+            n += len(m.get("body", b""))
+            if n > limit: raise halt(AppError(413, "too_large", f"送られたデータが大きすぎます(上限 {max(1, limit >> 20)} MB)"))
             return m
         async def tx(m):
+            nonlocal started
+            if stop and not started: return   # FastAPIが400に書き換えた返事は捨て、下で本当の理由を返す
+            started = True
             if m["type"] == "http.response.start" and not any(k.lower() == b"cache-control" for k, _ in m["headers"]): m["headers"] = [*m["headers"], (b"cache-control", b"private, no-cache")]
             await send(m)
-        await self.app(scope, rx, tx)
+        async with limits.hold(slots):
+            try: await self.app(scope, rx, tx)
+            except AppError:
+                if not stop: raise
+            if stop and not started: await err(stop.status, stop.code, stop.message)(scope, receive, send)
 
 
 # 公開モードでは、CDNのスクリプトを読むAPIドキュメントを出さない

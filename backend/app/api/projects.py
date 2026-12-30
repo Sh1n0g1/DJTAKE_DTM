@@ -10,11 +10,11 @@ from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
 from .. import who
-from ..config import DATA, MAX_UPLOAD, SPEC, SR
+from ..config import DATA, MAX_UPLOAD, SPEC
 from ..errors import bad
 from ..models import MediaRow, Session, new_id
 from ..services import commands as C
-from ..services import media, midi_io
+from ..services import media, midi_io, quota
 from ..services import projects as P
 from ..websocket.hub import hub
 from .common import actor, edit
@@ -67,12 +67,15 @@ def create(b: NewProject): d = P.create(**b.model_dump()); return {"id": d["id"]
 
 @router.post("/projects/import-zip", tags=["project"], status_code=201)
 def import_zip(file: UploadFile = File()):
-    from ..services import quota
-    try: z = zipfile.ZipFile(file.file)
+    cap = 16 if quota.capped() else 256
+    try:
+        e = zipfile._EndRecData(file.file)   # 目次は最初に丸ごと読まれるので、先に大きさを見る
+        if e and e[zipfile._ECD_SIZE] > cap << 20: raise bad("ZIPの中のファイルが多すぎます")
+        file.file.seek(0); z = zipfile.ZipFile(file.file)
     except zipfile.BadZipFile: raise bad("ZIPファイルではありません")
     with z:
         info = {i.filename: i for i in z.infolist()}
-        if "project.json" not in info or info["project.json"].file_size > 256 * 1024**2: raise bad("DJTK17-DTMのプロジェクトZIPではありません")
+        if "project.json" not in info or info["project.json"].file_size > cap << 20: raise bad("DJTK17-DTMのプロジェクトZIPではありません")
         if sum(i.file_size for i in info.values()) > MAX_UPLOAD * 4: raise bad("展開後のサイズが大きすぎます")
         try: data = orjson.loads(z.read("project.json")); doc, metas = data["document"], data["media"]; assert isinstance(doc["tracks"], dict) and isinstance(doc["clips"], dict) and isinstance(doc["samplers"], dict)
         except Exception: raise bad("project.jsonが壊れています")
@@ -83,14 +86,11 @@ def import_zip(file: UploadFile = File()):
             with Session() as s:
                 # 自分が読める素材だけを使い回す。他人の素材と同じIDなら、ZIPの中身を新しい素材として登録する
                 if (have := s.get(MediaRow, old)) and who.can_read(have.owner): continue
-            quota.spend(0); nid = new_id("med"); tmp = DATA / "tmp" / f"{nid}.zipwav"
+            quota.spend(info[entry].file_size, False); tmp = DATA / "tmp" / f"{new_id('zip')}.zipwav"
             try:
                 with z.open(entry) as a, open(tmp, "wb") as b:
                     while c := a.read(1 << 20): b.write(c)
-                import soundfile as sf
-                x, rate = sf.read(tmp, dtype="float32", always_2d=True)
-                if rate != SR or x.shape[1] > 2: raise bad("素材の形式が不正です")
-                media.write_wav(media.wav_path(nid), x); media.register(nid, str(m.get("name", "")), m.get("kind") if m.get("kind") in ("audio", "recording", "sample") else "audio"); ren[old] = nid
+                ren[old] = media.convert_wav(tmp, str(m.get("name", "")), m.get("kind") if m.get("kind") in ("audio", "recording", "sample") else "audio").id
             finally: tmp.unlink(missing_ok=True)
         doc, _ = P.renumber(doc, ren); P.insert(doc)
     return {"id": doc["id"], "revision": 0}
@@ -173,8 +173,8 @@ def export_midi(pid: str, track_id: str | None = None):
 
 @router.post("/projects/{pid}/import-midi", tags=["project"])
 def import_midi(pid: str, r: Request, file: UploadFile = File(), start: float = 0, set_tempo: bool = False):
-    data = file.file.read(20 * 1024**2 + 1)
-    if len(data) > 20 * 1024**2: raise bad("MIDIファイルが大きすぎます")
+    cap = (1 if quota.capped() else 20) << 20; data = file.file.read(cap + 1)
+    if len(data) > cap: raise bad("MIDIファイルが大きすぎます")
     return P.execute(pid, midi_io.import_commands(data, start, set_tempo), actor(r), label="MIDIインポート")
 
 

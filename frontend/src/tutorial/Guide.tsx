@@ -1,9 +1,10 @@
 /** 画面の上に重ねる案内。対象の枠と矢印は操作を通し、カードは対象に重ならない所へ置く。 */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drag } from '../components/canvas.tsx';
+import { isPublic } from '../account/session.ts';
 import { useT } from '../i18n.ts';
 import { useProject } from '../stores/project.ts';
-import { run as attempt, ui, useUI } from '../stores/ui.ts';
+import { run as attempt, setUI, ui, useUI } from '../stores/ui.ts';
 import { rmsDb, AB_N } from './checks.ts';
 import './en.ts';
 import { lessonOf, promptFor } from './lessons.ts';
@@ -97,6 +98,11 @@ function Ab() {
   return <div role="radiogroup" aria-label={t('聴き比べ')} className="flex gap-1.5">{([['A', '調整後'], ['B', '加工前']] as const).map(([k, n]) => <button key={k} role="radio" aria-checked={m === k} data-testid={'ab-' + k} className={'btn flex-1 ' + (m === k ? 'on' : '')} onClick={() => T.setAb(k)}>{m === k ? '● ' : ''}{t(n)} <span className="num">{L(p[k])}</span></button>)}</div>;
 }
 function Mcp() {
+  if (isPublic()) return <McpPublic />;
+  return <McpLocal />;
+}
+function McpPublic() { const t = useT(); return <div className="flex flex-col gap-1" data-testid="guide-mcp"><span className="lbl">{t('1. アカウントの画面でトークンを作り、2. 表示された登録コマンドを自分のPCで実行します。')}</span><button className="btn self-start" onClick={() => setUI({ dialog: { type: 'account' } })}>{t('トークンを作る…')}</button></div>; }
+function McpLocal() {
   const t = useT(), json = '{ "mcpServers": { "waveforge": { "command": "docker", "args": ["compose", "exec", "-T", "mcp", "python", "server.py", "--stdio"] } } }', add = 'claude mcp add waveforge -- docker compose exec -T mcp python server.py --stdio';
   return <div className="flex flex-col gap-1" data-testid="guide-mcp"><span className="lbl">{t('同梱の .mcp.json の内容(DJTK17-DTMのフォルダで起動した時に使われます)')}</span><pre className="num bg-app p-1.5 rounded select-text whitespace-pre-wrap text-[10px]">{json}</pre><span className="lbl">{t('自分で登録する場合(DJTK17-DTMのフォルダで実行します)')}</span><pre className="num bg-app p-1.5 rounded select-text whitespace-pre-wrap text-[10px]">{add}</pre><button className="btn self-start" onClick={() => void attempt(navigator.clipboard.writeText(add))}>{t('登録コマンドをコピー')}</button></div>;
 }

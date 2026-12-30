@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api } from './api/client.ts';
+import { Login } from './account/Login.tsx';
+import { useSession } from './account/session.ts';
+import { api, ensureSession } from './api/client.ts';
 import { audio } from './audio/engine.ts';
 import { ContextMenuHost, Splitter, Toasts } from './components/controls.tsx';
 import { AudioEditor } from './editors/AudioEditor.tsx';
@@ -39,6 +41,8 @@ const RIGHT: [RightTab, string][] = [['media', 'メディア'], ['instruments', 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 async function boot() {
+  await ensureSession(); const u = useSession.getState().info?.user;
+  if (u && u.id !== 'usr_local' && ui().copyrightHolder === 'DJTAKE17') setUI({ copyrightHolder: u.name }); // 著作権者の初期値は、管理者以外は本人の名前
   if (await composeOnBoot() || await courseOnBoot() || await resumeOnBoot()) return;
   const last = localStorage.getItem('waveforge-last');
   if (last) try { await openProject(last); return; } catch { /* 削除済みなら一覧から選び直す */ }
@@ -47,10 +51,11 @@ async function boot() {
 }
 export function App() {
   const t = useT(), ready = useProject(s => !!s.doc), [err, setErr] = useState<string | null>(null);
-  const s = useUI();
+  const s = useUI(), login = useSession(x => x.info?.mode === 'public' && !x.info.user);
   useShortcuts(); useMidi();
   const start = () => { setErr(null); boot().catch(e => setErr(e.message)); };
   useEffect(() => { start(); const f = () => { void audio.enable().catch(() => {}); }; addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', f); }; }, []);
+  if (login) return <Login />;
   if (!ready) return <div className="h-full grid place-items-center">{err ? <div className="flex flex-col gap-3 items-center"><p>{t('サーバーに接続できません')}: {err}</p><button className="btn" onClick={start}>{t('再接続')}</button></div> : <p className="text-dim">{t('プロジェクトを読み込んでいます…')}</p>}</div>;
   const Lower = { mixer: Mixer, audio: AudioEditor, piano: PianoRoll, sampler: SamplerPanel, spectrum: Spectrum, spectrogram: Spectrogram, history: History }[s.lowerTab];
   const Right = { media: MediaBrowser, instruments: InstrumentBrowser, chat: Chat }[s.rightTab];

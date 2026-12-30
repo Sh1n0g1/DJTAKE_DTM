@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+import anyio
 import httpx2
 import pytest
 
@@ -186,3 +187,23 @@ async def test_command_parameters_match_backend(call):
     defined = set(re.findall(r"^def (\w+)\(doc, p\)", Path(src).read_text(encoding="utf-8"), re.M))
     used = set(re.findall(r'run\(project_id, "(\w+)"', Path(server.__file__).read_text(encoding="utf-8")))
     assert used and used <= defined, used - defined
+
+
+async def test_public_mode_uses_callers_token(url, monkeypatch):
+    """公開モードでは、呼んだ人のトークンだけをAPIに渡す。サーバーのトークンは通さない。"""
+    monkeypatch.setattr(server, "SITE_URL", "https://dtm.example.com"); seen = []
+    def fake(req):
+        seen.append(req.headers["authorization"]); who = {"Bearer djtk_a": "A", "Bearer djtk_b": "B"}.get(seen[-1])
+        if not who: return httpx2.Response(401, json={"error": {"code": "unauthorized", "message": "x", "details": None}})
+        return httpx2.Response(200, json={"projects": [{"id": who, "name": who}]} if req.url.path.endswith("/projects") else {"id": who})
+    monkeypatch.setattr(server, "transport", httpx2.MockTransport(fake))
+    async with httpx2.AsyncClient() as h:
+        for t in (None, "Bearer test-token", "Bearer djtk_x"): assert (await h.post(url + "/mcp", json={}, headers={"Authorization": t} if t else {})).status_code == 401, t
+    async def names(t):
+        async with httpx2.AsyncClient(headers={"Authorization": f"Bearer {t}"}) as h, Client(streamable_http_client(url + "/mcp", http_client=h)) as c: return json.loads((await c.call_tool("list_projects", {})).content[0].text)
+    async with anyio.create_task_group() as g:   # 同時に呼んでも混ざらない
+        out = {}
+        async def go(k, t): out[k] = json.dumps(await names(t))
+        for i in range(6): g.start_soon(go, i, "djtk_a" if i % 2 else "djtk_b")
+    for i in range(6): assert ('"A"' in out[i]) == bool(i % 2) and ('"B"' in out[i]) != bool(i % 2)
+    assert not any("test-token" in x for x in seen[4:])

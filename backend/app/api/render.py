@@ -1,6 +1,7 @@
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
@@ -9,7 +10,8 @@ from .. import who
 from ..config import DATA
 from ..errors import not_found
 from ..models import ExportRow, PresetRow, Session, new_id
-from ..services import jobs, render
+from ..services import jobs, quota, render
+from .common import small
 
 router = APIRouter()
 
@@ -20,7 +22,7 @@ class RenderIn(BaseModel):
     range: Literal["project", "loop", "custom"] = "project"
     start_tick: float | None = Field(None, ge=0)
     end_tick: float | None = Field(None, gt=0)
-    track_ids: list[str] | None = Field(None, description="指定するとそのトラックだけを書き出す")
+    track_ids: list[str] | None = Field(None, max_length=5000, description="指定するとそのトラックだけを書き出す")
     include_tail: bool = Field(True, description="リバーブ/ディレイの余韻を含める")
     tail_sec: float | None = Field(None, ge=0, le=60)
     include_master_fx: bool = False
@@ -46,17 +48,19 @@ def find_preset(i: str) -> PresetRow:
     return p
 
 
-def go(kind, fn, pid, b): j = jobs.submit(kind, fn, pid, b.model_dump()); return jobs.get(j["id"], 60) if b.wait else j
+async def go(kind, make, pid, b, *a):
+    if b.track_ids: b.track_ids = list(dict.fromkeys(b.track_ids))   # 同じトラックを何度も書き出させない
+    j = await run_in_threadpool(lambda: jobs.submit(kind, make(pid, opts(b), *a), pid, b.model_dump())); return await jobs.wait(j["id"], 60) if b.wait else j
 
 
 @router.post("/projects/{pid}/render", tags=["render"], status_code=202)
-def render_(pid: str, b: RenderIn): return go("render", render.project_job(pid, opts(b)), pid, b)
+async def render_(pid: str, b: RenderIn): return await go("render", render.project_job, pid, b)
 @router.post("/projects/{pid}/render-preview", tags=["render"], status_code=202)
-def preview(pid: str, b: PreviewIn): return go("render-preview", render.project_job(pid, opts(b), True), pid, b)
+async def preview(pid: str, b: PreviewIn): return await go("render-preview", render.project_job, pid, b, True)
 @router.post("/projects/{pid}/export-stems", tags=["render"], status_code=202)
-def stems(pid: str, b: RenderIn): return go("export-stems", render.stems_job(pid, opts(b)), pid, b)
+async def stems(pid: str, b: RenderIn): return await go("export-stems", render.stems_job, pid, b)
 @router.get("/jobs/{jid}", tags=["render"])
-def job(jid: str, wait: float = Query(0, ge=0, le=60)): return jobs.get(jid, wait)
+async def job(jid: str, wait: float = Query(0, ge=0, le=60)): return await jobs.wait(jid, wait)
 @router.delete("/jobs/{jid}", tags=["render"])
 def cancel(jid: str): return jobs.cancel(jid)
 @router.get("/exports", tags=["render"])
@@ -72,7 +76,6 @@ def export(xid: str, inline: bool = False):
 
 
 def _drop(rows):
-    from ..services import quota
     with Session() as s:
         for e in rows: s.delete(s.merge(e))
         s.commit()
@@ -100,6 +103,7 @@ def presets(kind: str | None = None):
     with Session() as s: return {"presets": [{"id": p.id, "kind": p.kind, "name": p.name, "data": p.data} for p in s.scalars(select(PresetRow).where(PresetRow.owner == who.uid(), PresetRow.kind == kind if kind else PresetRow.kind != "favorite"))]}
 @router.post("/presets", tags=["preset"], status_code=201)
 def add_preset(b: PresetIn):
+    small("プリセット", b.data, 256); quota.spend(0)
     with Session() as s: p = PresetRow(id=new_id("pre"), **b.model_dump()); s.add(p); s.commit(); return {"id": p.id, **b.model_dump()}
 @router.delete("/presets/{i}", tags=["preset"], status_code=204)
 def del_preset(i: str):

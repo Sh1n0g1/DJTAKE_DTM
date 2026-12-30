@@ -2,6 +2,8 @@
 handlerは渡された文書(コピー)を直接書き換え、作成したIDなどを返す。"""
 import random
 import re
+import time
+from contextvars import ContextVar
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -10,7 +12,7 @@ from ..config import PPQ, SPEC, SR
 from ..errors import AppError, bad, not_found
 from ..models import new_id
 from . import media
-from .projects import clone, new_track, ordered
+from .projects import clone, dumps, new_track, ordered
 from .timeutil import TempoMap, clip_end, division_ticks
 
 COLORS = ["#E57AA8", "#7C9EF2", "#5CC8B2", "#E8B04B", "#A98BEA", "#6FBF73", "#E98264", "#58B7D9", "#C9C25A", "#D07BD0"]
@@ -21,6 +23,20 @@ REG: dict[str, tuple[type[BaseModel], Any]] = {}
 
 class P(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+_budget: ContextVar[list | None] = ContextVar("budget", default=None)   # [複製で増やせる残りバイト数, 締め切り]。Noneなら無制限
+
+
+def budget(size: int | None = None, sec=0.0): _budget.set(None if size is None else [size, time.monotonic() + sec])
+
+
+def room(n=0):
+    """nバイト分を複製する前に呼ぶ。小さな命令で、サーバーのメモリや時間を使い切らせない。"""
+    if not (b := _budget.get()): return
+    b[0] -= n
+    if b[0] < 0: raise AppError(413, "too_heavy", "一度に作る量が多すぎます。回数を減らして、分けて実行してください")
+    if time.monotonic() > b[1]: raise AppError(413, "too_heavy", "1回の編集に時間がかかりすぎます。分けて実行してください")
 
 
 def command(model):
@@ -49,7 +65,7 @@ def _refs(v, results):
 def run_command(doc: dict, c: dict, results: list) -> dict:
     if c.get("type") not in REG:
         raise bad(f"不明なコマンド: {c.get('type')}", {"available": sorted(REG)})
-    model, fn = REG[c["type"]]
+    model, fn = REG[c["type"]]; room()
     try:
         p = model.model_validate(_refs(c.get("parameters") or {}, results))
     except ValidationError as e:
@@ -346,6 +362,7 @@ def duplicate_track(doc, p):
     """トラックをクリップ・エフェクトごと複製する。"""
     src = track(doc, p.track_id)
     if src["type"] == "master": raise bad("Masterトラックは複製できません")
+    room_for([src, *(c for c in doc["clips"].values() if c["track_id"] == p.track_id)])
     i, t = new_id("trk"), clone(src); m = {}
     for k in ("effects", "sends"):
         t[k] = {m.setdefault(a, new_id(k[:2])): v for a, v in t[k].items()}
@@ -680,6 +697,10 @@ def delete_clips(doc, p):
     for i in p.clip_ids: doc["clips"].pop(i, None)
 
 
+def room_for(clips, count=1):
+    if _budget.get(): room(sum(len(dumps(c)) for c in clips) * count)
+
+
 def _copy_clip(doc, c, **kw):
     n = {**clone(c), **kw}; i = new_id("clp")
     if n["type"] == "midi": n["notes"] = {new_id("n"): v for v in n["notes"].values()}
@@ -696,6 +717,7 @@ class DuplicateClips(P):
 def duplicate_clips(doc, p):
     """クリップを複製して後ろに並べる。countで繰り返す。"""
     tm = TempoMap(doc["tempo_map"]); cs = [clip(doc, i) for i in p.clip_ids]
+    room_for(cs, p.count)
     d = p.delta if p.delta is not None else max(clip_end(c, tm) for c in cs) - min(c["start"] for c in cs)
     return {"clip_ids": [_copy_clip(doc, c, start=max(0, tick(c["start"] + d * k))) for k in range(1, p.count + 1) for c in cs]}
 
@@ -736,6 +758,7 @@ def split_clip(doc, p):
                 if n["start"] >= at: right[k] = {**c["notes"].pop(k), "start": n["start"] - at}
                 elif n["start"] + n["duration"] > at:
                     right[new_id("n")] = {**n, "start": 0, "duration": n["start"] + n["duration"] - at}; n["duration"] = at - n["start"]
+            room(300 + 100 * len(right))
             cc = {k: [x for x in v if x["tick"] < at] for k, v in c["cc"].items()}; cr = {k: [{**x, "tick": x["tick"] - at} for x in v if x["tick"] >= at] for k, v in c["cc"].items()}
             if c["cc"].get("bend"): cc["bend"], cr["bend"] = _cut_bend(c["cc"]["bend"], at)
             nxt = {**c, "start": t, "length": c["length"] - at, "notes": right, "cc": cr}; c["length"] = at; c["cc"] = cc
@@ -880,14 +903,14 @@ class DuplicateRegion(P):
 def duplicate_region(doc, p):
     """時間範囲内のクリップを(境界で切って)別の位置へ繰り返しコピーする。"""
     if p.end <= p.start: raise bad("範囲が空です")
-    tm = TempoMap(doc["tempo_map"]); tmp = {**doc, "clips": clone(doc["clips"])}; ids = []
+    room_for([doc["clips"]]); tm = TempoMap(doc["tempo_map"]); tmp = {**doc, "clips": clone(doc["clips"])}; ids = []
     for i in list(tmp["clips"]):
         c = tmp["clips"][i]
         if (p.track_ids and c["track_id"] not in p.track_ids) or clip_end(c, tm) <= p.start or c["start"] >= p.end: continue
         try: parts = split_clip(tmp, SplitClip(clip_id=i, ticks=[p.start, p.end]))["clip_ids"]
         except AppError: parts = [i]
         ids += [k for k in parts if tmp["clips"][k]["start"] >= p.start - 1 and clip_end(tmp["clips"][k], tm) <= p.end + 1]
-    to = p.end if p.to is None else p.to
+    to = p.end if p.to is None else p.to; room_for([tmp["clips"][i] for i in ids], p.count)
     return {"clip_ids": [_copy_clip(doc, tmp["clips"][i], start=tick(tmp["clips"][i]["start"] - p.start + to + k * (p.end - p.start))) for k in range(p.count) for i in ids]}
 
 
@@ -1041,6 +1064,7 @@ def make_zone(z: ZoneIn) -> tuple[dict, dict | None]:
     det = None
     if z.root_note is not None: out["root_note"] = z.root_note
     elif "root_note" not in z.params:
+        room()
         from ..dsp.pitch import analyze
         det = analyze(media.read(z.media_id, z.start, min(end, z.start + SR * 10)))
         if det["midi_note"] is not None: out["root_note"] = det["midi_note"]; out["fine_tune"] = z.params.get("fine_tune", round(-det["cents"], 2))

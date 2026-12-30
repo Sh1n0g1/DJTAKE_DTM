@@ -144,6 +144,7 @@ def drop_token(i: str):
         r = s.get(AuthRow, i)
         if not r or r.user_id != who.uid() or r.kind != "token": raise not_found("トークン", i)
         s.delete(r); s.commit()
+    hub.kick(who.uid())   # このトークンでつながったままの接続も切る。画面は自動でつなぎ直す
 
 
 # ---- AnthropicのAPIキー ----

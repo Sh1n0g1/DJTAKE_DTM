@@ -75,7 +75,7 @@ docker compose exec backend cat /data/api_token      # .env で WAVEFORGE_API_TO
 claude mcp add --transport http waveforge http://localhost:5041/mcp --header "Authorization: Bearer <token>"
 ```
 
-**画面内のAIチャット** — `.env` に `AI_PROVIDER=anthropic` と `ANTHROPIC_API_KEY=…` を書き、`docker compose up -d` を実行します。キーはバックエンドだけが読みます。
+**画面内のAIチャット** — `.env` に `AI_PROVIDER=anthropic` と `ANTHROPIC_API_KEY=…` を書き、`docker compose up -d` を実行します。キーはバックエンドだけが読みます(サーバーで公開した時は、各自が画面で自分のキーを登録します)。
 AIは編集案を出すだけで、「適用」を押すまで何も変わりません。送られるのはプロジェクトの概要・ノート・解析値で、音声そのものは送りません。
 既定モデルの Claude Opus 5.6 は30日間のデータ保持が条件です。ゼロデータ保持契約の組織では `AI_MODEL=claude-opus-5-5` を指定してください。OpenAI・OpenAI互換・ローカルLLMも選べます(`.env.example` 参照)。
 
@@ -181,7 +181,7 @@ docker compose --profile vocal stop voicevox       # 止める
 
 ## 制限
 
-- 既定では自分のPC(127.0.0.1)からしか開けません。マイクとAudioWorkletを使うには `localhost` かHTTPSが必要です。
+- 既定では自分のPC(127.0.0.1)からしか開けません。サーバーで公開する手順は [docs/DEPLOY.md](docs/DEPLOY.md)。マイクとAudioWorkletを使うには `localhost` かHTTPSが必要です。
 - 内部処理は48kHz / 32bit float固定で、44.1 / 96kHzは書き出し時に変換します。
 - 映像が再生できるかはブラウザの対応形式によります(音声の切り出しは可能)。
 - 実装状況と未確認の項目は [docs/ROADMAP.md](docs/ROADMAP.md)。

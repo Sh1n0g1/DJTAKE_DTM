@@ -90,6 +90,12 @@ def me():
     u = who.current(); return {**view(u), "mode": "public" if config.PUBLIC else "local", "storage": {"used": quota.used(fresh=True), "limit": quota.limit()}, "ai_key": A.key_hint(), "tokens": A.tokens() if config.PUBLIC else []}
 
 
+@router.get("/me/id")
+def me_id():
+    """トークンが生きているかの確認用。MCPサーバーが毎回呼ぶので、軽くしておく。"""
+    return {"id": who.uid()}
+
+
 class KeyIn(BaseModel): key: str = Field(min_length=1, max_length=300)
 class TokenIn(BaseModel): name: str = Field("", max_length=80)
 class LeaveIn(BaseModel): email: str = Field(max_length=320)

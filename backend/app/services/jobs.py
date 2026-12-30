@@ -1,4 +1,6 @@
 """時間のかかる処理のキュー。状態はDBに残り、進捗はWebSocketで流れる。"""
+import asyncio
+import collections
 import contextvars
 import logging
 import threading
@@ -13,7 +15,9 @@ from ..websocket.hub import hub
 
 pool = ThreadPoolExecutor(2, thread_name_prefix="job")
 _cancel: dict[str, threading.Event] = {}
-_done = threading.Condition()
+_gate = threading.Lock()                          # 数えてから登録するまでを1つにまとめる
+_busy: set[str] = set()                           # 公開モードで、処理が動いている利用者
+_line: dict[str, collections.deque] = {}          # その人の順番待ち
 
 
 def to_dict(j: JobRow): return {k: getattr(j, k) for k in ("id", "project_id", "kind", "status", "progress", "result", "error", "created_at")}
@@ -25,19 +29,17 @@ def update(jid, **kw):
         for k, v in kw.items(): setattr(j, k, v)
         s.commit(); d = to_dict(j); owner = j.owner
     hub.broadcast(d["project_id"], {"type": "job", "job": d}) if d["project_id"] else hub.broadcast_user(owner, {"type": "job", "job": d})
-    with _done: _done.notify_all()
     return d
 
 
 def submit(kind: str, fn, project_id="", params=None) -> dict:
     """fn(progress, cancelled) を裏で実行する。progress(0〜1)で進捗を報告。"""
-    if config.PUBLIC and not who.current().admin:  # 1人で処理を独占しない
-        from . import quota
-        quota.spend(0)
-        with Session() as s: n = s.query(JobRow).filter(JobRow.owner == who.uid(), JobRow.status.in_(["queued", "running"])).count()
-        if n >= config.USER_JOBS: raise AppError(429, "too_many_jobs", f"同時に頼める処理は{config.USER_JOBS}件までです。終わってからもう一度お試しください")
-    jid = new_id("job"); ev = _cancel[jid] = threading.Event()
-    with Session() as s: s.add(JobRow(id=jid, project_id=project_id, kind=kind, params=params or {})); s.commit()
+    from . import quota
+    me = who.uid(); jid = new_id("job"); quota.spend(0)
+    with _gate, Session() as s:
+        if quota.capped() and s.query(JobRow).filter(JobRow.owner == me, JobRow.status.in_(["queued", "running"])).count() >= config.USER_JOBS:
+            raise AppError(429, "too_many_jobs", f"同時に頼める処理は{config.USER_JOBS}件までです。終わってからもう一度お試しください")
+        s.add(JobRow(id=jid, project_id=project_id, kind=kind, params=params or {})); s.commit(); ev = _cancel[jid] = threading.Event()
 
     def work():
         try:
@@ -48,20 +50,38 @@ def submit(kind: str, fn, project_id="", params=None) -> dict:
             r = fn(progress, ev); update(jid, status="done", progress=1.0, result=r)
         except AppError as e: update(jid, status="cancelled" if ev.is_set() else "error", error=e.message + (f": {e.details}" if e.details else ""))
         except Exception as e: logging.error(traceback.format_exc()); update(jid, status="error", error=f"内部エラー: {type(e).__name__}")
-        finally: _cancel.pop(jid, None)
-    pool.submit(contextvars.copy_context().run, work); return get(jid)
+        finally: _cancel.pop(jid, None); _next(me)
+    _start(me, contextvars.copy_context().run, work); return get(jid)
 
 
-def get(jid: str, wait=0.0) -> dict:
-    end = time.time() + min(60, max(0, wait))
-    while True:
-        with Session() as s:
-            j = s.get(JobRow, jid)
-            if not j or not who.can_read(j.owner): raise not_found("ジョブ", jid)
-            d = to_dict(j)
-        left = end - time.time()
-        if d["status"] not in ("queued", "running") or left <= 0: return d
-        with _done: _done.wait(min(left, 1))
+def _start(me, *call):
+    """公開モードでは、1人が同時に動かせるのは1件。残りは順番を待ち、他の人の分の枠を空けておく。"""
+    with _gate:
+        if config.PUBLIC and me in _busy: _line.setdefault(me, collections.deque()).append(call); return
+        _busy.add(me)
+    pool.submit(*call)
+
+
+def _next(me):
+    with _gate:
+        q = _line.get(me)
+        if not q: _busy.discard(me); _line.pop(me, None); return
+        call = q.popleft()
+    pool.submit(*call)
+
+
+def get(jid: str) -> dict:
+    with Session() as s:
+        j = s.get(JobRow, jid)
+        if not j or not who.can_read(j.owner): raise not_found("ジョブ", jid)
+        return to_dict(j)
+
+
+async def wait(jid: str, sec: float) -> dict:
+    """終わるまで待つ。待つ間はスレッドを使わないので、大勢が待っても他の要求は止まらない。"""
+    d = await asyncio.to_thread(get, jid); end = time.monotonic() + min(60, max(0, sec))
+    while jid in _cancel and time.monotonic() < end: await asyncio.sleep(.05)
+    return d if d["status"] not in ("queued", "running") else await asyncio.to_thread(get, jid)
 
 
 def cancel(jid: str):

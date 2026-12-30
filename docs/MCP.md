@@ -41,6 +41,10 @@ claude mcp add --transport http waveforge http://localhost:5041/mcp --header "Au
 claude mcp add waveforge -- docker compose exec -T mcp python server.py --stdio
 ```
 
+### 公開モード ([DEPLOY.md](DEPLOY.md))
+- トークンは1人ずつ別になる。画面右上の自分の名前 →「トークンを作る」で作り、URLは `https://<ドメイン>/mcp` にする。見えるのは本人の曲だけで、画面からいつでも取り消せる。
+- `WAVEFORGE_API_TOKEN` とstdioは使えない。`data/import/` からの取り込みは管理者だけ。
+
 ## 使い方
 
 推奨手順: `get_project_summary` → 必要なら解析 → `create_snapshot` → 編集 → `render_preview` で確認 → 微調整 → `save_project`。

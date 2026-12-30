@@ -6,6 +6,14 @@
 `Authorization: Bearer <token>`。トークンは `.env` の `WAVEFORGE_API_TOKEN`、未設定なら初回起動時に自動生成
 (`docker compose exec backend cat /data/api_token`)。ブラウザUIは `GET /session` で同一オリジン限定のHttpOnly Cookieを受け取る。
 
+### 公開モード ([DEPLOY.md](DEPLOY.md))
+`WAVEFORGE_SITE_URL` を設定すると、上のトークンは使えなくなり、利用者ごとのトークン(`djtk_…`、アカウントの画面で作る)かGoogleログインのCookieが必要になる。
+- 他人のものは、IDが合っていても404。素材・ジョブ・書き出し・プリセットなど全てに持ち主がある。講座の教材と内蔵音源だけは共通。
+- `GET /me` (容量・トークンの一覧)、`GET /me/id`。次はログインした画面からだけ: `PUT|DELETE /me/ai-key`、`POST /me/tokens`、`DELETE /me/tokens/{id}`、`POST /me/logout-all`、`DELETE /me` `{email}` (退会)。
+- 管理者だけ: `GET /admin/users`、`PATCH /admin/users/{id}` `{disabled}`、`data/import` からの取り込み、音源の導入。
+- `403 admin_only|browser_only|vocal_off`、`413 quota|too_large`、`429 too_many_jobs`。
+- ログイン: `GET /auth/login` → Google → `GET /auth/callback` → (初回だけ) `POST /auth/signup` `{password,name,agree}`。`POST /auth/logout`。規約は `/terms` と `/privacy`。
+
 ## 共通
 - `X-Actor: human | ai | api` (既定 `api`)。履歴に記録される。
 - 個別の編集APIには `?base_revision=N` と `Idempotency-Key` ヘッダーを付けられる。

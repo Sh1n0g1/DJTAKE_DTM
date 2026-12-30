@@ -24,7 +24,7 @@ RUN useradd -u 10001 -m wf && mkdir -p /data /import && chown wf:wf /data /impor
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 HOME=/home/wf
 USER wf
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--ws-max-size", "65536"]
 
 FROM base AS test
 USER root

@@ -26,6 +26,9 @@
 ## SQLiteテーブル
 `projects`(現在の文書とrevision) / `transactions`(commands, patch, actor, undone) / `snapshots` / `media` / `jobs` / `presets` / `chat_messages` / `tutorial_projects`(練習プロジェクトの印、レッスン、版、参照ID) / `practice_media`(練習素材と版)。
 
+公開モードの表: `users`(Googleの `sub`、メール、名前、停止、規約の版と同意日時) / `auth`(ログインとトークン。SHA-256のハッシュだけを持つ) / `user_keys`(AnthropicのAPIキー。`/data/secret_key` で暗号化)。
+`projects` `media` `jobs` `exports` `presets` `slice_sessions` `recordings` には持ち主の `owner` がある。ローカルモードと公開モードの管理者は `usr_local`、講座の教材など全員で使うものは空文字。古いデータベースには起動時に列を足す。
+
 チュートリアルの進み具合は、サーバーではなくブラウザの `localStorage: waveforge-tutorial` に置く: `{seen, active, demo, results:{レッスン:{version,status,notes,at}}, runs:{レッスン:{version,projectId,refs,step,vars,marks,snaps,base,origin,layout}}}`。`marks` は手順ごとの `self`(自分で操作) / `demo`(見学) / `skip` / `na`(未実施)、`snaps` は手順を始めた時のスナップショットID。
 
 音楽制作講座は `localStorage: waveforge-course` に置く: `{active, runs:{回:{version,projectId,refs,phase,heard,predict,marks,choice,tried,vars,base,slots,carry,origin}}, results:{回:{version,status,choice,tried,at}}, opts}`。練習プロジェクトは `tutorial_projects` を共用し、レッスン欄は `c01`〜`c12`、`ckf`、`chp`。点数は持たない。

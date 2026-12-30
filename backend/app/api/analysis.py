@@ -6,11 +6,11 @@ import soxr
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from ..config import DATA, SR
+from ..config import ANALYZE_SEC, DATA, RENDER_SEC, SR
 from ..dsp import analysis as A
 from ..dsp.pitch import analyze
 from ..errors import bad
-from ..services import media
+from ..services import media, quota
 from ..services import projects as P
 
 router = APIRouter(prefix="/analysis", tags=["analysis"])
@@ -26,16 +26,18 @@ class Target(BaseModel):
     def load(self) -> np.ndarray:
         a, b = round(self.start_sec * SR), None if self.end_sec is None else round(self.end_sec * SR)
         if b is not None and b <= a: raise bad("end_secはstart_secより後にしてください")
-        if self.media_id: return media.read(self.media_id, a, b)
+        if self.media_id:
+            n = media.get(self.media_id).frames; quota.short(min(n, b or n) - a, ANALYZE_SEC, "解析"); return media.read(self.media_id, a, b)
         if self.clip_id:
             from ..services.bounce import clip_audio
             c = P.load(P.find_owner("clips", self.clip_id))[1]["clips"][self.clip_id]
             if c["type"] != "audio": raise bad("オーディオクリップを指定してください")
-            x = clip_audio(c)[a:b]
+            quota.short(c["length"] * c["stretch"], ANALYZE_SEC, "解析"); x = clip_audio(c)[a:b]
         elif self.export_id:
             from .render import find_export
             e = find_export(self.export_id)
             if not e.path.endswith((".wav", ".flac", ".mp3")): raise bad("音声の書き出しを指定してください")
+            quota.short(sf.info(DATA / "exports" / e.path).duration * SR, RENDER_SEC, "解析")
             x, r = sf.read(DATA / "exports" / e.path, dtype="float32", always_2d=True); x = (x if r == SR else soxr.resample(x, r, SR))[a:b]
         else: raise bad("media_id, clip_id, export_id のどれかが必要です")
         if not len(x): raise bad("範囲が空です")

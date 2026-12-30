@@ -1,10 +1,18 @@
+import { accept, useSession, type Session } from '../account/session.ts';
+import { t } from '../i18n.ts';
 import { signal } from '../stores/signals.ts';
 export const API = '/api/v1';
 export class ApiError extends Error { constructor(public status: number, public code: string, message: string, public details?: any) { super(message); } }
 
 let session: Promise<void> | null = null;
-/** HttpOnly Cookieを受け取る。APIトークンはブラウザに渡らない。 */
-export const ensureSession = () => (session ??= fetch(API + '/session').then(r => { if (!r.ok) throw new ApiError(r.status, 'session', 'サーバーに接続できません'); }).catch(e => { session = null; throw e; }));
+/** HttpOnly Cookieを受け取る。APIトークンはブラウザに渡らない。公開モードで未ログインなら、ログイン画面に切り替わる。 */
+export const ensureSession = () => (session ??= (async () => {
+  const r = await fetch(API + '/session'); if (!r.ok) throw new ApiError(r.status, 'session', 'サーバーに接続できません');
+  const info: Session = await r.json(); accept(info); if (info.mode === 'public' && !info.user) throw new ApiError(401, 'login', 'ログインが必要です');
+})().catch(e => { session = null; throw e; }));
+
+/** 接続が切れた時に、まだ使えるかをサーバーに聞き直す */
+export const renewSession = () => { session = null; return ensureSession(); };
 
 export async function raw(method: string, path: string, body?: unknown, init: RequestInit = {}): Promise<Response> {
   await ensureSession();
@@ -13,7 +21,7 @@ export async function raw(method: string, path: string, body?: unknown, init: Re
     return fetch(path.startsWith('/') && !path.startsWith(API) ? API + path : path, { method, ...init, headers: { 'X-Actor': 'human', ...(body !== undefined && !form && !bin ? { 'Content-Type': 'application/json' } : {}), ...init.headers }, body: body === undefined ? undefined : form || bin ? body as BodyInit : JSON.stringify(body) });
   };
   let r = await go();
-  if (r.status === 401) { session = null; await ensureSession(); r = await go(); } // サーバー再起動でCookieが無効になった場合
+  if (r.status === 401) { await renewSession(); r = await go(); } // サーバー再起動でCookieが無効になった場合
   if (!r.ok) { let e: any = {}; try { e = (await r.json()).error ?? {}; } catch { /* JSON以外のエラー */ } throw new ApiError(r.status, e.code ?? 'http', e.message ?? `HTTP ${r.status}`, e.details); }
   return r;
 }
@@ -24,9 +32,10 @@ export const api = {
   post: <T = any>(p: string, b: unknown = {}, init?: RequestInit): Promise<T> => told('POST', p, b, j(raw('POST', p, b, init))),
   patch: <T = any>(p: string, b: unknown): Promise<T> => j(raw('PATCH', p, b)),
   put: <T = any>(p: string, b?: unknown): Promise<T> => j(raw('PUT', p, b)),
-  del: <T = any>(p: string): Promise<T> => j(raw('DELETE', p)),
+  del: <T = any>(p: string, b?: unknown): Promise<T> => j(raw('DELETE', p, b)),
   /** 進捗つきアップロード */
   upload: <T = any>(p: string, form: FormData, onProgress?: (ratio: number) => void): Promise<T> => ensureSession().then(() => new Promise((ok, ng) => {
+    const max = useSession.getState().info?.max_upload_mb; if (max && [...form.values()].some(v => v instanceof File && v.size > max * 1048576)) return ng(new ApiError(413, 'too_large', t('ファイルが大きすぎます(このサーバーの上限は {n} MB)', { n: max })));
     const x = new XMLHttpRequest(); x.open('POST', API + p); x.setRequestHeader('X-Actor', 'human');
     x.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total);
     x.onerror = () => ng(new ApiError(0, 'network', '通信に失敗しました'));

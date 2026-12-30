@@ -43,10 +43,13 @@ def principal(c: HTTPConnection) -> who.User | None:
     return accounts.lookup("session", c.cookies.get(cookie_name("session"), "")) if host_ok(c) and same_origin(c) else None
 
 
+def denied() -> AppError: return AppError(401, "unauthorized", "ログインが必要です" if config.PUBLIC else "認証が必要です。Authorization: Bearer <token> を付けてください")
+
+
 async def require(request: Request):
     # asyncのまま動かす。同期の依存関係で設定したContextVarは、処理本体に届かない
-    u = await run_in_threadpool(principal, request)
-    if not u: raise AppError(401, "unauthorized", "ログインが必要です" if config.PUBLIC else "認証が必要です。Authorization: Bearer <token> を付けてください")
+    u = request.scope.get("djtk.user") or await run_in_threadpool(principal, request)   # 本文を読む前に limits.admit が確かめている
+    if not u: raise denied()
     who.var.set(u)
 
 

@@ -2,7 +2,13 @@ from typing import Any
 
 from fastapi import Request
 
+from ..errors import bad
 from ..services import projects
+
+
+def small(what: str, data, kb: int):
+    """自由な形で保存できる項目の大きさを抑える。"""
+    if len(projects.dumps(data)) > kb << 10: raise bad(f"{what}のデータが大きすぎます(上限 {kb} KB)")
 
 
 def actor(r: Request) -> str:

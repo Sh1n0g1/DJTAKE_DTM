@@ -216,7 +216,10 @@ def test_tokens(a, b, own):
     assert [p["id"] for p in ok(c.get(V + "/projects"))["projects"] if p["id"] == own["pid"]]
     for m, u, j in (("POST", "/me/tokens", {}), ("PUT", "/me/ai-key", {"key": "x"}), ("DELETE", "/me", {"email": "a@example.com"}), ("GET", "/admin/users", None)): assert c.request(m, V + u, json=j).status_code == 403, u   # トークンでは管理できない
     assert b.delete(f"{V}/me/tokens/{t['id']}").status_code == 404
-    ok(a.delete(f"{V}/me/tokens/{t['id']}")); assert c.get(V + "/projects").status_code == 401
+    with c.websocket_connect(f"/ws/projects/{own['pid']}") as w:
+        assert w.receive_json()["type"] == "hello"; ok(a.delete(f"{V}/me/tokens/{t['id']}"))                 # 取り消すと、つながったままの接続も切れる
+        with pytest.raises(WebSocketDisconnect): w.receive_json()
+    assert c.get(V + "/projects").status_code == 401
 
 
 # ---- APIキー ----
@@ -245,6 +248,154 @@ def test_quota_and_jobs(b, boss, monkeypatch):
     monkeypatch.setattr(config, "USER_STORAGE", 1000); assert f(b) == 413 and f(boss) == 201; monkeypatch.undo(); quota._seen.clear(); assert f(b) == 201
     monkeypatch.setattr(config, "USER_JOBS", 0); p = ok(b.get(V + "/projects"))["projects"][0]["id"]; assert b.post(f"{V}/projects/{p}/render", json={"range": "loop"}).status_code == 429
     monkeypatch.setattr(config, "MAX_BODY", 1000); assert b.post(V + "/media/probe", files={"file": ("q.wav", wav(tone(100, 1)))}).status_code == 413
+
+
+def raw(path, size, headers=()):
+    """本文を何バイト読まれたかを数えながら、アプリを直接呼ぶ。"""
+    import anyio
+    got, out = 0, []
+    async def rx():
+        nonlocal got
+        got += 1 << 20; return {"type": "http.request", "body": b"[" * (1 << 20), "more_body": got < size}
+    async def tx(m): out.append(m)
+    sc = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "https", "path": path, "raw_path": path.encode(), "query_string": b"", "root_path": "", "server": ("dtm.example.com", 443), "client": ("1.1.1.1", 1),
+          "headers": [(b"host", b"dtm.example.com"), (b"origin", SITE.encode()), (b"content-type", b"application/json"), *headers]}
+    anyio.run(app, sc, rx, tx); return out[0]["status"], got
+
+
+def cookies(c): return [(b"cookie", "; ".join(f"{k}={v}" for k, v in c.cookies.items()).encode())]
+
+
+def test_body_is_not_read_before_login(b):
+    for u in ("/projects", "/projects/import-zip", "/media/import", "/me/tokens"): assert raw(V + u, 60 << 20) == (401, 0), u      # ログインしていない人の本文は1バイトも読まない
+    s, n = raw(V + "/projects", 60 << 20, cookies(b)); assert s == 413 and n <= 10 << 20                                          # ログインしていても、JSONは小さい上限で止まる
+    s, n = raw(V + "/auth/signup", 60 << 20); assert s == 413 and n <= 2 << 20
+
+
+def test_slow_body(b, monkeypatch):
+    import anyio
+    from app import limits
+    monkeypatch.setattr(limits, "BODY_SEC", .2); out = []
+    async def rx(): await anyio.sleep(5); return {"type": "http.request", "body": b"{", "more_body": True}
+    async def tx(m): out.append(m)
+    sc = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "https", "path": V + "/projects", "raw_path": b"", "query_string": b"", "root_path": "", "server": ("x", 443), "client": ("1.1.1.1", 1), "headers": [(b"host", b"dtm.example.com"), (b"origin", SITE.encode()), (b"content-type", b"application/json"), *cookies(b)]}
+    t = time.time(); anyio.run(app, sc, rx, tx); assert out[0]["status"] == 408 and time.time() - t < 3
+
+
+def new(c, name="作業"): return ok(c.post(V + "/projects", json={"name": name}))["id"]
+
+
+def test_small_command_cannot_explode(b, boss):
+    pid = new(b); u = f"{V}/projects/{pid}/commands"; note = [{"pitch": 60, "start": 0, "duration": 960, "velocity": 100}]
+    head = [{"type": "create_track", "parameters": {"type": "instrument", "name": "i"}}, {"type": "create_midi_clip", "parameters": {"track_id": "$0.track_id", "start": 0, "length": 3840, "notes": note}}, {"type": "duplicate_clips", "parameters": {"clip_ids": ["$1.clip_id"], "count": 256}}]
+    for more in ([{"type": "duplicate_clips", "parameters": {"clip_ids": "$2.clip_ids", "count": 256}}] * 6, [{"type": "duplicate_region", "parameters": {"start": 0, "end": 3840 * 256, "count": 64}}] * 6, [{"type": "duplicate_track", "parameters": {"track_id": "$0.track_id"}}] * 4000):
+        t = time.time(); r = b.post(u, json={"commands": head + more, "dry_run": True}); assert r.status_code == 413 and r.json()["error"]["code"] == "too_heavy", r.text[:200]; assert time.time() - t < 30
+    ok(b.post(u, json={"commands": head})); assert len(ok(b.get(f"{V}/projects/{pid}"))["document"]["clips"]) == 257                 # 普通の量は通る
+
+
+def test_slow_edit_does_not_block_others(a, b, own, monkeypatch):
+    """Bの編集が長引いても、Aはその間に読み書きできる。"""
+    import threading
+    from app.dsp import pitch
+    m = ok(b.post(V + "/media/import", files={"file": ("z.wav", wav(tone(100, .3)))}))["id"]; pid = new(b); go, free = threading.Event(), threading.Event(); real = pitch.analyze
+    def slow(*x): go.set(); assert free.wait(20); return real(*x)
+    monkeypatch.setattr(pitch, "analyze", slow); r = []
+    t = threading.Thread(target=lambda: r.append(b.post(f"{V}/projects/{pid}/commands", json={"commands": [{"type": "create_sampler", "parameters": {"name": "s", "zones": [{"media_id": m}]}}]}))); t.start(); assert go.wait(10)
+    s = time.time(); ok(a.get(f"{V}/projects/{own['pid']}")); ok(a.patch(f"{V}/projects/{own['pid']}", json={"key": "D"})); assert time.time() - s < 5 and t.is_alive()
+    free.set(); t.join(); ok(r[0])
+
+
+def test_edit_time_limit(b, monkeypatch):
+    from app.services import projects as P
+    monkeypatch.setattr(P, "MAX_SEC", -1); r = b.patch(f"{V}/projects/{new(b)}", json={"key": "D"}); assert r.status_code == 413
+
+
+def test_zip_bomb(b, monkeypatch):
+    import soundfile as sf
+    def pack(x, sub, n=1):
+        w, o = io.BytesIO(), io.BytesIO(); sf.write(w, x, 48000, format="WAV", subtype=sub)
+        doc = {"id": "prj_x", "name": "z", "tracks": {}, "clips": {}, "samplers": {}}
+        with zipfile.ZipFile(o, "w", zipfile.ZIP_DEFLATED) as z: z.writestr("project.json", json.dumps({"document": doc, "media": [{"id": "med_0123456789ab", "name": "z"}]})); z.writestr("media/med_0123456789ab.wav", w.getvalue()); [z.writestr(f"x{i}", "") for i in range(n)]
+        return o.getvalue()
+    send = lambda d: b.post(V + "/projects/import-zip", files={"file": ("x.zip", d)}); quota._seen.clear(); base = quota.measure(uid(b))
+    z = pack(np.zeros(48000 * 60, np.int16), "PCM_U8"); assert len(z) < 50_000
+    monkeypatch.setattr(config, "USER_STORAGE", base + 4_000_000); quota._seen.clear(); before = set((config.DATA / "media").iterdir()); assert send(z).status_code == 413                       # 8bitでは2.9MBでも、広げると11.5MB
+    assert set((config.DATA / "media").iterdir()) == before and not list((config.DATA / "tmp").glob("*.zipwav")); monkeypatch.undo(); quota._seen.clear(); ok(send(z))
+    from app.api import projects as api
+    monkeypatch.setattr(api.zipfile, "_EndRecData", lambda f, _r=zipfile._EndRecData: [x if i != zipfile._ECD_SIZE else 17 << 20 for i, x in enumerate(_r(f))]); r = send(z); assert r.status_code == 422 and "多すぎ" in r.text
+
+
+def uid(c): return ok(c.get(V + "/session"))["user"]["id"]
+
+
+def test_everything_counts_toward_storage(b, monkeypatch):
+    """どの経路で書いても容量に数え、上限で止まる。"""
+    me, pid = uid(b), new(b); f = lambda: (quota._seen.clear(), quota.measure(me))[1]
+    m = ok(b.post(V + "/media/import", files={"file": ("q.wav", wav(tone(100, 3)))}))["id"]; s = ok(b.post(f"{V}/media/{m}/auto-slice", json={}))["slices"][0]["id"]
+    n = f(); [ok(b.post(V + "/media/probe", files={"file": ("p.wav", wav(tone(300, 1)))})) for _ in range(5)]; assert n < f() < n + 4 * 300_000                             # 残すのは新しい3件まで
+    n = f(); ok(b.post(f"{V}/slices/{s}/preview")); assert f() > n
+    n = f(); ok(b.post(V + "/presets", json={"kind": "slicer", "name": "x", "data": {"a": "x" * 100_000}})); assert f() > n + 90_000
+    ok(b.patch(f"{V}/projects/{pid}", json={"name": "あ" * 100})); n = f(); [ok(b.post(f"{V}/projects/{pid}/{k}")) for k in ("undo", "redo") * 3]; assert f() > n
+    assert b.post(V + "/presets", json={"kind": "slicer", "name": "x", "data": {"a": "x" * 300_000}}).status_code == 422 and b.post(V + "/recordings", json={"info": {"a": "x" * 20_000}}).status_code == 422
+    monkeypatch.setattr(config, "USER_STORAGE", f() - 1); quota._seen.clear(); ok(b.patch(f"{V}/slices/{s}", json={"gain_db": -1}), 413)
+    for u, j in ((f"/projects/{pid}/render", {"range": "custom", "end_tick": 3840}), ("/presets", {"kind": "slicer", "name": "x", "data": {}}), ("/recordings", {}), ("/instruments/chip.pico/preview", {"seed": 5})): assert b.post(V + u, json=j).status_code == 413, u
+    assert raw(V + "/media/probe", 50 << 20, cookies(b))[1] <= 3 << 20                                                                                                 # 残りより大きい送信は途中で止める
+    ok(b.delete(f"{V}/projects/{pid}"))
+
+
+def test_stems_are_not_repeated(a, own, monkeypatch):
+    from app.services import render
+    seen = []; monkeypatch.setattr(render, "render_docs", lambda d, outs, *x: seen.append(len(outs)) or 1 / 0); u = f"{V}/projects/{own['pid']}/export-stems"
+    assert ok(a.post(u, json={"track_ids": [own["tid"]] * 2000, "wait": True}))["status"] == "error" and seen == [1]
+    assert a.post(u, json={"track_ids": ["trk_none"]}).status_code == 422
+
+
+def test_long_work_is_limited(a, boss, own, monkeypatch):
+    for k in ("LONG_SEC", "ANALYZE_SEC"): monkeypatch.setattr(config, k, 0)
+    from app.api import analysis
+    from app.services import media, render
+    monkeypatch.setattr(analysis, "ANALYZE_SEC", 0); monkeypatch.setattr(media, "LONG_SEC", 0); monkeypatch.setattr(render, "RENDER_SEC", 0)
+    for m, u, j in (("POST", "/analysis/loudness", {"media_id": own["mid"]}), ("GET", f"/media/{own['mid']}/audio?stretch=2", None), ("POST", f"/projects/{own['pid']}/render", {})): x = a.request(m, V + u, json=j); assert x.status_code == 422 and "too_long" in x.text, u
+    p = new(boss); ok(boss.post(f"{V}/projects/{p}/render", json={"range": "loop", "wait": True}))                                                                      # 管理者には上限が無い
+
+
+def test_jobs_are_fair(a, b, own, monkeypatch):
+    """同時に頼んでも上限は超えず、1人で動かせるのは1件だけ。"""
+    import contextvars
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    free = threading.Event(); live, peak = {}, {}; lk = threading.Lock(); ids = {}
+    def fn(k):
+        def run(p, c):
+            with lk: live[k] = live.get(k, 0) + 1; peak[k] = max(peak.get(k, 0), live[k])
+            free.wait(20)
+            with lk: live[k] -= 1
+            return {}
+        return run
+    def sub(c, k):
+        def f():
+            who.var.set(who.User(uid(c), browser=False))
+            try: return jobs.submit("t", fn(k))["id"]
+            except Exception as e: return e.code
+        return f
+    with ThreadPoolExecutor(20) as ex: r = [x.result() for x in [ex.submit(contextvars.Context().run, sub(a, "a")) for _ in range(20)]]
+    assert r.count("too_many_jobs") == 17
+    with ThreadPoolExecutor(1) as ex: j = ex.submit(contextvars.Context().run, sub(b, "b")).result()
+    for _ in range(100):
+        if live.get("b"): break
+        time.sleep(.05)
+    assert live == {"a": 1, "b": 1}                                                                                                                                        # Aが3件頼んでいても、Bの番はすぐ来る
+    with ThreadPoolExecutor(12) as ex:
+        w = [ex.submit(a.get, f"{V}/jobs/{next(x for x in r if x.startswith('job_'))}?wait=3") for _ in range(10)]; time.sleep(.3); s = time.time(); ok(b.get(V + "/projects")); assert time.time() - s < 2; free.set(); [ok(x.result()) for x in w]
+    assert ok(b.get(f"{V}/jobs/{j}?wait=10"))["status"] == "done" and peak == {"a": 1, "b": 1}
+    for i in r:
+        if i.startswith("job_"): assert ok(a.get(f"{V}/jobs/{i}?wait=20"))["status"] == "done"
+
+
+def test_borrowed_id_does_not_block_delete(a, b):
+    m = ok(a.post(V + "/media/import", files={"file": ("d.wav", wav(tone(100, .2)))}))["id"]; o = io.BytesIO(); doc = {"id": "prj_x", "name": m, "tracks": {}, "clips": {}, "samplers": {}}
+    with zipfile.ZipFile(o, "w") as z: z.writestr("project.json", json.dumps({"document": doc, "media": []}))
+    ok(b.post(V + "/projects/import-zip", files={"file": ("x.zip", o.getvalue())})); ok(a.delete(f"{V}/media/{m}"))
 
 
 def test_vocal_is_admin_only(b, boss):

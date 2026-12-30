@@ -2,8 +2,9 @@
 import numpy as np
 import soundfile as sf
 
-from ..config import SR
-from . import media
+from ..config import LONG_SEC, MAX_DURATION, SR
+from ..errors import bad
+from . import media, quota
 
 
 def clip_audio(c: dict) -> np.ndarray:
@@ -17,7 +18,10 @@ def clip_audio(c: dict) -> np.ndarray:
 
 
 def bounce_clips(clips: list[dict], tm, name: str):
+    quota.short(sum(c["length"] * c["stretch"] for c in clips), LONG_SEC, "結合")
     t0 = min(tm.to_sec(c["start"]) for c in clips); parts = [(round((tm.to_sec(c["start"]) - t0) * SR), clip_audio(c)) for c in clips if not c["muted"]]
-    n, ch = max(o + len(x) for o, x in parts), max(x.shape[1] for _, x in parts); out = np.zeros((n, ch), np.float32)
+    n = max(o + len(x) for o, x in parts); quota.short(n, LONG_SEC, "結合")
+    if n > MAX_DURATION * SR: raise bad("結合した結果が長すぎます")
+    n, ch = n, max(x.shape[1] for _, x in parts); out = np.zeros((n, ch), np.float32)
     for o, x in parts: out[o:o + len(x)] += x if x.shape[1] == ch else np.repeat(x, ch, 1)
     return media.from_array(out, name, "sample")
