@@ -13,7 +13,7 @@ export interface Base { doc: Project; slices: [string, number, number][] | null;
 /** 達成判定に渡す読み取り専用の状態。判定はこの中身だけを見る */
 export interface Ctx {
   doc: Project; refs: Refs; vars: Record<string, any>; base: Base; materials: Materials; p: Probe; slice: SliceSession | null; /** スライサーで選んだ割り当て方 */ mapMode: string | null;
-  ui: { trackId: string | null; clipIds: string[]; dialog: any; slicerSession: string | null };
+  ui: { trackId: string | null; clipIds: string[]; dialog: any; slicerSession: string | null; showAutomation: Record<string, string> };
   audio: { enabled: boolean; playing: boolean; inputOpen: boolean; inputLabel: string }; rec: string; /** この画面で録音した素材 */ recMade: string[];
   panel: (id: string) => boolean; set: (k: string, v: unknown) => void;
 }
@@ -44,7 +44,7 @@ export interface Step {
   /** vars の条件。'mic' なら vars.mic が真の時だけ、'!mic' なら偽の時だけ現れる */
   when?: string;
   /** 始める時に選んでおくトラック・クリップ(参照名) */
-  pick?: { track?: string; clip?: string };
+  pick?: { track?: string; clip?: string; /** このトラックで開いておくオートメーションの対象。'' は全ての欄を閉じる */ lane?: string };
   /** 飛ばした時に決まる条件(vars)。この時は「飛ばした」ではなく「実施していない」と記録する */
   skipSet?: Record<string, unknown>;
   /** 自分で行わなかった時に、結果へ残す一言 */

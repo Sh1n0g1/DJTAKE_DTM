@@ -10,10 +10,14 @@ import { fail, toast, useUI } from '../stores/ui.ts';
 import './en.ts';
 import { EQ_TYPES, fx, responseDb, xf } from './eq.ts';
 
+const NONE: Record<string, Effect> = {};
 const MIX = { type: 'float', label: 'Mix', label_ja: 'Mix', default: 1, min: 0, max: 1, unit: '' } as const;
 export const fxLabel = (type: string) => { const e = spec.effects[type]; return e ? useUI.getState().lang === 'ja' ? e.label_ja : e.label : type; };
 export const sortedFx = (e: Record<string, Effect>) => Object.entries(e).sort((a, b) => a[1].order - b[1].order);
-export const addFxMenu = (track_id: string): MenuItem[] => Object.keys(spec.effects).map(type => ({ label: fxLabel(type), onClick: () => void exec(cmd('add_effect', { track_id, type }), `${fxLabel(type)}を追加`) }));
+/** 挿す先。トラックのID、またはクリップなら clip:<ID> (エンジンのチャンネル名と同じ) */
+export const clipFx = (clipId: string) => 'clip:' + clipId;
+const clipOf = (at: string) => at.startsWith('clip:') ? at.slice(5) : null;
+export const addFxMenu = (...at: string[]): MenuItem[] => Object.keys(spec.effects).map(type => ({ label: fxLabel(type), onClick: () => void exec(at.map(a => cmd('add_effect', { ...(clipOf(a) ? { clip_id: clipOf(a) } : { track_id: a }), type })), `${fxLabel(type)}を追加`) }));
 export function fxMenu(id: string, e: Effect, index: number, count: number): MenuItem[] {
   const up = (p: object, label: string) => () => void exec(cmd('update_effect', { effect_id: id, ...p }), label);
   return [{ label: t('バイパス'), checked: e.bypass, onClick: up({ bypass: !e.bypass }, 'エフェクトのバイパス') }, { label: t('上へ'), disabled: index === 0, onClick: up({ index: index - 1 }, 'エフェクトの並べ替え') }, { label: t('下へ'), disabled: index >= count - 1, onClick: up({ index: index + 1 }, 'エフェクトの並べ替え') }, SEP, { label: t('削除'), danger: true, onClick: () => void exec(cmd('remove_effect', { effect_id: id }), 'エフェクトを削除') }];
@@ -61,14 +65,14 @@ export function EffectEditor({ trackId, id, e }: { trackId: string; id: string; 
   return <div className="p-1.5 flex flex-col gap-1.5 bg-app/40">
     <PresetBar id={id} e={e} />
     {EQ_TYPES.includes(e.type) && <EqCurve trackId={trackId} id={id} e={e} />}
-    <div className="flex flex-wrap gap-x-1 gap-y-1.5">{Object.entries(defs).map(([k, d]) => <div key={k} className={auto?.[`fx:${id}:${k}`] ? 'outline outline-1 outline-warn rounded-[3px]' : ''} title={auto?.[`fx:${id}:${k}`] ? t('オートメーションあり: 再生中はカーブの値が優先されます') : undefined}><Param def={d} value={p[k]} onChange={v => set(k, v)} onLive={v => audio.live(trackId, `fx:${id}:${k}`, v)} /></div>)}
+    <div className="flex flex-wrap gap-x-1 gap-y-1.5">{Object.entries(defs).filter(([, d]) => !d.only || d.only === (clipOf(trackId) ? 'clip' : 'track')).map(([k, d]) => <div key={k} className={auto?.[`fx:${id}:${k}`] ? 'outline outline-1 outline-warn rounded-[3px]' : ''} title={auto?.[`fx:${id}:${k}`] ? t('オートメーションあり: 再生中はカーブの値が優先されます') : undefined}><Param def={d} value={p[k]} onChange={v => set(k, v)} onLive={v => audio.live(trackId, `fx:${id}:${k}`, v)} /></div>)}
       <Knob def={MIX} value={e.mix} onChange={v => void exec(cmd('update_effect', { effect_id: id, mix: v }), 'Wet/Dry')} onLive={v => audio.live(trackId, `fx:${id}:mix`, v)} /></div>
   </div>;
 }
 
-/** トラックのインサート一覧。ヘッダーをドラッグして並べ替え、クリックで全パラメータを開く。 */
+/** トラック・クリップのインサート一覧。ヘッダーをドラッグして並べ替え、クリックで全パラメータを開く。 */
 export function EffectRack({ trackId, open: ext, onOpen }: { trackId: string; open?: string | null; onOpen?: (id: string | null) => void }) {
-  const T = useT(), effects = useProject(s => s.doc?.tracks[trackId]?.effects), [own, setOwn] = useState<string | null>(null), [over, setOver] = useState(-1), from = useRef<string | null>(null);
+  const T = useT(), effects = useProject(s => clipOf(trackId) ? s.doc?.clips[clipOf(trackId)!] && (s.doc.clips[clipOf(trackId)!].effects ?? NONE) : s.doc?.tracks[trackId]?.effects), [own, setOwn] = useState<string | null>(null), [over, setOver] = useState(-1), from = useRef<string | null>(null);
   if (!effects) return null;
   const list = sortedFx(effects), open = ext !== undefined ? ext : own, setOpen = onOpen ?? setOwn;
   return <div className="flex flex-col gap-1">

@@ -4,7 +4,8 @@ import { spec, withDefaults } from './spec.ts';
 import { divisionTicks } from './time.ts';
 import type { Params } from './types.ts';
 
-export interface FxContext { bpm: number; tick: number; ticksPerSample: number; playing: boolean }
+/** clip はクリップに挿した時だけ付く。left=終わりまでの残りサンプル(過ぎると負)、len=クリップの長さ、back=終わりから数えた拍(tick)の長さ(サンプル) */
+export interface FxContext { bpm: number; tick: number; ticksPerSample: number; playing: boolean; clip?: { left: number; len: number; back: (ticks: number) => number } }
 type Buf = Float32Array;
 
 abstract class Fx {
@@ -401,35 +402,75 @@ class Pump extends Fx {
   }
 }
 
+/** テープを止めるように、直前の音の読み出しを1倍から0まで落とす。過去の音だけを使うので遅延は無い。 */
+class TapeStop extends Fx {
+  l = new DelayLine(16); r = new DelayLine(16); p: any; t = 0; lag = 0; g = 1; manual = false; len = 1; old = 0; og = 0; x = 0;
+  set(p: any) { this.p = p; }
+  /** 履歴を残したまま、必要な長さまで広げる */
+  private grow(d: DelayLine, size: number) { if (d.mask >= size) return d; const n = new DelayLine(size); for (let i = d.mask; i > 0; i--) n.write(d.read(i)); return n; }
+  process(L: Buf, R: Buf, n: number, c: FxContext) {
+    const { length, curve, at_end } = this.p, on = this.p.stop >= 0.5, k = at_end ? c.clip : undefined, fade = this.sr * 0.005, ticks = divisionTicks(length), cap = (v: number) => Math.min(this.sr * 8, Math.max(64, v));
+    const full = cap(ticks / 960 * 60 / c.bpm * this.sr), tail = k ? Math.min(cap(k.back(ticks)), Math.max(1, k.len)) : full, need = Math.max(full, tail) / (curve + 1) + 8;
+    this.l = this.grow(this.l, need); this.r = this.grow(this.r, need);
+    // 減速の途中や後で再生が止まったら、止まったままにする。戻すと余韻だけが元の速さで鳴ってしまう
+    const hold = !!k && !c.playing && !on && (this.lag > 0 || this.g < 1), at = (d: DelayLine, lag: number) => lag < 1 ? d.readFrac(lag + 1) : d.readCubic(lag + 1);
+    for (let i = 0; i < n; i++) {
+      this.l.write(L[i]); this.r.write(R[i]);
+      if (hold) this.g = Math.max(0, this.g - 1 / fade);
+      else {
+        let u = -1;
+        if (on) { if (!this.manual) { this.t = 0; this.len = full; } u = this.t++ / this.len; } // 長さは止め始めた時のテンポで決める
+        else { if (this.manual) { this.x = 1; this.old = this.lag; this.og = this.g; } if (k && c.playing) { this.len = tail; u = (tail - (k.left - i)) / tail; } }
+        this.manual = on;
+        if (u < 0) { this.lag = 0; this.g = 1; }
+        else if (u < 1) { const v = u ** curve; this.lag = this.len * u * v / (curve + 1); this.g = Math.min(1, (1 - v) / 0.08); } // 止まり際は音量も落とす
+        else this.g = 0;
+      }
+      let a = this.g ? at(this.l, this.lag) * this.g : 0, b = this.g ? at(this.r, this.lag) * this.g : 0;
+      if (this.x > 0) { // 手で戻した時は、止まっていた音から5msでつなぐ
+        if (this.og) { a += (at(this.l, this.old) * this.og - a) * this.x; b += (at(this.r, this.old) * this.og - b) * this.x; } else { a *= 1 - this.x; b *= 1 - this.x; }
+        this.x -= 1 / fade;
+      }
+      L[i] = a; R[i] = b;
+    }
+  }
+}
+
 const make: Record<string, (sr: number) => Fx> = {
   eq: s => new EQ(s), compressor: s => new Compressor(s), limiter: s => new Limiter(s), gate: s => new Gate(s), reverb: s => new Reverb(s),
   delay: s => new Delay(s), chorus: s => new ModDelay(s, false), flanger: s => new ModDelay(s, true), phaser: s => new Phaser(s),
   distortion: s => new Distortion(s), saturation: s => new Saturation(s), bitcrusher: s => new Bitcrusher(s),
   highpass: s => new Filter(s, 'hp'), lowpass: s => new Filter(s, 'lp'), width: s => new Width(s),
-  autotune: s => new AutoTune(s), ott: s => new OTT(s), pump: s => new Pump(s),
+  autotune: s => new AutoTune(s), ott: s => new OTT(s), pump: s => new Pump(s), tape_stop: s => new TapeStop(s),
 };
 
 /** バイパスとWet/Dryを共通処理するラッパ。Dry側はエフェクトの遅延に揃える。 */
 export class FxUnit {
-  fx: Fx; bypass = false; mix = 1; params: Params = {}; private m = 1;
+  private fx: Fx | null = null; readonly latency: number; bypass = false; mix = 1; params: Params = {}; /** いまのWet量。負は未開始で、最初から設定値で鳴らす */ private m = -1;
   private dl?: DelayLine; private dr?: DelayLine; private tl = new Float32Array(128); private tr = new Float32Array(128);
-  constructor(public type: string, sr: number) {
+  private static lat = new Map<string, number>();
+  /** lazy: 鳴る時まで中身を作らない(クリップのエフェクト用。ディレイ1つで数MB使うため) */
+  constructor(public type: string, private sr: number, lazy = false) {
     if (!make[type]) throw new Error('unknown effect: ' + type);
-    this.fx = make[type](sr);
-    if (this.fx.latency) { this.dl = new DelayLine(this.fx.latency + 2); this.dr = new DelayLine(this.fx.latency + 2); }
+    const k = type + sr; if (!lazy || !FxUnit.lat.has(k)) { this.fx = make[type](sr); FxUnit.lat.set(k, this.fx.latency); }
+    this.latency = FxUnit.lat.get(k)!; if (lazy) this.fx = null; else this.wake();
   }
-  get latency() { return this.fx.latency; }
-  setParams(p: Params) { this.params = withDefaults(spec.effects[this.type].params, p); this.fx.set(this.params); }
-  setParam(k: string, v: number) { if (k === 'mix') this.mix = v; else if (this.params[k] !== v) { this.params[k] = v; this.fx.set(this.params); } }
+  /** 鳴らす準備をする */
+  wake(): Fx { this.fx ??= make[this.type](this.sr); if (this.latency && !this.dl) { this.dl = new DelayLine(this.latency + 2); this.dr = new DelayLine(this.latency + 2); } if (this.ready) this.fx.set(this.params); return this.fx; }
+  /** 中身を捨てる。次に鳴る時は、まっさらな状態から始まる */
+  sleep() { if (this.fx) { this.fx = null; this.dl = this.dr = undefined; this.m = -1; } }
+  private ready = false;
+  setParams(p: Params) { this.params = withDefaults(spec.effects[this.type].params, p); this.ready = true; this.fx?.set(this.params); }
+  setParam(k: string, v: number) { if (k === 'mix') this.mix = v; else if (this.params[k] !== v) { this.params[k] = v; this.fx?.set(this.params); } }
   process(L: Buf, R: Buf, n: number, c: FxContext, sL?: Buf, sR?: Buf) {
-    const { tl, tr } = this, lat = this.fx.latency;
+    const fx = this.fx ?? this.wake(), { tl, tr } = this, lat = this.latency;
     for (let i = 0; i < n; i++) {
       if (this.dl) { this.dl.write(L[i]); this.dr!.write(R[i]); tl[i] = this.dl.read(lat + 1); tr[i] = this.dr!.read(lat + 1); }
       else { tl[i] = L[i]; tr[i] = R[i]; }
     }
-    const t = this.bypass ? 0 : this.mix;
+    const t = this.bypass ? 0 : this.mix; if (this.m < 0) this.m = t;
     if (t === 0 && this.m < 1e-4) { this.m = 0; for (let i = 0; i < n; i++) { L[i] = tl[i]; R[i] = tr[i]; } return; }
-    this.fx.process(L, R, n, c, sL, sR);
+    fx.process(L, R, n, c, sL, sR);
     for (let i = 0; i < n; i++) {
       this.m += (t - this.m) * 0.004; if (Math.abs(t - this.m) < 1e-5) this.m = t;
       L[i] = tl[i] + (L[i] - tl[i]) * this.m; R[i] = tr[i] + (R[i] - tr[i]) * this.m;

@@ -1,3 +1,4 @@
+import { dropProject } from './util.ts';
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 /** チュートリアル用。元の曲を1つ作り、初回の状態(または案内を閉じた状態)で開く。終わったら、このテストが作った曲と練習プロジェクトだけを消す。 */
 export interface Tour {
@@ -26,7 +27,7 @@ export const test = base.extend<{ t: Tour }>({
       pass: async nextStep => { await expect(page.getByTestId('guide-status')).toContainText('✓', { timeout: 25000 }); const c = guide.getByRole('checkbox'); if (await c.count()) await c.check(); const n = page.getByTestId('guide-next'); await expect(n).toHaveAttribute('aria-disabled', 'false'); await n.click(); if (nextStep) await t.at(nextStep); },
       notPassed: async () => { await page.waitForTimeout(500); await expect(page.getByTestId('guide-status')).toContainText('○'); await expect(page.getByTestId('guide-next')).toHaveAttribute('aria-disabled', 'true'); },
     };
-    await use(t); await page.goto('about:blank'); for (const id of [...made, pid]) await page.request.fetch('/api/v1/projects/' + id, { method: 'DELETE' }); expect(errors).toEqual([]);
+    await use(t); await page.goto('about:blank'); for (const id of [...made, pid]) await dropProject(page, id); expect(errors).toEqual([]);
   },
 });
 export { expect };

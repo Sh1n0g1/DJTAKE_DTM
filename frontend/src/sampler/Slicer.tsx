@@ -14,6 +14,7 @@ import { NoteInput } from './SamplerPanel.tsx';
 import { playUrl, PresetBar, rememberSession, roundParam, stopUrl } from './shared.tsx';
 import { SlicerWave, ViewBar } from './SlicerWave.tsx';
 import { mergeAt, mmss, paramsFor, planMapping, type Edge, type Mapping } from './util.ts';
+import { Loading } from '../components/Spinner.tsx';
 
 const MODES: Record<string, string> = { silence: '無音で分割', transient: '立ち上がりで分割', peak: '音量の山で分割', pitch: '音程の変化で分割', grid: '拍で分割', hybrid: '無音+立ち上がり', manual: '手動' };
 const LEVEL_MODES = ['silence', 'hybrid', 'peak'], num = (v: number | null, d = 1) => v === null ? '—' : v.toFixed(d);
@@ -61,7 +62,7 @@ function Editor({ id }: { id: string }) {
   };
   useEffect(() => { const f = (e: KeyboardEvent) => keys.current(e); addEventListener('keydown', f, true); return () => removeEventListener('keydown', f, true); }, []);
 
-  if (!s) return <Frame><div className="flex-1 grid place-items-center"><div className="flex flex-col gap-3 items-center">{err ?? t('読み込み中…')}<button className="btn" onClick={close}>{t('閉じる')}</button></div></div></Frame>;
+  if (!s) return <Frame><div className="flex-1 grid place-items-center"><div className="flex flex-col gap-3 items-center">{err ?? <Loading size={32} text={t('読み込み中…')} />}<button className="btn" onClick={close}>{t('閉じる')}</button></div></div></Frame>;
   const m = s.media, menu = (e: React.MouseEvent, i: string | null, f: number) => { const x = i ? s.slices.find(q => q.id === i) : null; if (x && !sel.has(x.id)) setSel(new Set([x.id])); const many = x && sel.has(x.id) ? ids : x ? [x.id] : [];
     openMenu(e, x ? [{ label: t('ここで分割'), onClick: () => void patch({ op: 'split', id: x.id, frame: f }) }, { label: t('次と結合'), shortcut: 'M', disabled: x.index === s.count - 1, onClick: () => void act(api.post(`/slices/${x.id}/merge`, { direction: 'next' })) }, { label: t('前と結合'), shortcut: 'Shift+M', disabled: !x.index, onClick: () => void act(api.post(`/slices/${x.id}/merge`, { direction: 'prev' })) }, ...(many.length > 1 ? [{ label: t('選択をまとめて結合'), onClick: () => void patch({ op: 'merge', ids: many }) }] : []), SEP, { label: t('試聴'), onClick: () => void play([x]) }, { label: x.enabled ? t('使わない') : t('使う'), shortcut: 'E', onClick: () => void upd(many.map(q => ({ id: q, enabled: !x.enabled }))) }, { label: x.locked ? t('ロックを外す') : t('境界をロック'), shortcut: 'K', onClick: () => void upd(many.map(q => ({ id: q, locked: !x.locked }))) }, SEP, { label: t('削除'), danger: true, shortcut: 'Del', onClick: () => void patch({ op: 'remove', ids: many }) }]
       : [{ label: t('ここから再生'), onClick: () => void whole(f) }, { label: t('全体を表示'), onClick: () => setView([0, m.frames]) }]); };

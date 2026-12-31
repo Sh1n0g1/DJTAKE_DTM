@@ -297,7 +297,7 @@ async def get_project_state(project_id: Pid, section: Annotated[Literal["project
 
 
 @tool(idempotent=True)
-async def set_tempo(project_id: Pid, bpm: Annotated[float, F(ge=20, le=400)], tick: Annotated[float, F(description="0=基本テンポ。それ以外はその位置にテンポ変更を置く", ge=0)] = 0, base_revision: Rev = None):
+async def set_tempo(project_id: Pid, bpm: Annotated[float, F(ge=3, le=400)], tick: Annotated[float, F(description="0=基本テンポ。それ以外はその位置にテンポ変更を置く", ge=0)] = 0, base_revision: Rev = None):
     """テンポを設定する。"""
     return await run(project_id, "set_tempo", base_revision, bpm=bpm, tick=tick)
 
@@ -617,7 +617,7 @@ class PerformanceEvent(Strict):
 
 
 @tool("read")
-async def list_instruments(category: Annotated[Literal["acoustic", "guitar", "organ", "wind", "mallet", "drums", "chiptune", "future", "hyperpop", "user"] | None, F(description="分類")] = None, query: Annotated[str | None, F(description="検索語。「ピコピコ」「キラキラ」「ふわふわ」など日本語も可")] = None):
+async def list_instruments(category: Annotated[Literal["acoustic", "guitar", "organ", "strings", "wind", "mallet", "drums", "chiptune", "future", "hyperpop", "user"] | None, F(description="分類")] = None, query: Annotated[str | None, F(description="検索語。「ピコピコ」「キラキラ」「ふわふわ」など日本語も可")] = None):
     """内蔵音源の一覧と導入状態を返す。status=ready 以外は鳴らせない(実録音源は install_instrument で導入)。"""
     r = await get("/instruments", category=category, query=query)
     keep = ("id", "name", "name_ja", "category", "tags", "kind", "playable", "status", "message", "favorite")
@@ -779,14 +779,14 @@ async def set_track_pan(project_id: Pid, track_id: Tid, pan: Pan, base_revision:
     return await run(project_id, "set_track_pan", base_revision, track_id=track_id, pan=pan)
 
 
-FxType = Annotated[Literal["eq", "compressor", "limiter", "gate", "reverb", "delay", "chorus", "flanger", "phaser", "distortion", "saturation", "bitcrusher", "highpass", "lowpass", "width", "autotune", "ott", "pump"], F(description="エフェクトの種類")]
+FxType = Annotated[Literal["eq", "compressor", "limiter", "gate", "reverb", "delay", "chorus", "flanger", "phaser", "distortion", "saturation", "bitcrusher", "highpass", "lowpass", "width", "autotune", "ott", "pump", "tape_stop"], F(description="エフェクトの種類")]
 Fx = Annotated[str, F(description="エフェクトID")]
 
 
 @tool()
-async def add_effect(project_id: Pid, track_id: Tid, type: FxType, preset: Annotated[str | None, F(description="内蔵プリセット名")] = None, params: Params = None, mix: Annotated[float, F(description="Wet/Dry", ge=0, le=1)] = 1, index: Annotated[int | None, F(description="挿入位置。省略時は末尾", ge=0)] = None, base_revision: Rev = None):
-    """インサートエフェクトを追加する。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。"""
-    return await run(project_id, "add_effect", base_revision, track_id=track_id, type=type, preset=preset, params=params or {}, mix=mix, index=index)
+async def add_effect(project_id: Pid, type: FxType, track_id: Annotated[str | None, F(description="トラック全体(マスターも可)に挿す時のトラックID")] = None, clip_id: Annotated[str | None, F(description="1つのクリップだけに挿す時のクリップID。track_idとどちらか一方")] = None, preset: Annotated[str | None, F(description="内蔵プリセット名")] = None, params: Params = None, mix: Annotated[float, F(description="Wet/Dry", ge=0, le=1)] = 1, index: Annotated[int | None, F(description="挿入位置。省略時は末尾", ge=0)] = None, base_revision: Rev = None):
+    """インサートエフェクトをトラックまたはクリップに追加する。tape_stopをクリップに挿すと、その終わりでテープが止まるように減速する。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。"""
+    return await run(project_id, "add_effect", base_revision, track_id=track_id, clip_id=clip_id, type=type, preset=preset, params=params or {}, mix=mix, index=index)
 
 
 @tool(idempotent=True)
@@ -854,6 +854,13 @@ async def render_project(project_id: Pid, format: Annotated[Literal["wav16", "wa
                          track_ids: Annotated[list[str] | None, F(description="省略時は全体")] = None, include_tail: Annotated[bool, F(description="残響の余韻を含める")] = True, copyright_holder: Holder = None, wait_sec: Annotated[int, F(description="完了を待つ秒数。0なら即座にjob_idを返す", ge=0, le=600)] = 240):
     """プロジェクトを音声ファイルに書き出す。使った音源・歌声・素材の権利をまとめたテキストも作る(結果のcopyrights)。終わらなければ get_job_status で確認する。"""
     return await wait_job(await post(f"/projects/{ident(project_id)}/render", none_free(format=format, sample_rate=sample_rate, range=range, start_tick=start_tick, end_tick=end_tick, track_ids=track_ids, include_tail=include_tail, copyright_holder=copyright_holder)), wait_sec)
+
+
+@tool()
+async def render_video(project_id: Pid, orientation: Annotated[Literal["landscape", "portrait"], F(description="landscape=横1920x1080、portrait=縦1080x1920")] = "landscape", style: Annotated[Literal["circle", "bars", "clips"] | None, F(description="中央の絵。circle=円のエコライザー、bars=棒のエコライザー、clips=鳴っているクリップ。省略時は、縦が円、横が棒")] = None, range: Range = "project", start_tick: OptTick = None, end_tick: OptTick = None,
+                       title: Annotated[str | None, F(description="省略時はプロジェクト名、空文字なら出さない", max_length=200)] = None, author: Annotated[str | None, F(description="作者名。省略時は利用者の名前、空文字なら出さない", max_length=200)] = None, lyrics: Annotated[bool, F(description="歌詞があれば下に出す")] = True, copyright_holder: Holder = None, wait_sec: Annotated[int, F(ge=0, le=600)] = 240):
+    """曲名・作者・エコライザー(か、鳴っているクリップ)・歌詞の入ったMP4動画を作る。曲と同じくらいの時間がかかることがある。終わらなければ get_job_status で確認する。"""
+    return await wait_job(await post(f"/projects/{ident(project_id)}/video", none_free(orientation=orientation, style=style, range=range, start_tick=start_tick, end_tick=end_tick, title=title, author=author, lyrics=lyrics, copyright_holder=copyright_holder)), wait_sec)
 
 
 @tool()

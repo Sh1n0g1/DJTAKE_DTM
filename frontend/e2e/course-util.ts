@@ -1,3 +1,4 @@
+import { dropProject } from './util.ts';
 import { expect, test as base, type Page } from '@playwright/test';
 /** 音楽制作講座用。元の曲を1つ作り、終わったら、このテストが作った曲と練習プロジェクトだけを消す。元の曲が変わっていないことも毎回確かめる。 */
 export interface Kit {
@@ -28,7 +29,7 @@ export const test = base.extend<{ c: Kit }>({
       bar: async () => { const x = await page.getByTestId('course-roll').locator('line[stroke="#fff"]').getAttribute('x1'), w = Number(await page.getByTestId('course-roll').locator('svg').getAttribute('width')); return (Number(x) - 44) / (w - 48); },
     };
     await use(c); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.title.replace(/[^\w\u3040-\u9fff]+/g, '_')}.png` });
-    await page.goto('about:blank'); expect(JSON.stringify((await api('GET', `/projects/${pid}`)).document)).toBe(before); for (const id of [...made, pid]) await page.request.fetch('/api/v1/projects/' + id, { method: 'DELETE' }); expect(errors).toEqual([]);
+    await page.goto('about:blank'); expect(JSON.stringify((await api('GET', `/projects/${pid}`)).document)).toBe(before); for (const id of [...made, pid]) await dropProject(page, id); expect(errors).toEqual([]);
   },
 });
 export { expect };

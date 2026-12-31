@@ -6,7 +6,7 @@ import { dbToGain } from './music.ts';
 import { PackInst, builtinDefinitions, requiredPackAssets, type PackDef } from './pack.ts';
 import { applyPatch } from './patch.ts';
 import { TempoMap, barPosition } from './time.ts';
-import type { Asset, AudioClip, AutoPoint, ID, PatchOp, Project, Track } from './types.ts';
+import type { Asset, AudioClip, AutoPoint, Clip, ID, PatchOp, Project, Track } from './types.ts';
 
 const BLOCK = 128;
 interface Ev { start: number; end: number; pitch: number; vel: number; id: number; note: string }
@@ -23,7 +23,12 @@ interface Ch {
   ev: Ev[]; ni: number; active: Ev[]; ctl: Ctl[]; ci: number; /** ベンドが効くフレーム範囲 */ bends: [number, number][]; /** 曲のCCで値を変えたもの */ used: Set<string>; clips: CClip[];
   edges: Edge[]; outLat: number; vol: number; pan: number; gl: number; gr: number; audible: boolean;
   pkL: number; pkR: number; sqL: number; sqR: number; sn: number; live: number; live_sends?: Record<string, number>; fade?: { inst: Instrument; left: number };
+  /** エフェクト付きクリップ専用のチャンネル。src=クリップのあるトラック、to=音を渡すトラック、span=鳴る範囲、quiet=無音が続いたサンプル数 */
+  lane?: { clip: ID; src: ID; to: ID; span: [number, number]; quiet: number; /** 休む前に無音を待つサンプル数 */ hold: number; /** 終わりから数えた拍の長さ */ back: (ticks: number) => number; /** エフェクトを外した時に鳴っていた音を、終わりまで鳴らすだけの名残 */ ghost?: boolean };
+  /** クリップのエフェクトの遅延に、トラック自身の音を揃える */ own?: { d: number; l: DelayLine; r: DelayLine };
 }
+/** 書き出しでも再生でも、クリップに挿したエフェクトがあれば専用のチャンネルを通す */
+const hasFx = (c?: Clip) => !!c?.effects && Object.keys(c.effects).length > 0;
 export type Meters = Record<ID, [number, number, number, number]>;
 let evId = 1;
 
@@ -59,29 +64,44 @@ export class Engine {
     for (const [p] of ops) {
       if (!p.length || p[0] === 'tempo_map') all = true;
       else if (p[0] === 'tracks') { graph = true; if (p.length < 4 || p[2] === 'automation') dirty.add(p[1]); }
-      else if (p[0] === 'clips') { for (const d of [old, doc]) { const t = d.clips[p[1]]?.track_id; if (t) { dirty.add(t); const m = d.tracks[t]?.midi_out; if (m) dirty.add(m); } } }
+      else if (p[0] === 'clips') { for (const d of [old, doc]) { if (hasFx(d.clips[p[1]])) graph = true; const t = d.clips[p[1]]?.track_id; if (t) { dirty.add(t); const m = d.tracks[t]?.midi_out; if (m) dirty.add(m); } } }
       else if (p[0] === 'samplers') { graph = true; }
     }
     if (all) return this.setProject(doc);
     if (graph) this.graph();
     for (const id of [...dirty]) { const m = doc.tracks[id]?.midi_out ?? old.tracks[id]?.midi_out; if (m) dirty.add(m); }
-    for (const id of dirty) { const c = this.ch.get(id); if (c) this.compile(c); }
+    for (const c of this.ch.values()) if (dirty.has(c.id) || (c.lane && (dirty.has(c.lane.src) || dirty.has(c.lane.to)))) this.compile(c);
   }
   private frame(tick: number) { return Math.round(this.tempo.toSec(tick) * this.sr); }
 
+  /** エフェクト付きクリップを、元のトラックへ流れ込む小さなトラックに見立てる。MIDIは音源も専用に持つ */
+  private lanes(): Record<ID, { t: Track; clip: ID; src: ID; to: ID }> {
+    const out: Record<ID, { t: Track; clip: ID; src: ID; to: ID }> = {}, T = this.doc!.tracks;
+    for (const [id, c] of Object.entries(this.doc!.clips)) {
+      if (!hasFx(c) || c.muted) continue;
+      const src = T[c.track_id], to = src?.type === 'midi' ? src.midi_out ?? '' : c.track_id, t = T[to]; if (!t) continue;
+      const midi = c.type === 'midi';
+      out['clip:' + id] = { clip: id, src: c.track_id, to, t: { ...t, type: midi ? t.type : 'audio', instrument: midi ? t.instrument : null, sampler_id: midi ? t.sampler_id : null, effects: c.effects!, sends: {}, volume_db: 0, pan: 0, mute: false, solo: false, monitor: false, midi_out: null, output: to,
+        automation: midi ? Object.fromEntries(Object.entries(t.automation).filter(([k]) => k.startsWith('inst:'))) : {} } };
+    }
+    return out;
+  }
   private graph() {
-    const doc = this.doc!, T = doc.tracks;
+    const doc = this.doc!, lanes = this.lanes(), T: Record<ID, Track> = { ...doc.tracks }, ghosts = new Set<ID>();
+    for (const [id, c] of this.ch) if (c.lane && !lanes[id] && this.playing && c.active.length && T[c.lane.to]) { lanes[id] = { clip: c.lane.clip, src: c.lane.src, to: c.lane.to, t: { ...c.t, effects: {} } }; ghosts.add(id); }
+    for (const id in lanes) T[id] = lanes[id].t;
     for (const id of this.ch.keys()) if (!T[id]) this.ch.delete(id);
     for (const id in T) {
       let c = this.ch.get(id);
       const b = () => new Float32Array(BLOCK);
       if (!c) this.ch.set(id, c = { id, t: T[id], L: b(), R: b(), tapL: b(), tapR: b(), fx: [], inst: null, instKey: '', ev: [], ni: 0, active: [], ctl: [], ci: 0, bends: [], used: new Set(), clips: [], edges: [], outLat: 0, vol: 0, pan: 0, gl: -1, gr: -1, audible: true, pkL: 0, pkR: 0, sqL: 0, sqR: 0, sn: 0, live: 0 });
-      const t = c.t = T[id];
+      const t = c.t = T[id], ln = lanes[id];
+      if (ln) c.lane = { clip: ln.clip, src: ln.src, to: ln.to, span: c.lane?.span ?? [0, 0], quiet: c.lane?.quiet ?? Infinity, hold: this.sr * (ln.t.type === 'audio' && !Object.values(ln.t.effects).some(e => e.type === 'delay') ? 1.5 : 8.5), back: c.lane?.back ?? (() => 0), ghost: ghosts.has(id) }; // 8.5秒は、ディレイの最長(8秒)を待つため
       c.vol = t.volume_db; c.pan = t.pan; c.live_sends = undefined;
       // エフェクトの実体はIDで使い回し、残響などの内部状態を保つ
       const prev = new Map(c.fx.map(f => [f.id, f]));
       c.fx = Object.entries(t.effects).sort((a, b) => a[1].order - b[1].order).map(([fid, e]) => {
-        const f = prev.get(fid)?.u.type === e.type ? prev.get(fid)! : { id: fid, u: new FxUnit(e.type, this.sr), sc: null };
+        const f = prev.get(fid)?.u.type === e.type ? prev.get(fid)! : { id: fid, u: new FxUnit(e.type, this.sr, !!ln), sc: null };
         f.u.bypass = e.bypass; f.u.mix = e.mix; f.u.setParams(e.params); return f;
       });
       this.instrument(c);
@@ -118,7 +138,10 @@ export class Engine {
       c.outLat = (inLat.get(c) ?? 0) + c.fx.reduce((s, f) => s + f.u.latency, 0);
       for (const e of edges.get(c)!) inLat.set(e.dst, Math.max(inLat.get(e.dst) ?? 0, e.pad ? 0 : c.outLat));
     }
+    const fed = new Set(Object.values(lanes).map(l => l.to));
     for (const c of this.order) {
+      const lat = fed.has(c.id) ? inLat.get(c) ?? 0 : 0;
+      if (!lat) c.own = undefined; else if (c.own?.d !== lat) c.own = { d: lat, l: new DelayLine(lat + 2), r: new DelayLine(lat + 2) };
       const next = edges.get(c)!;
       for (const e of next) {
         const o = c.edges.find(x => x.dst === e.dst && x.send === e.send && x.pad === e.pad), d = inLat.get(e.dst)! - (e.pad ? 0 : c.outLat);
@@ -134,7 +157,7 @@ export class Engine {
     for (const c of this.ch.values()) {
       let ok = !solo || ['group', 'fx', 'master'].includes(c.t.type);
       for (let t: Track | undefined = c.t, g = 0; !ok && t && g < 32; g++) { ok = t.solo; t = t.output ? T[t.output] : undefined; if (t?.type === 'master') break; }
-      c.audible = ok && !c.t.mute;
+      c.audible = !!c.lane || (ok && !c.t.mute); // クリップの分は、流れ込む先のトラックが止める。サイドチェーンにはミュート中も届く
     }
   }
   private instrument(c: Ch) {
@@ -152,25 +175,28 @@ export class Engine {
       c.inst = !key || key.startsWith('wait:') ? null : key.startsWith('pack:') ? new PackInst(this.sr, this.definitions.get(key.slice(5))!, this.assets, k => this.miss(k)) : key === 'kit' ? new DrumKit(this.sr) : key === 'synth' ? new Synth(this.sr) : new SamplerInst(this.sr, this.doc!.samplers[t.sampler_id!], this.assets, k => this.miss(k));
       c.instKey = key;
     }
-    if (c.inst instanceof PackInst && t.instrument?.type === 'pack') { c.inst.configure(t.instrument); c.inst.watch = e => this.watch?.({ ...e, track: c.id }); }
+    if (c.inst instanceof PackInst && t.instrument?.type === 'pack') { c.inst.configure(t.instrument); c.inst.watch = e => this.watch?.({ ...e, track: c.lane?.to ?? c.id }); }
     if (c.inst instanceof Synth) c.inst.setParams(t.instrument?.params ?? {});
     if (c.inst instanceof SamplerInst) c.inst.setSampler(this.doc!.samplers[t.sampler_id!]);
   }
   private miss(key: string) { if (!this.asked.has(key)) { this.asked.add(key); this.onMissing(key); } }
 
   private compile(c: Ch) {
-    const doc = this.doc!; c.ev = []; c.ctl = []; c.bends = []; c.clips = [];
-    for (const cl of Object.values(doc.clips)) {
-      if (cl.muted) continue;
+    const doc = this.doc!, only = c.lane?.clip, to = c.lane?.to ?? c.id; c.ev = []; c.ctl = []; c.bends = []; c.clips = [];
+    if (c.lane?.ghost) { this.cursor(c); return; }
+    for (const [id, cl] of Object.entries(doc.clips)) {
+      if (cl.muted) continue; const mine = only ? id === only : !hasFx(cl); // 自分の担当でないクリップからは、後ろへ続くCCだけを受け取る
       const src = doc.tracks[cl.track_id];
       if (cl.type === 'audio') {
-        if (cl.track_id !== c.id) continue;
+        if (!mine || cl.track_id !== to) continue;
         const start = this.frame(cl.start);
         c.clips.push({ c: cl, start, end: start + Math.round(cl.length * cl.stretch * this.sr / 48000), key: assetKey(cl.media_id, cl.stretch, cl.pitch) });
+        if (c.lane) this.range(c.lane, start, c.clips[0].end);
       } else {
-        if (!(cl.track_id === c.id || (src?.type === 'midi' && src.midi_out === c.id && !src.mute))) continue;
+        if (!(cl.track_id === to || (src?.type === 'midi' && src.midi_out === to && !src.mute))) continue;
+        if (c.lane && mine) this.range(c.lane, this.frame(cl.start), this.frame(cl.start + cl.length));
         const endT = cl.start + cl.length, ped = cl.cc['64'];
-        for (const [note, n] of Object.entries(cl.notes)) {
+        if (mine) for (const [note, n] of Object.entries(cl.notes)) {
           if (n.start < 0 || n.start >= cl.length) continue;
           let e = n.start + n.duration;
           if (ped?.length) { // ペダルが踏まれている間は離鍵を遅らせる
@@ -181,7 +207,7 @@ export class Engine {
           const s = this.frame(cl.start + n.start);
           c.ev.push({ start: s, end: Math.max(s + 1, this.frame(Math.min(endT, cl.start + e))), pitch: n.pitch, vel: n.velocity, id: evId++, note });
         }
-        for (const cc in cl.cc) if (cc !== '64') {
+        for (const cc in cl.cc) if (cc !== '64' && (mine || cc !== 'bend')) {
           const pts = cl.cc[cc], bend = cc === 'bend', stop = bend ? this.frame(endT) : Infinity, add = (frame: number, value: number) => { if (frame < stop) c.ctl.push({ frame, cc, value }); };
           if (bend && pts.length) c.bends.push([this.frame(cl.start + pts[0].tick), stop]);
           pts.forEach((p, i) => {
@@ -195,6 +221,7 @@ export class Engine {
     c.ev.sort((a, b) => a.start - b.start || a.pitch - b.pitch); c.ctl.sort((a, b) => a.frame - b.frame);
     this.cursor(c); if (this.playing) this.restoreCC(c);
   }
+  private range(l: NonNullable<Ch['lane']>, a: number, b: number) { const t = this.tempo.toTick(b / this.sr); l.span = [a, b]; l.back = k => b - this.frame(Math.max(0, t - k)); }
   private cursor(c: Ch) {
     const find = (n: number, f: (i: number) => number) => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (f(m) < this.pos) lo = m + 1; else hi = m; } return lo; };
     c.ni = find(c.ev.length, i => c.ev[i].start); c.ci = find(c.ctl.length, i => c.ctl[i].frame);
@@ -230,7 +257,7 @@ export class Engine {
       if (c.inst?.chase) for (let i = c.ni - 1; i >= 0; i--) { const e = c.ev[i]; if (e.end > this.pos) this.on(c, e); }
     }
   }
-  private on(c: Ch, e: Ev) { this.watch?.({ t: 'note', track: c.id, note: e.note, pitch: e.pitch, vel: e.vel, pass: this.pass }); this.unbend(c, Math.max(e.start, this.pos)); c.inst!.noteOn(e.id, e.pitch, e.vel, e.start); c.active.push(e); }
+  private on(c: Ch, e: Ev) { this.watch?.({ t: 'note', track: c.lane?.to ?? c.id, note: e.note, pitch: e.pitch, vel: e.vel, pass: this.pass }); this.unbend(c, Math.max(e.start, this.pos)); c.inst!.noteOn(e.id, e.pitch, e.vel, e.start); c.active.push(e); }
 
   // ---- ライブ操作 ----
   noteOn(track: ID, pitch: number, vel: number) {
@@ -254,7 +281,7 @@ export class Engine {
   }
   panic() { this.liveNotes.clear(); this.pedal.clear(); for (const c of this.order) { c.inst?.kill(); c.active = []; c.live = 0; } this.preview = null; }
   /** ドラッグ中のフェーダーなど、確定前の値を直接鳴らす */
-  setLive(track: ID, param: string, v: number) { const c = this.ch.get(track); if (c) this.param(c, param, v); }
+  setLive(track: ID, param: string, v: number) { for (const c of this.ch.values()) if (c.id === track || (c.lane?.to === track && param.startsWith('inst:'))) this.param(c, param, v); }
   startPreview(key: string, start = 0, end = 0, loop = false, rev = false, gainDb = 0) {
     const a = this.assets.get(key); if (!a) return false;
     this.preview = { a, start, end: end > start ? Math.min(end, a.length) : a.length, pos: 0, loop, rev, g: dbToGain(gainDb) }; this.watch?.({ t: 'preview', key, start, end: this.preview.end }); return true;
@@ -289,7 +316,12 @@ export class Engine {
     const ctx: FxContext = { bpm, tick, ticksPerSample: bpm / 60 * 960 / this.sr, playing: run };
     for (const c of this.order) { c.L.fill(0, 0, n); c.R.fill(0, 0, n); }
     for (const c of this.order) {
-      const L = c.L, R = c.R, au = c.t.automation;
+      const L = c.L, R = c.R, au = c.t.automation, ln = c.lane;
+      if (ln) { // 鳴り終わって余韻も消えたクリップは、エフェクトの中身を捨てて休む。始まる1秒前に用意する
+        if ((run && ln.span[0] < b && ln.span[1] > a) || c.active.length) ln.quiet = 0;
+        else if (ln.quiet > ln.hold) { const soon = run && ln.span[0] >= b && ln.span[0] - a < this.sr; for (const f of c.fx) if (soon) f.u.wake(); else f.u.sleep(); continue; }
+      }
+      if (c.own) { c.tapL.set(L); c.tapR.set(R); L.fill(0, 0, n); R.fill(0, 0, n); } // 届いた音をよけておき、自分の音だけを遅らせて足す
       if (run) for (const k in au) if (au[k].length) this.param(c, k, automationAt(au[k], tick));
       if (run) for (const cl of c.clips) if (cl.start < b && cl.end > a) this.renderClip(cl, L, R, a, n);
       if (c.t.monitor && inL && c.t.type === 'audio') {
@@ -321,7 +353,13 @@ export class Engine {
         for (let i = 0; i < n; i++) { const g = Math.max(0, f.left - i) / T; L[i] += this.fl[i] * g; R[i] += this.fr[i] * g; }
         if ((f.left -= n) <= 0) c.fade = undefined;
       }
-      for (const f of c.fx) f.u.process(L, R, n, ctx, f.sc?.tapL, f.sc?.tapR);
+      if (c.own) for (let i = 0; i < n; i++) { const o = c.own; o.l.write(L[i]); o.r.write(R[i]); L[i] = o.l.read(o.d + 1) + c.tapL[i]; R[i] = o.r.read(o.d + 1) + c.tapR[i]; }
+      if (ln) {
+        let left = ln.span[1] - a; const len = ln.span[1] - ln.span[0];
+        for (const f of c.fx) { f.u.process(L, R, n, { ...ctx, clip: { left, len, back: ln.back } }, f.sc?.tapL, f.sc?.tapR); left += f.u.latency; }
+        let q = true; for (let i = 0; i < n && q; i++) q = Math.abs(L[i]) < 1e-6 && Math.abs(R[i]) < 1e-6;
+        ln.quiet = q ? ln.quiet + n : 0;
+      } else for (const f of c.fx) f.u.process(L, R, n, ctx, f.sc?.tapL, f.sc?.tapR);
       c.tapL.set(L.subarray(0, n)); c.tapR.set(R.subarray(0, n));
       // フェーダー。前ブロックの値から直線でつなぎ、ジッパーノイズを防ぐ
       const v = c.audible ? dbToGain(c.vol) : 0, gl = v * Math.min(1, 1 - c.pan), gr = v * Math.min(1, 1 + c.pan);
@@ -335,7 +373,7 @@ export class Engine {
       c.gl = gl; c.gr = gr; c.pkL = pl; c.pkR = pr; c.sqL += sl; c.sqR += sr; c.sn += n;
       for (const e of c.edges) {
         const sL = e.pad ? e.L! : e.pre ? c.tapL : L, sR = e.pad ? e.R! : e.pre ? c.tapR : R, D = e.dst;
-        const g = e.pad ? (c.audible ? 1 : 0) : !e.send ? 1 : e.pre && !c.audible ? 0 : dbToGain(c.live_sends?.[e.send] ?? c.t.sends[e.send]?.level_db ?? -96), dg = (g - e.g) / n;
+        const g = e.pad ? ((ln ? this.ch.get(ln.to)! : c).audible ? 1 : 0) : !e.send ? 1 : e.pre && !c.audible ? 0 : dbToGain(c.live_sends?.[e.send] ?? c.t.sends[e.send]?.level_db ?? -96), dg = (g - e.g) / n;
         const ramp = !!e.send || !!e.pad; let z = ramp ? e.g : 1; const inc = ramp ? dg : 0;
         for (let i = 0; i < n; i++) {
           z += inc; let l = sL[i] * z, r = sR[i] * z;
@@ -391,7 +429,7 @@ export class Engine {
   }
   readMeters(): Meters {
     const m: Meters = {};
-    for (const c of this.order) { const k = Math.max(1, c.sn); m[c.id] = [c.pkL, c.pkR, Math.sqrt(c.sqL / k), Math.sqrt(c.sqR / k)]; c.pkL = c.pkR = c.sqL = c.sqR = c.sn = 0; }
+    for (const c of this.order) { if (c.lane) continue; const k = Math.max(1, c.sn); m[c.id] = [c.pkL, c.pkR, Math.sqrt(c.sqL / k), Math.sqrt(c.sqR / k)]; c.pkL = c.pkR = c.sqL = c.sqR = c.sn = 0; }
     return m;
   }
 }

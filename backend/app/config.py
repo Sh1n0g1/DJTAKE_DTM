@@ -33,6 +33,8 @@ OPERATOR = os.environ.get("WAVEFORGE_OPERATOR", "").strip()
 CONTACT = os.environ.get("WAVEFORGE_CONTACT", "").strip()
 USER_STORAGE = int(os.environ.get("WAVEFORGE_USER_STORAGE_MB") or 5120) * 1024 * 1024
 USER_JOBS = int(os.environ.get("WAVEFORGE_USER_JOBS") or 3)
+AI_SHARED_USER_USD = float(os.environ.get("WAVEFORGE_AI_SHARED_USER_USD") or 50)    # 公開モードで、サーバーのキー(ANTHROPIC_API_KEY)を1人が1か月に使える額の目安
+AI_SHARED_USD = float(os.environ.get("WAVEFORGE_AI_SHARED_USD") or 500)             # 同じく、全員の合計
 VOCAL_FOR = os.environ.get("WAVEFORGE_VOCAL_FOR", "").strip() or "admin"   # admin / all / off (公開モードだけ)
 
 for d in ("media", "originals", "cache", "exports", "recordings", "tmp"):

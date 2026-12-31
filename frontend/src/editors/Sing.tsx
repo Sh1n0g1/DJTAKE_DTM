@@ -4,6 +4,7 @@ import { useT } from '../i18n.ts';
 import { Markdown } from '../shell/Markdown.tsx';
 import { useProject } from '../stores/project.ts';
 import { fail } from '../stores/ui.ts';
+import { Loading } from '../components/Spinner.tsx';
 interface Voice { style_id: number; singer: string; style: string }
 interface Config { available: boolean; reason: string | null; default_style_id: number; singers: Voice[] }
 const KEY = 'waveforge-voice', COMMAND = 'docker compose --profile vocal up -d voicevox';
@@ -36,5 +37,5 @@ export function Sing({ clip, total }: { clip: string; total: number }) {
     <button className="btn primary" disabled={prog !== null || !total} onClick={() => void go()}>{prog === null ? T('歌声を作る') : T('歌声を作っています… {n}%', { n: Math.round(prog * 100) })}</button><label className="flex items-center gap-1"><input type="checkbox" checked={mute} onChange={e => setMute(e.target.checked)} />{T('元のトラックをミュート')}</label><button className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{T('規約とクレジット')}</button>
     {res && <span role="status" data-testid="sing-done"><span className="text-play">✓ {T(res.replaced ? '前の歌声を置き換えました' : '歌声を曲に入れました')}</span>{!!res.filled && ` / ${T('歌詞のない音符 {n}個は「ら」で歌いました', { n: res.filled })}`}{!!res.dropped && ` / ${T('重なった音 {n}個は歌っていません', { n: res.dropped })}`} / {T('公開する時の表記')}: <span className="select-text" data-selectable>{res.credit ?? T('規約の文面で確認してください')}</span></span>}</div>
     {list && <div className="border border-grid rounded p-1 max-h-[min(12rem,12vh)] overflow-auto" data-testid="sing-voices"><p className="lbl">{T('どの声も同じ音で歌います。初めて聴く声は、作るのに数秒かかります')}</p>{cfg.singers.map(v => <div key={v.style_id} ref={v.style_id === id ? row : undefined} className="flex flex-wrap items-center gap-1 py-0.5" data-voice={v.style_id}><span className={`w-48 truncate ${v.style_id === id ? 'text-play' : ''}`} title={label(v)}>{label(v)}</span>{tests(v)}<button className="btn" disabled={v.style_id === id || prog !== null} aria-label={T('{v}を選ぶ', { v: label(v) })} onClick={() => pick(v.style_id)}>{v.style_id === id ? T('選択中') : T('選ぶ')}</button></div>)}</div>}
-    {open && <div className="border border-grid rounded p-2 max-h-28 overflow-auto select-text" data-selectable data-testid="sing-terms">{terms ? <Markdown text={terms.policy} /> : T('読み込んでいます…')}</div>}</div>;
+    {open && <div className="border border-grid rounded p-2 max-h-28 overflow-auto select-text" data-selectable data-testid="sing-terms">{terms ? <Markdown text={terms.policy} /> : <Loading text={T('読み込んでいます…')} />}</div>}</div>;
 }

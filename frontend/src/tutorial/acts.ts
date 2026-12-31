@@ -5,7 +5,7 @@ import type { Media, SliceSession } from '../api/types.ts';
 import { audio } from '../audio/engine.ts';
 import { cmd, doc, exec, tempo, useProject } from '../stores/project.ts';
 import { pickMapMode } from '../stores/signals.ts';
-import { setUI } from '../stores/ui.ts';
+import { setUI, ui } from '../stores/ui.ts';
 import { slicing, verifyWav } from './checks.ts';
 import type { Args, Materials, Refs } from './types.ts';
 
@@ -97,4 +97,9 @@ export const ACTS: Record<string, (c: Act, a: Args) => Promise<void>> = {
   dialog: async (_, a) => { setUI({ dialog: { type: a.type } }); },
   export: async c => { const j = await api.post(`/projects/${c.pid}/render`, { format: 'wav24', sample_rate: 48000, range: 'loop', include_tail: true }), r = await waitJob(j.id); c.set('wav', await checkWav(r.url, r.filename)); setUI({ dialog: null }); },
   reimport: async c => { const w = c.vars.wav; if (!w?.url) return; const f = new FormData(); f.append('file', new File([await (await fetch(w.url)).blob()], w.filename, { type: 'audio/wav' })); const p = await api.upload('/media/probe', f), g = new FormData(); g.append('upload_id', p.upload_id); g.append('stream', '0'); const m = await api.upload<Media>('/media/import', g); c.set('back', m.id); useProject.setState(s => ({ mediaTick: s.mediaTick + 1 })); setUI({ rightTab: 'media', showRight: true }); },
+
+  // ---- 12 ----
+  lane: async (c, a) => { const t = id(c, a.track); setUI({ trackId: t, showAutomation: { ...ui().showAutomation, [t]: a.key } }); await c.wait(900); },
+  /** 点を [位置, 値] の並びで置き直す */
+  auto: async (c, a) => { need(await exec(cmd('set_automation', { track_id: id(c, a.track), param: a.key, points: a.points.map(([tick, value]: number[]) => ({ tick, value })) }), 'お手本: オートメーション')); await c.wait(900); if (a.ms) await ACTS.play(c, { ms: a.ms }); },
 };

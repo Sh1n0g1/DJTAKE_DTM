@@ -1,11 +1,13 @@
 # サーバーで公開する時に重ねる設定。手順は docs/DEPLOY.md
-#   docker compose -f compose.yaml -f compose.public.yaml up -d --build
-# Cloudflare Tunnelを使う場合は --profile cloudflare も付ける
+# サーバーの .env に COMPOSE_FILE があれば、docker compose up -d --build だけで重なる
 x-log: &log
   logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
 
 services:
-  backend: { <<: *log }
+  backend:
+    <<: *log
+    environment:              # 書き忘れたまま、ログイン無しの設定で起動しないようにする
+      WAVEFORGE_SITE_URL: ${WAVEFORGE_SITE_URL:?サーバーの .env に WAVEFORGE_SITE_URL を書いてください}
   web: { <<: *log }
   voicevox: { <<: *log }
   mcp:

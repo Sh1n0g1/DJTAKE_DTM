@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // store.ts と play.ts は読み込んだ時に記憶領域を見る。画面の代わりはこれだけで足りる
 vi.hoisted(() => { const m = new Map<string, string>(); (globalThis as any).localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k) }; Object.assign(globalThis, { window: globalThis, addEventListener: () => {} }); });
+import { Engine, type Project } from '@engine';
 import PROMPT from '../../../PROMPT.md?raw';
 import PY from '../../../backend/app/services/tutorial.py?raw';
 import { setUI, ui } from '../stores/ui.ts';
@@ -28,11 +29,11 @@ const refsOf = (id: string) => {
 const VARS = new Set([...[CHECKS_SRC, ACTS_SRC].flatMap(t => [...t.matchAll(/c\.set\('(\w+)'/g)].map(m => m[1])), ...[...STORE_SRC.matchAll(/setVar\('(\w+)'/g)].map(m => m[1]), 'tx', ...LESSONS.flatMap(l => l.steps.flatMap(s => s.check.args?.as ?? []))]);
 
 describe('レッスンの定義', () => {
-  it('11レッスンがあり、IDと手順のIDが重ならず、次のおすすめが実在する', () => {
-    expect(LESSONS.map(l => l.id)).toEqual(Array.from({ length: 11 }, (_, i) => String(i + 1).padStart(2, '0')));
+  it('12レッスンがあり、IDと手順のIDが重ならず、次のおすすめが実在する', () => {
+    expect(LESSONS.map(l => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')));
     for (const l of LESSONS) { expect(new Set(l.steps.map(s => s.id)).size, l.id).toBe(l.steps.length); expect(lessonOf(l.next), l.id).toBeTruthy(); expect(l.next).not.toBe(l.id); expect(l.learned.length, l.id).toBeGreaterThan(1); expect(l.version).toBeGreaterThan(0); }
   });
-  it('題名と時間が仕様の一覧と同じ', () => { for (const l of LESSONS) { const m = PROMPT.match(new RegExp(`^\\| ${l.id} \\| (.+?)・(\\d+)分 \\|`, 'm')); expect(m && [m[1], +m[2]], l.id).toEqual([l.title, l.minutes]); } });
+  it('題名と時間が仕様の一覧と同じ(12は、仕様の後に足したレッスン)', () => { expect(LESSONS.slice(11).map(l => [l.id, l.title, l.minutes])).toEqual([['12', 'オートメーションで音を動かす', 6]]); for (const l of LESSONS.slice(0, 11)) { const m = PROMPT.match(new RegExp(`^\\| ${l.id} \\| (.+?)・(\\d+)分 \\|`, 'm')); expect(m && [m[1], +m[2]], l.id).toEqual([l.title, l.minutes]); } });
   it('判定・お手本・ボタンの名前が登録されている', () => each((s, at) => { expect(CHECKS[s.check.fn], at).toBeTypeOf('function'); if (s.keep) expect(CHECKS[s.keep.fn], at).toBeTypeOf('function'); if (s.act) expect(ACTS[s.act.fn], at).toBeTypeOf('function'); for (const b of s.buttons ?? []) { expect(BUTTONS[b.fn], at).toBeTypeOf('function'); expect(b.label, at).toBeTruthy(); } }));
   it('お手本か、お手本が無い理由のどちらかがある', () => each((s, at) => { expect(!!s.act || !!s.noDemo, at).toBe(true); }));
   it('本文・どう変わる・なぜが全手順にあり、本文は一文か二文の短さ', () => each((s, at) => { for (const k of ['text', 'effect', 'why'] as const) expect(s[k]?.trim().length ?? 0, `${at}.${k}`).toBeGreaterThan(5); expect(s.target.length, at).toBeGreaterThan(0); expect(s.text.length, at).toBeLessThanOrEqual(110); }));
@@ -57,7 +58,7 @@ const pack = (id: string, params: any = {}, pads: any = undefined) => ({ type: '
 const project = (): any => ({ tempo_map: [{ tick: 0, bpm: 120 }], loop: { enabled: false, start: 0, end: 3840 }, tracks: { T: track(), O: track({ name: '別のトラック' }), M: track({ name: 'マスター', type: 'master' }) }, clips: { C: { type: 'midi', track_id: 'T', start: 0, notes: {} }, D: { type: 'midi', track_id: 'O', start: 0, notes: {} } }, samplers: {} });
 type Env = Ctx & { doc: any; base: { doc: any; slices: any }; ui: any };
 const ctx = (f?: (c: Env) => void): Env => {
-  const d = project(), c: any = { doc: d, refs: { track: 'T', clip: 'C', master: 'M' }, vars: {}, base: { doc: structuredClone(d), slices: null }, materials: P0, p: newProbe(), slice: null, mapMode: null, recMade: [], ui: { trackId: null, clipIds: [], dialog: null, slicerSession: null }, audio: { enabled: false, playing: false, inputOpen: false, inputLabel: '' }, rec: 'idle', panel: () => false }; c.set = (k: string, v: unknown) => { c.vars[k] = v; }; f?.(c); return c;
+  const d = project(), c: any = { doc: d, refs: { track: 'T', clip: 'C', master: 'M' }, vars: {}, base: { doc: structuredClone(d), slices: null }, materials: P0, p: newProbe(), slice: null, mapMode: null, recMade: [], ui: { trackId: null, clipIds: [], dialog: null, slicerSession: null, showAutomation: {} }, audio: { enabled: false, playing: false, inputOpen: false, inputLabel: '' }, rec: 'idle', panel: () => false }; c.set = (k: string, v: unknown) => { c.vars[k] = v; }; f?.(c); return c;
 };
 const run = (fn: string, c: Ctx, a: any = {}) => CHECKS[fn](c, a), live = (track: string, pitch: number, peak = .3) => ({ track, pitch, vel: 90, at: 0, peak });
 const api = (path: string, body: any, result: any) => ({ method: 'POST', path, body, result });
@@ -135,6 +136,39 @@ describe('達成判定', () => {
     const mx = (n: number, pk: number, f?: (c: Env) => void) => ctx(c => { for (let i = 0; i < n; i++) c.p.cover.add(i); c.p.peak.M = pk; f?.(c); }), a = { bars: 2 }; expect(run('mixChecked', mx(32, .5), a).msg).toContain('クリップなし'); expect(run('mixChecked', mx(32, 1.2), a).msg).toContain('クリップあり'); expect(run('mixChecked', mx(16, .5), a).ok).toBe(false); expect(run('mixChecked', mx(32, 0), a).ok).toBe(false); expect(run('mixChecked', mx(32, .5, c => { c.doc.tracks.O.solo = true; }), a).ok).toBe(false);
     const v = (d: number, t = 'T') => ctx(c => { c.doc.tracks[t].volume_db += d; }), b = { track: 'track', key: 'volume', min: 1, dir: 1 }; expect(run('mix', v(4), b).ok).toBe(true); for (const c of [v(.5), v(-4), v(4, 'O')]) expect(run('mix', c, b).ok).toBe(false);
   });
+  // ---- 12 ----
+  type P = [number, number][]; const pts = (p: P) => p.map(([tick, value]) => ({ tick, value })), a12 = { track: 'track' };
+  /** now・old は「トラック → 対象 → 点」。欄は、判定する対象で開いておく */
+  const au = (key: string, now: P, old: P = [], o: Record<string, Record<string, P>> = {}, lane = key) => ctx(c => { c.ui.showAutomation = { T: lane }; c.doc.tracks.T.automation = { [key]: pts(now) }; c.base.doc.tracks.T.automation = old.length ? { [key]: pts(old) } : {}; for (const [t, x] of Object.entries(o)) c.doc.tracks[t].automation = { ...c.doc.tracks[t].automation, ...Object.fromEntries(Object.entries(x).map(([k, p]) => [k, pts(p)])) }; });
+  it('オートメーションの欄: 案内したトラックで、案内した対象を開いた時だけ合格', () => {
+    const mk = (s: Record<string, string>) => ctx(c => { c.ui.showAutomation = s; }), a = { track: 'track', key: 'pan' }; expect(run('lane', mk({ T: 'pan' }), a).ok).toBe(true); expect(run('lane', mk({ T: 'volume' }), a).msg).toContain('「パン」に変え'); expect(run('lane', mk({ O: 'pan' }), a).msg).toContain('別のトラック'); expect(run('lane', mk({ T: '' }), a)).toEqual({ ok: false, msg: undefined });
+  });
+  it('点とフェードイン: 場所・高さ・なめらかさがそろった時だけ合格し、違いを言葉で返す', () => {
+    const p = (x: P) => run('autoPoint', au('volume', x), a12), f = (x: P) => run('fadeIn', au('volume', x), a12);
+    expect(p([[7680, -12]]).ok).toBe(true); expect(p([[3840, -12]]).msg).toContain('3小節目'); expect(p([[7680, -40]]).msg).toContain('低すぎ'); expect(p([[7680, 6]]).msg).toContain('高すぎ');
+    expect(f([[0, -60], [7680, -12]]).ok).toBe(true); expect(f([[7680, -12]])).toEqual({ ok: false, msg: undefined }); expect(f([]).msg).toContain('前の手順'); expect(f([[0, -20], [7680, -12]]).msg).toContain('左端'); expect(f([[0, -60], [7680, -40]]).msg).toContain('小さすぎ'); expect(f([[0, -60], [7680, 3]]).msg).toContain('大きすぎ'); for (const x of [[[0, -60], [960, -12], [7680, -12]], [[0, -60], [6720, -60], [7680, -12]]] as P[]) expect(f(x).msg).toContain('2つの点だけ');
+    expect(run('autoPoint', au('volume', [], [], { O: { volume: [[7680, -12]] } }), a12).msg).toContain('別のトラック'); expect(run('autoPoint', au('volume', [], [], { T: { pan: [[7680, 0]] } }), a12).msg).toContain('「パン」に点が'); expect(run('autoPoint', au('volume', [], [], {}, ''), a12).msg).toContain('欄が閉じています'); expect(run('autoPoint', au('volume', [], [], {}, 'pan'), a12).msg).toContain('「音量」にしましょう');
+  });
+  it('点を動かす・消す: 増やしただけや、何もしていない時は合格にしない', () => {
+    const old: P = [[0, -.9], [7680, .9]], m = (x: P) => run('autoMoved', au('pan', x, old), a12), r = (x: P) => run('autoRemoved', au('pan', x, old), a12);
+    expect(m([[0, -.9], [3840, .8]]).ok).toBe(true); expect(m(old).ok).toBe(false); expect(m([[0, -.9], [3840, .8], [7680, .9]]).msg).toContain('増えました'); expect(m([[0, -.9], [5760, .9]]).msg).toContain('もう少し'); expect(m([[0, -.9]]).msg).toContain('消えました'); expect(run('autoMoved', au('pan', [[0, -.9], [3840, .8]], [[0, -.9], [3840, .8]]), a12).ok, '初めから2小節目にある').toBe(false);
+    expect(r([[0, -.9]]).ok).toBe(true); expect(r([]).msg).toContain('全部消えました'); expect(r(old).ok).toBe(false); expect(r([...old, [9600, 0]]).msg).toContain('増えました');
+  });
+  /** 練習の曲と同じ音源と音符を実際のエンジンで鳴らし、画面と同じ約21msごとのメーターを記録する */
+  const sound = (automation: Record<string, P>, instrument: string) => {
+    const params = {}, tk = (o: any) => ({ type: 'instrument', name: '', color: '', order: 0, height: 64, volume_db: -12, pan: 0, mute: false, solo: false, record_arm: false, monitor: false, input: 'stereo', output: 'M', instrument: null, sampler_id: null, midi_out: null, effects: {}, sends: {}, automation: {}, ...o });
+    const chord = instrument === 'future.saw', notes = Object.fromEntries((chord ? Array.from({ length: 8 }, (_, i) => [60, 64, 67, 71].map(p => [p, i * 1920, 1800])).flat() : Array.from({ length: 32 }, (_, i) => [[72, 76, 79, 84, 79, 76, 74, 79][i % 8], i * 480, 200])).map(([pitch, start, duration], i) => ['n' + i, { pitch, start, duration, velocity: 90 }]));
+    const d = { id: 'p', name: '', sample_rate: 48000, ppq: 960, key: 'C', scale: 'major', tempo_map: [{ tick: 0, bpm: 120 }], time_signatures: [{ tick: 0, num: 4, den: 4 }], loop: { enabled: true, start: 0, end: 15360 }, markers: {}, samplers: {}, tracks: { M: tk({ type: 'master', volume_db: 0 }), T: tk({ instrument: { type: 'pack', instrument_id: instrument, params }, automation: Object.fromEntries(Object.entries(automation).map(([k, p]) => [k, pts(p)])) }) }, clips: { C: { type: 'midi', track_id: 'T', name: '', start: 0, length: 15360, notes, cc: {}, muted: false } } } as unknown as Project;
+    const e = new Engine(48000), L = new Float32Array(1024), R = new Float32Array(1024), c = ctx(c => { c.doc.tracks.T.automation = d.tracks.T.automation; c.ui.showAutomation = { T: Object.keys(automation)[0] ?? 'volume' }; }); e.setProject(d); e.play(0);
+    for (let i = 0; i * 1024 < 48000 * 8.4; i++) { e.process(L, R, 1024); onMeters(c.p, e.readMeters() as any, i * 21, true, i * 1024 / 25 % 15360); } return c;
+  };
+  it('聴いた記録: 線のとおりに音が変わった時だけ合格(実際のエンジンで鳴らす)', () => {
+    const fade: P = [[0, -60], [7680, -12]], pan: P = [[0, -.9], [7680, .9]], a = sound({ volume: fade }, 'future.saw'), b = sound({ pan }, 'chip.pico'); expect(run('fadeHeard', a, a12)).toMatchObject({ ok: true, msg: expect.stringContaining('3小節目で大きく') }); expect(run('sweep', b, a12)).toMatchObject({ ok: true, msg: expect.stringContaining('左から右へ') });
+    // 合格になる一番ゆるい線でも、音の違いが判定に届く
+    expect(run('fadeHeard', sound({ volume: [[0, -36], [7680, -12]] }, 'future.saw'), a12).ok).toBe(true); expect(run('sweep', sound({ pan: [[0, -.5], [7680, .5]] }, 'chip.pico'), a12).ok).toBe(true);
+    const flat = sound({}, 'future.saw'); expect(flat.p.level['T:1'][0] / flat.p.level['T:8'][0]).toBeGreaterThan(.6); flat.doc.tracks.T.automation = { volume: pts(fade) }; expect(run('fadeHeard', flat, a12).ok, '線の無い音').toBe(false);
+    expect(run('fadeHeard', au('volume', fade), a12)).toEqual({ ok: false, msg: undefined }); expect(run('sweep', au('pan', pan), a12).msg).toContain('再生して'); delete a.p.level['T:1']; expect(run('fadeHeard', a, a12).msg).toContain('先頭から');
+  }, 60000);
   it('AI: 両方の値が戻り、履歴も取り消し済みの時だけ合格', () => { const mk = (decay: number, vol: number, un: boolean) => ctx(c => { c.doc.tracks.T.instrument = pack('chip.pico', { decay_ms: decay }); c.doc.tracks.T.volume_db = vol; c.vars = { before: { decay: 200, volume: -8 }, txUndone: un }; c.set = () => {}; }), a = { track: 'track' }; expect(run('undone', mk(200, -8, true), a).ok).toBe(true); for (const c of [mk(200, -8, false), mk(140, -8, true), mk(200, -10, true)]) expect(run('undone', c, a).ok).toBe(false); });
   it('書き出し: 範囲・形式・細かさがそろい、画面が開いている時だけ合格', () => { const good = { range: 'loop', format: 'wav24', sample_rate: 48000, stems: false, include_tail: true }, mk = (o: any, dialog: any = { type: 'export' }) => ctx(c => { c.ui.dialog = dialog; c.p.signals.exportOptions = { ...good, ...o }; }), a = { range: 'loop' }; expect(run('exportOptions', mk({}), a).ok).toBe(true); for (const o of [{ range: 'all' }, { format: 'wav16' }, { sample_rate: 44100 }, { stems: true }]) expect(run('exportOptions', mk(o), a).ok).toBe(false); expect(run('exportOptions', mk({}, null), a).ok).toBe(false);
     const re = (frames: number) => ctx(c => { c.vars.wav = { ok: true, frames: 100, url: '/x' }; c.vars.same = { id: 'B', ok: true }; c.p.api.push(api('/media/import', {}, { id: 'B', frames })); }); expect(run('reimported', re(100)).ok).toBe(true); expect(run('reimported', re(99)).ok).toBe(false); });
@@ -168,7 +202,7 @@ describe('発音の記録', () => {
   it('発音・周回・試聴を分けて残し、多すぎる分は捨てる', () => { const p = newProbe(); onWatch(p, { t: 'loop', pass: 1 } as any); onWatch(p, { t: 'note', track: 'T', note: 'n', pass: 1 } as any); onWatch(p, { t: 'preview', key: 'm', start: 1, end: 2 } as any); expect([p.pass, p.seq, p.previews]).toEqual([1, [{ track: 'T', note: 'n', pass: 1 }], [{ key: 'm', start: 1, end: 2 }]]); for (let i = 0; i < 450; i++) onWatch(p, { t: 'voice', track: 'T' } as any); expect(p.voices.length).toBe(400); });
   it('メーターは鳴らした直後の発音だけに付き、止まっている間は通った場所に数えない', () => {
     const p = newProbe(); p.live.push({ ...live('T', 60, 0), at: 0 }, { ...live('O', 60, 0), at: 0 }); onMeters(p, { T: [.1, .4, 0, 0] }, 100, false, 480); expect([p.live[0].peak, p.live[1].peak, p.cover.size, p.peak.T]).toEqual([.4, 0, 0, undefined]); onMeters(p, { T: [.9, .9, 0, 0] }, 1000, false, 480); expect(p.live[0].peak).toBe(.4);
-    onMeters(p, { T: [.2, .1, .3, .3] }, 1100, true, 480, 'T'); expect([[...p.cover], p.peak.T, p.seqPeak['T:0'], p.ab.A[1], p.ab.B[1]]).toEqual([[2], .2, .2, 1, 0]); expect(p.ab.A[0]).toBeCloseTo(.09); p.ab.mode = 'B'; onMeters(p, { T: [.2, .1, .3, .3] }, 1100, true, 720, 'T'); expect(p.ab.B[1]).toBe(1);
+    onMeters(p, { T: [.2, .1, .3, .3] }, 1100, true, 480, 'T'); expect([[...p.cover], p.peak.T, p.seqPeak['T:0'], p.ab.A[1], p.ab.B[1]]).toEqual([[2], .2, .2, 1, 0]); expect(p.level['T:0']).toEqual([.2, .1]); expect(p.ab.A[0]).toBeCloseTo(.09); p.ab.mode = 'B'; onMeters(p, { T: [.2, .1, .3, .3] }, 1100, true, 720, 'T'); expect(p.ab.B[1]).toBe(1);
   });
   it('通った割合', () => { const p = newProbe(); [0, 1, 2].forEach(i => p.cover.add(i)); expect(covered(p, 0, 960)).toBe(.75); expect(covered(p, 0, 0)).toBe(0); expect(covered(p, 960, 1920)).toBe(0); });
 });
@@ -190,6 +224,7 @@ describe('案内カードの置き場所', () => {
     }
   });
   it('操作に使う場所も避け、両方は無理なら対象を優先する', () => { const v = views[0], c = cards[0], t = { x: 600, y: 400, w: 100, h: 30 }, a = { x: 500, y: 100, w: 400, h: 280 }, p = box(place(t, [a], c, v), c); expect(overlap(p, t)).toBe(0); expect(overlap(p, a)).toBe(0); const q = box(place(t, [{ x: 0, y: 0, ...v }], c, v), c); expect(overlap(q, t)).toBe(0); });
+  it('横に長い対象でも、外側の枠に触れない', () => { const t = { x: 444, y: 204, w: 618, h: 56 }, side = { x: 230, y: 210, w: 208, h: 24 }; for (const v of views) for (const c of [{ w: 348, h: 232 }, ...cards]) { const p = place(t, [side], c, v); expect(p.covered).toBe(0); expect(overlap(box(p, c), { x: t.x - 3, y: t.y - 3, w: t.w + 6, h: t.h + 6 })).toBe(0); } });
   it('画面いっぱいの対象では、重なりを角の一つに抑える。対象が無ければ右下', () => { const v = views[0], c = cards[0]; expect(place({ x: 0, y: 0, ...v }, [], c, v).covered).toBe(c.w * c.h); expect(place({ x: 0, y: 100, w: v.w, h: v.h - 100 }, [], c, v).covered).toBe(c.w * (c.h - 92)); expect(place(null, [], c, v)).toEqual({ x: v.w - c.w - 8, y: v.h - c.h - 8, covered: 0 }); });
   it('狭い画面の境目', () => { expect([narrow(900, 700), narrow(1200, 600), narrow(1366, 768), narrow(1000, 640)]).toEqual([true, true, false, false]); });
   it('狭い画面では下端に置き、対象が下にある時は対象の上へ逃がす', () => { const v = { w: 900, h: 700 }; expect(dock(null, [], 80, v)).toBe(620); expect(dock({ x: 10, y: 10, w: 100, h: 30 }, [], 80, v)).toBe(620); expect(dock({ x: 0, y: 580, w: 900, h: 120 }, [], 80, v)).toBe(474); expect(dock({ x: 0, y: 40, w: 900, h: 660 }, [], 80, v)).toBe(0); });

@@ -23,6 +23,7 @@ data/import に置いた配布アーカイブのファイル名|File name of the
 ギター・ベース|Guitar & Bass
 オルガン|Organ
 管楽器|Winds
+ストリングス|Strings
 ハープ・木琴・ベル|Harp, Mallets & Bells
 音が出る範囲|Playable range
 インストゥルメントトラックを選ぶと使えます|Select an instrument track first

@@ -11,7 +11,7 @@ type Buf = Float32Array;
 export interface PackPad { id: string; name: string; name_ja: string; note: number; chokes?: string[]; patch?: any }
 export interface PackZone {
   file: string; pad?: string; key_low: number; key_high: number; vel_low: number; vel_high: number; root: number; tune: number; gain: number; pan: number; key_track: boolean;
-  rand_low: number; rand_high: number; seq: number; seq_len: number; start: number; end: number; loop: boolean; loop_start: number; loop_end: number; veltrack: number; attack_ms?: number; release_ms: number; cutoff: number; resonance: number;
+  rand_low: number; rand_high: number; seq: number; seq_len: number; start: number; end: number; loop: boolean; loop_start: number; loop_end: number; loop_xfade?: number; loop_corr?: number; veltrack: number; attack_ms?: number; release_ms: number; cutoff: number; resonance: number;
 }
 export interface PackDef {
   id: string; name: string; name_ja: string; category: string; tags: string[]; kind: 'synth' | 'kit' | 'sampled'; playable: 'keys' | 'pads'; version: string;
@@ -211,21 +211,27 @@ export class PackSynth extends Base<PV> {
 
 /** 録音1つの再生。実録音源と差し替えパッドで共用する。 */
 class SampleVoice {
-  pos: number; env: ADSR; oneShot = false; private f = [new SVF(), new SVF()];
-  constructor(private sr: number, public id: number, public pitch: number, public pad: string, private a: Asset, private z: { start: number; end: number; loop: boolean; loop_start: number; loop_end: number }, private rate: number, private gl: number, private gr: number, private cut: number, private q: number, releaseMs: number, maxMs: number, attackMs = 0) {
+  pos: number; env: ADSR; oneShot = false; bend = 0; private f = [new SVF(), new SVF()];
+  constructor(private sr: number, public id: number, public pitch: number, public pad: string, private a: Asset, private z: { start: number; end: number; loop: boolean; loop_start: number; loop_end: number; loop_xfade?: number; loop_corr?: number }, private rate: number, private gl: number, private gr: number, private cut: number, private q: number, releaseMs: number, maxMs: number, attackMs = 0) {
     this.pos = z.start; this.env = new ADSR(sr); this.env.set(attackMs, maxMs > 0 ? maxMs : 1, maxMs > 0 ? 0 : 1, releaseMs); this.env.on();
     if (cut) for (const f of this.f) f.set(cut, q, sr);
   }
   stop(ms?: number) { if (ms !== undefined) this.env.set(0, 1, 1, ms); this.env.off(); }
-  render(L: Buf, R: Buf, from: number, to: number) {
-    const l = this.a.channels[0], r = this.a.channels[1] ?? l, z = this.z, E = Math.min(z.end || this.a.length, this.a.length), k = this.rate * 48000 / this.sr, ll = z.loop_end - z.loop_start;
+  /** ex は音量(エクスプレッション)の、1サンプルごとの倍率 */
+  render(L: Buf, R: Buf, from: number, to: number, ex: Buf) {
+    const l = this.a.channels[0], r = this.a.channels[1] ?? l, z = this.z, E = Math.min(z.end || this.a.length, this.a.length), k = this.rate * (this.bend ? 2 ** (this.bend / 12) : 1) * 48000 / this.sr, ll = z.loop_end - z.loop_start, X = z.loop && ll > 8 ? Math.min(z.loop_xfade ?? 0, z.loop_start, ll) : 0, xa = z.loop_end - X, rho = 2 * (z.loop_corr ?? 0);
     for (let i = from; i < to && this.env.stage; i++) {
       if (z.loop && ll > 8) { if (this.pos >= z.loop_end) this.pos -= ll; } else if (this.pos >= E - 1) { this.env.kill(); break; }
       const x = this.pos, j = Math.floor(x), t = x - j;
       let a = t === 0 ? l[j] : hermite(l[j - 1] ?? 0, l[j], l[j + 1] ?? 0, l[j + 2] ?? 0, t), b = t === 0 ? r[j] : hermite(r[j - 1] ?? 0, r[j], r[j + 1] ?? 0, r[j + 2] ?? 0, t);
+      // ループの継ぎ目: 終わりの手前から、ループの始まりの手前の音へ少しずつ入れ替える。2つの音の似かた(相関)で割り、重なりの音量を保つ
+      if (X && x > xa) {
+        const w = (x - xa) / X, y = x - ll, m = Math.floor(y), u = y - m, h = 1 / Math.sqrt(1 - (2 - rho) * w * (1 - w)), p = (1 - w) * h, q = w * h;
+        a = a * p + hermite(l[m - 1] ?? 0, l[m], l[m + 1] ?? 0, l[m + 2] ?? 0, u) * q; b = b * p + hermite(r[m - 1] ?? 0, r[m], r[m + 1] ?? 0, r[m + 2] ?? 0, u) * q;
+      }
       if (this.cut) { a = this.f[0].run(a, 0); b = this.f[1].run(b, 0); }
       const g = this.env.next() * (z.loop ? 1 : Math.min(1, (E - 1 - x) / (96 * k)));
-      L[i] += a * g * this.gl; R[i] += b * g * this.gr; this.pos += k;
+      L[i] += a * g * ex[i] * this.gl; R[i] += b * g * ex[i] * this.gr; this.pos += k;
     }
   }
 }
@@ -235,7 +241,7 @@ export class PackInst implements Instrument {
   watch: ((e: { t: 'voice'; pitch: number; vel: number; pad: string; source: string; layer: number } | { t: 'choke'; pad: string; by: string }) => void) | null = null;
   chase = false; padOut: Map<string, [Buf, Buf]> = new Map();
   private synth: PackSynth | null = null; private pads = new Map<string, PackSynth>(); private byNote = new Map<number, PackPad>(); private samples: SampleVoice[] = []; private rack: FxRack;
-  private s: any = {}; private rep: Record<string, PadSample> = {}; private params: Params = {}; private seed = 0; private dry = false; private rr = new Map<string, number>(); private tl = new Float32Array(128); private tr = new Float32Array(128); private bend = 0;
+  private s: any = {}; private rep: Record<string, PadSample> = {}; private params: Params = {}; private seed = 0; private dry = false; private rr = new Map<string, number>(); private tl = new Float32Array(128); private tr = new Float32Array(128); private bend = 0; private expr = 1; private exNow = 1; private ex = new Float32Array(128);
   constructor(private sr: number, public def: PackDef, private assets: Map<string, Asset>, private missing: (k: string) => void) {
     this.rack = new FxRack(sr);
     for (const p of def.pads ?? []) { this.byNote.set(p.note, p); if (p.patch) { const x = new PackSynth(sr); x.oneShot = true; this.pads.set(p.id, x); } }
@@ -248,7 +254,7 @@ export class PackInst implements Instrument {
     this.s = { gain: 0, release: 1, bright: 0, dyn: 1, tune: 0, length: 1, variation: 'random', choke: 40, ...p.s }; this.rack.set(p.fx, this.dry);
   }
   setParam(k: string, v: ParamValue) { if (this.params[k] !== v) { this.params[k] = v; this.apply(); } }
-  setCC(cc: string, v: number) { this.synth?.setCC(cc, v); if (cc === 'bend') this.bend = v; }
+  setCC(cc: string, v: number) { this.synth?.setCC(cc, v); if (cc === 'bend') { this.bend = v; for (const x of this.samples) if (!x.oneShot && x.env.stage !== 4) x.bend = v; } else if (cc === '11') { this.expr = v / 127; this.pads.forEach(p => p.setCC(cc, v)); } } // 離した後の余韻は、離した時の高さのまま
   /** 再生開始時に、選択順や残響を初期化して毎回同じ結果にする */
   reset() { this.rr.clear(); this.rack.reset(); this.apply(); }
   noteOn(id: number, pitch: number, vel: number, seed: number) {
@@ -276,20 +282,23 @@ export class PackInst implements Instrument {
   }
   private start(id: number, pitch: number, vel: number, z: PackZone, pad: PackPad | undefined, layer: number) {
     const ak = packAssetKey(this.def.id, z.file), a = this.assets.get(ak); if (!a) return this.missing(ak);
-    const S = this.s, tr = Math.max(0, z.veltrack / 100 + (S.dyn - 1)), g = dbToGain(z.gain + S.gain) * (vel / 127) ** (2 * tr), semi = (z.key_track ? pitch - z.root : 0) + z.tune / 100 + S.tune + this.bend;
+    const S = this.s, tr = Math.max(0, z.veltrack / 100 + (S.dyn - 1)), g = dbToGain(z.gain + S.gain) * (vel / 127) ** (2 * tr), semi = (z.key_track ? pitch - z.root : 0) + z.tune / 100 + S.tune;
     const cut = z.cutoff || S.bright < 0 ? Math.min(z.cutoff || 20000, 20000) * 2 ** (z.cutoff ? S.bright * 3 : S.bright * 5) : 0;
     const v = new SampleVoice(this.sr, id, pitch, pad?.id ?? '', a, z, 2 ** (semi / 12), g * Math.min(1, 1 - z.pan), g * Math.min(1, 1 + z.pan), cut ? Math.min(20000, cut) : 0, z.resonance, z.release_ms * S.release, S.length < 1 ? S.length * 3000 : 0, z.attack_ms ?? 0);
-    v.oneShot = !!pad; this.add(v); this.watch?.({ t: 'voice', pitch, vel, pad: pad?.id ?? '', source: z.file, layer });
+    v.oneShot = !!pad; v.bend = this.bend; this.add(v); this.watch?.({ t: 'voice', pitch, vel, pad: pad?.id ?? '', source: z.file, layer });
   }
   private add(v: SampleVoice) { this.samples = this.samples.filter(x => x.env.stage); if (this.samples.length >= 48) this.samples[0].stop(20); this.samples.push(v); }
   noteOff(id: number) { this.synth?.noteOff(id); for (const v of this.samples) if (v.id === id && !v.oneShot && v.env.stage !== 4) v.stop(); }
   allOff() { this.synth?.allOff(); this.pads.forEach(p => p.choke(60)); for (const v of this.samples) v.oneShot ? v.stop(120) : v.stop(); }
-  kill() { this.synth?.kill(); this.pads.forEach(p => p.kill()); this.samples = []; this.bend = 0; this.rr.clear(); }
+  kill() { this.synth?.kill(); this.pads.forEach(p => p.kill()); this.samples = []; this.bend = 0; this.expr = this.exNow = 1; this.rr.clear(); }
   render(L: Buf, R: Buf, a: number, b: number, c: FxContext) {
     if (b <= a) return; const l = this.tl, r = this.tr; l.fill(0, a, b); r.fill(0, a, b);
     this.synth?.render(l, r, a, b);
     for (const [id, p] of this.pads) { const o = this.padOut.get(id); p.render(o ? o[0] : l, o ? o[1] : r, a, b); }
-    for (const v of this.samples) if (v.env.stage) { const o = v.pad ? this.padOut.get(v.pad) : undefined; v.render(o ? o[0] : l, o ? o[1] : r, a, b); }
+    // 音量の変化は約5msでなめらかにする。鳴っている音が無い間は、目標の値から始める
+    const ex = this.ex, ek = 1 - Math.exp(-1 / (this.sr * 0.005)); if (!this.samples.some(v => v.env.stage)) this.exNow = this.expr;
+    for (let i = a; i < b; i++) ex[i] = this.exNow = Math.abs(this.expr - this.exNow) < 1e-5 ? this.expr : this.exNow + (this.expr - this.exNow) * ek;
+    for (const v of this.samples) if (v.env.stage) { const o = v.pad ? this.padOut.get(v.pad) : undefined; v.render(o ? o[0] : l, o ? o[1] : r, a, b, ex); }
     this.rack.process(l, r, a, b, c);
     for (let i = a; i < b; i++) { L[i] += l[i]; R[i] += r[i]; }
   }

@@ -214,7 +214,7 @@ def test_tokens(a, b, own):
     t = ok(a.post(V + "/me/tokens", json={"name": "Claude"})); assert t["token"].startswith("djtk_"); me = a.get(V + "/me").text; assert t["id"] in me and t["token"] not in me
     c = TestClient(app, base_url="http://backend:8000"); c.headers["Authorization"] = "Bearer " + t["token"]
     assert [p["id"] for p in ok(c.get(V + "/projects"))["projects"] if p["id"] == own["pid"]]
-    for m, u, j in (("POST", "/me/tokens", {}), ("PUT", "/me/ai-key", {"key": "x"}), ("DELETE", "/me", {"email": "a@example.com"}), ("GET", "/admin/users", None)): assert c.request(m, V + u, json=j).status_code == 403, u   # トークンでは管理できない
+    for m, u, j in (("POST", "/me/tokens", {}), ("PUT", "/me/ai-model", {"model": "claude-opus-5-6"}), ("PUT", "/me/ai-key", {"key": "x"}), ("DELETE", "/me", {"email": "a@example.com"}), ("GET", "/admin/users", None)): assert c.request(m, V + u, json=j).status_code == 403, u   # トークンでは管理できない
     assert b.delete(f"{V}/me/tokens/{t['id']}").status_code == 404
     with c.websocket_connect(f"/ws/projects/{own['pid']}") as w:
         assert w.receive_json()["type"] == "hello"; ok(a.delete(f"{V}/me/tokens/{t['id']}"))                 # 取り消すと、つながったままの接続も切れる
@@ -225,13 +225,13 @@ def test_tokens(a, b, own):
 # ---- APIキー ----
 def test_ai_key(a, b, own, monkeypatch):
     import anthropic
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-server"); monkeypatch.setenv("AI_PROVIDER", "anthropic")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False); monkeypatch.setenv("AI_PROVIDER", "anthropic")
     seen = []
     class Fake:
         def __init__(self, api_key=None, **_): seen.append(api_key); self.models = self
         def list(self, **_): return []
     monkeypatch.setattr(anthropic, "Anthropic", Fake)
-    assert not ok(b.get(V + "/ai/config"))["configured"]                                   # サーバーのキーは使わせない
+    assert not ok(b.get(V + "/ai/config"))["configured"]                                   # サーバーにもキーが無ければ使えない
     assert b.post(V + "/me/ai-key", json={}).status_code == 405 and b.put(V + "/me/ai-key", json={"key": "abc"}).status_code == 422
     assert ok(a.put(V + "/me/ai-key", json={"key": " sk-ant-secret-WXYZ "})) == {"ai_key": "WXYZ"} and seen == ["sk-ant-secret-WXYZ"]
     assert ok(a.get(V + "/ai/config"))["configured"] and not ok(b.get(V + "/ai/config"))["configured"]
@@ -239,7 +239,38 @@ def test_ai_key(a, b, own, monkeypatch):
     used = []
     monkeypatch.setattr(llm.Anthropic, "run", lambda self, s, h, t, call: (used.append(self.key), call("get_project_summary", {})[1])[1])
     r = ok(a.post(f"{V}/projects/{own['pid']}/chat", json={"text": "やあ"})); assert used == ["sk-ant-secret-WXYZ"] and "Aの曲" in r["messages"][1]["text"]   # 裏のスレッドでも本人として動く
+    # モデルの選択と使用量は、人ごとに別
+    from types import SimpleNamespace as N
+    ok(a.put(V + "/me/ai-model", json={"model": "claude-haiku-5-5"})); assert ok(a.get(V + "/ai/config"))["model"] == "claude-haiku-5-5"; ok(b.put(V + "/me/ai-key", json={"key": "sk-ant-b"})); assert ok(b.get(V + "/ai/config"))["model"] != "claude-haiku-5-5"; ok(b.delete(V + "/me/ai-key"))
+    reply = N(model="claude-haiku-5-5", stop_reason="end_turn", content=[], usage=N(iterations=None, input_tokens=100, output_tokens=10, cache_read_input_tokens=0, cache_creation_input_tokens=0))
+    monkeypatch.setattr(llm.Anthropic, "run", lambda self, *_: (llm.ai_models.record(reply, self.model, True), "はい")[1]); ok(a.post(f"{V}/projects/{own['pid']}/chat", json={"text": "やあ"}))
+    x, = ok(a.get(V + "/me/ai-usage"))["total"]; assert (x["model"], x["requests"], x["input"], x["output"]) == ("claude-haiku-5-5", 1, 100, 10) and ok(b.get(V + "/me/ai-usage"))["total"] == []
     ok(a.delete(V + "/me/ai-key")); assert a.post(f"{V}/projects/{own['pid']}/chat", json={"text": "やあ"}).status_code == 503
+
+
+def test_shared_key(a, b, own, monkeypatch):
+    """自分のキーが無い人は、サーバーのキーでHaikuだけを、月の上限まで使える。"""
+    from types import SimpleNamespace as N
+
+    import anthropic
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-server"); monkeypatch.setenv("AI_MODEL", "claude-opus-5-6"); calls = []
+    reply = N(model="claude-haiku-5-5", stop_reason="end_turn", content=[N(type="text", text="はい")], usage=N(iterations=None, input_tokens=100_000, output_tokens=0, cache_read_input_tokens=0, cache_creation_input_tokens=0))
+    class Fake:
+        def __init__(self, api_key=None, **_): self.key = api_key; self.beta = self.messages = self.models = self
+        def list(self, **_): return []
+        def stream(self, **k): calls.append((self.key, k["model"])); return self
+        def __enter__(self): return self
+        def __exit__(self, *_): pass
+        def __iter__(self): return iter(())
+        def get_final_message(self): return reply
+    monkeypatch.setattr(anthropic, "Anthropic", Fake); talk = lambda: ok(a.post(f"{V}/projects/{own['pid']}/chat", json={"text": "やあ"}))["messages"][1]
+    ok(a.put(V + "/me/ai-key", json={"key": "sk-ant-a"})); ok(a.put(V + "/me/ai-model", json={"model": "claude-sonnet-5-6"})); assert talk()["role"] == "assistant" and calls == [("sk-ant-a", "claude-sonnet-5-6")] and ok(a.get(V + "/me"))["ai_shared"] is None
+    ok(a.delete(V + "/me/ai-key")); c = ok(a.get(V + "/ai/config")); assert c["configured"] and c["shared"] and c["model"] == "claude-haiku-5-5" and {m["id"] for m in c["models"] if not m["locked"]} == {"claude-haiku-5-5"} and "sk-ant" not in json.dumps(c)
+    assert a.put(V + "/me/ai-model", json={"model": "claude-opus-5-6"}).status_code == 403 and ok(a.get(V + "/me"))["ai_shared"] == {"used": 0, "limit": 50}
+    assert talk()["role"] == "assistant" and calls[1:] == [("sk-ant-server", "claude-haiku-5-5")] and ok(a.get(V + "/me"))["ai_shared"]["used"] == pytest.approx(.01) and ok(b.get(V + "/me"))["ai_shared"]["used"] == 0
+    monkeypatch.setattr(config, "AI_SHARED_USER_USD", .01); m = talk(); assert m["role"] == "error" and "使い切りました" in m["text"] and len(calls) == 2      # 上限の後は呼ばない
+    monkeypatch.setattr(config, "AI_SHARED_USER_USD", 50); monkeypatch.setattr(config, "AI_SHARED_USD", .01); assert "全員の合計" in talk()["text"] and len(calls) == 2
+    ok(a.put(V + "/me/ai-key", json={"key": "sk-ant-a"})); assert talk()["role"] == "assistant" and calls[-1] == ("sk-ant-a", "claude-sonnet-5-6"); ok(a.delete(V + "/me/ai-key")); ok(a.put(V + "/me/ai-model", json={"model": "claude-haiku-5-5"}))   # 自分のキーなら上限に関係なく使える
 
 
 # ---- 制限 ----
@@ -441,3 +472,24 @@ def test_old_data_belongs_to_admin(boss, monkeypatch):
     """ローカルで作った曲は、管理者がログインするとそのまま見える。"""
     monkeypatch.setattr(config, "PUBLIC", False); l = TestClient(app, base_url="http://localhost"); l.headers["Authorization"] = "Bearer test-token"; i = ok(l.post(V + "/projects", json={"name": "ローカルの曲"}))["id"]
     monkeypatch.setattr(config, "PUBLIC", True); assert boss.get(f"{V}/projects/{i}").status_code == 200
+
+
+# ---- 待機リスト ----
+def test_waitlist(boss, a, monkeypatch):
+    c = browser(); url = V + "/auth/waitlist"; mails = lambda: [w["email"] for w in ok(boss.get(V + "/admin/waitlist"))["waitlist"]]
+    assert c.post(url, json={"email": " Wait@Example.com "}).status_code == 202 and c.post(url, json={"email": "wait@example.com"}).status_code == 202 and mails() == ["wait@example.com"]
+    assert c.post(url, json={"email": "a@example.com"}).status_code == 202 and c.post(url, json={"email": "bot@example.com", "website": "x"}).status_code == 202 and mails() == ["wait@example.com"]   # 登録済みと自動送信は、同じ返事で載せない
+    for x in ("", "x", "a@b", "a b@example.com", "a@example.com\nb@example.com", "=cmd@", "<b>@example.com", "a@-x.com", "x" * 250 + "@example.com"): assert c.post(url, json={"email": x}).status_code in (400, 422), x
+    assert c.post(url, json={"email": "evil@example.com"}, headers={"Origin": "https://evil.example"}).status_code == 403
+    assert a.get(V + "/admin/waitlist").status_code == 403 and browser().get(V + "/admin/waitlist").status_code == 401
+    join("s-wait", "wait@example.com"); assert mails() == []   # 登録が済んだら消える
+    ok(c.post(url, json={"email": "old@example.com"})); i = ok(boss.get(V + "/admin/waitlist"))["waitlist"][0]["id"]; assert a.delete(f"{V}/admin/waitlist/{i}").status_code == 403
+    ok(boss.delete(f"{V}/admin/waitlist/{i}")); assert boss.delete(f"{V}/admin/waitlist/{i}").status_code == 404
+    ok(c.post(url, json={"email": "year@example.com"})); monkeypatch.setattr(A, "WAIT_SEC", -1); A.sweep(); assert mails() == []
+    monkeypatch.setattr(A, "WAIT_HOUR", 0); assert c.post(url, json={"email": "z@example.com"}).status_code == 429
+    monkeypatch.setattr(config, "PUBLIC", False); assert TestClient(app, base_url="http://localhost").post(url, json={"email": "z@example.com"}).status_code == 404
+
+
+def test_listen_is_private(a, b, own):
+    assert b.post(f"{V}/projects/{own['pid']}/listen").status_code == 404
+    j = ok(a.post(f"{V}/projects/{own['pid']}/listen")); r = (a.get(f"{V}/jobs/{j['id']}?wait=60").json() if j["id"] else j)["result"]; assert a.get(r["url"]).status_code == 200 and b.get(r["url"]).status_code == 404

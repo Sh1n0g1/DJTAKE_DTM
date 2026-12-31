@@ -7,7 +7,7 @@ import { audio } from '../audio/engine.ts';
 import { setVelocity, usePlay } from '../sampler/play.ts';
 import { t as L } from '../i18n.ts';
 import { recorder } from '../shell/recorder.ts';
-import { doc, newProject, onServer, openProject, useProject } from '../stores/project.ts';
+import { doc, newProject, onServer, openProject, trackTree, useProject } from '../stores/project.ts';
 import { onSignal, useMapMode, useMarks, type Signals } from '../stores/signals.ts';
 import { fail, setUI, toast, ui, useUI } from '../stores/ui.ts';
 import { ACTS, checkWav, preload, toFive, type Act } from './acts.ts';
@@ -100,7 +100,7 @@ async function restoreSlice(r: Run) {
   if (s.count) await api.patch(p, { op: 'remove', ids: s.slices.map(x => x.id) }); for (const [, a, e] of w) await api.patch(p, { op: 'add', start_frame: a, end_frame: e });
 }
 const cuts = (): [string, number, number][] | null => slice?.slices.map(s => [s.id, s.start_frame, s.end_frame] as [string, number, number]) ?? null;
-useProject.subscribe((s, p) => { if (s.doc !== p.doc && here()) { if (run()!.lesson === '09') { probe.cover.clear(); probe.peak = {}; } probe.ab.A = [0, 0]; if (rest(s.doc) !== rest(p.doc)) probe.ab.B = [0, 0]; if (S().ab === 'B') setAb('A'); } });
+useProject.subscribe((s, p) => { if (s.doc !== p.doc && here()) { if (['09', '12'].includes(run()!.lesson)) { probe.cover.clear(); probe.peak = {}; probe.level = {}; } probe.ab.A = [0, 0]; if (rest(s.doc) !== rest(p.doc)) probe.ab.B = [0, 0]; if (S().ab === 'B') setAb('A'); } });
 /** 聴き比べで切り替える値を除いた文書。ここが変わると「加工前」の音も変わるので、測り直す */
 const rest = (d: Project | null) => { const a = stepOf(run()!).ab, t = a && run()!.refs[a.track]; return a && d ? JSON.stringify(d, function (k, v) { return a.keys.includes(k) && this === d.tracks[t!]?.instrument?.params ? undefined : v; }) : ''; };
 /** つまみを動かしている間の音は測定に混ぜない。「加工前」を聴いている時に動かしたら「調整後」に戻す */
@@ -145,7 +145,9 @@ async function findTx() {
 }
 
 // ---- 手順の出入り ----
-const pick = (r: Run, s: Step) => { const p = { ...lessonOf(r.lesson).init, ...s.pick }, d = doc(), t = p.track && (r.refs[p.track] ?? r.vars[p.track]), c = p.clip && (r.refs[p.clip] ?? r.vars[p.clip]); setUI({ ...(t && d.tracks[t] ? { trackId: t, samplerId: d.tracks[t].sampler_id ?? null, zoneId: null } : {}), ...(c && d.clips[c] ? { clipIds: [c] } : {}), editMediaId: null }); };
+/** オートメーションの欄を開き、そのトラックと曲の先頭が見える所まで動かす */
+const laneView = (d: Project, id: string, lane: string) => { let y = 0; for (const r of trackTree(d)) { if (r.id === id) break; y += r.t.height; } return { showAutomation: lane ? { [id]: lane } : {}, scrollTick: 0, scrollY: y }; };
+const pick = (r: Run, s: Step) => { const p: NonNullable<Step['pick']> = { ...lessonOf(r.lesson).init, ...s.pick }, d = doc(), t = p.track && (r.refs[p.track] ?? r.vars[p.track]), c = p.clip && (r.refs[p.clip] ?? r.vars[p.clip]); setUI({ ...(t && d.tracks[t] ? { trackId: t, samplerId: d.tracks[t].sampler_id ?? null, zoneId: null, ...(p.lane !== undefined ? laneView(d, t, p.lane) : {}) } : {}), ...(c && d.clips[c] ? { clipIds: [c] } : {}), editMediaId: null }); };
 const marks = (s: Step | null) => { const m = materials?.five, a = s?.mark && m?.[s.mark]; useMarks.setState(a ? { media: m!.media_id, items: [{ start: a[0], end: a[1], label: s!.mark === 'rest' ? '60 msの休み' : '小さな雑音', color: s!.mark === 'rest' ? '#E57AA8' : '#E8B04B' }] } : { media: null, items: [] }); };
 /** keepBase: 同じ手順を続きから行う時は、始めた時の状態と比べ続ける */
 async function enter(id: string, keepBase = false) {
@@ -286,6 +288,7 @@ export const BUTTONS: Record<string, (c: Call) => Promise<void>> = {
   micSkip: async () => { audio.closeInput(); setVar('mic', false); },
   placeTake: async () => ACTS.placeTake(actor(false, run()!.projectId), {}),
   trim: async () => ACTS.trim(actor(false, run()!.projectId), {}),
+  autoSet: async b => ACTS.auto(actor(false, run()!.projectId), b.args!),
   videoLoad: async () => { if (ui().dialog) setUI({ dialog: null }); await ACTS.videoLoad(actor(false, run()!.projectId), {}); },
   openVideo: async () => { const v = run()!.vars, media = await api.get(`/media/${v.video}`); setUI({ slicerSession: null, dialog: { type: 'video', media, ...(v.range?.media === v.video ? { range: [v.range.start, v.range.end] } : {}) } }); },
   five: async () => { await toFive(run()!.refs.session, materials!.five); await getSlice(); },

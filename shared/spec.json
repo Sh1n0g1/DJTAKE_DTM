@@ -1637,6 +1637,70 @@
      "curve": 2.2
     }
    }
+  },
+  "tape_stop": {
+   "label": "Tape Stop",
+   "label_ja": "テープストップ",
+   "params": {
+    "at_end": {
+     "type": "bool",
+     "label": "Stop at Clip End",
+     "label_ja": "クリップの終わりで止める",
+     "default": true,
+     "only": "clip"
+    },
+    "stop": {
+     "type": "float",
+     "label": "Stop",
+     "label_ja": "停止",
+     "min": 0,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false,
+     "only": "track"
+    },
+    "length": {
+     "type": "enum",
+     "label": "Length",
+     "label_ja": "止まる長さ",
+     "options": [
+      "1/16",
+      "1/8",
+      "1/4",
+      "1/2",
+      "1/1",
+      "2/1"
+     ],
+     "default": "1/4"
+    },
+    "curve": {
+     "type": "float",
+     "label": "Curve",
+     "label_ja": "カーブ",
+     "min": 0.3,
+     "max": 4,
+     "default": 1,
+     "unit": "",
+     "log": true
+    }
+   },
+   "presets": {
+    "Quick Stop": {
+     "length": "1/8"
+    },
+    "One Beat": {
+     "length": "1/4"
+    },
+    "One Bar": {
+     "length": "1/1",
+     "curve": 1.5
+    },
+    "Slow Down 2 Bars": {
+     "length": "2/1",
+     "curve": 2
+    }
+   }
   }
  },
  "synth": {

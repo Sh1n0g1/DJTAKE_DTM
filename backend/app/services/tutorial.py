@@ -104,6 +104,7 @@ def recipe(lesson: str, m: dict) -> tuple[str, float, list]:
         *inst("drums", "drums.pop", "ドラム", -7, twice(BEAT), 2), *inst("chords", "future.saw", "コード", -14, CHORDS(), 2), ("create_track", {"type": "fx", "name": "リバーブ"}, {"reverb": "track_id"}), ("add_effect", {"track_id": "@reverb", "type": "reverb", "mix": 1}, {}), loop(0, 2)]
     if lesson == "10": return "Claude Codeと共同編集", 120, [*inst("piko", "chip.pico", "Piko Piko", -8, twice(RIFF), 2), loop(0, 2, True)]
     if lesson == "11": return "WAVで書き出す", 120, [*inst("piko", "chip.pico", "Piko Piko", -9, twice(RIFF, 4), 4), *inst("drums", "drums.pop", "ドラム", -8, twice(BEAT, 4), 4), loop(0, 2)]
+    if lesson == "12": return "オートメーションで音を動かす", 120, [*inst("chords", "future.saw", "コード", -12, [{**n, "start": n["start"] + b * 2 * BAR} for b in range(2) for n in CHORDS()], 4), *inst("piko", "chip.pico", "Piko Piko", -14, twice(RIFF, 4), 4), *inst("drums", "drums.pop", "ドラム", -14, twice(BEAT, 4), 4), loop(0, 4, True)]
     raise not_found("レッスン", lesson)
 
 

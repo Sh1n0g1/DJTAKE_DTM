@@ -9,7 +9,7 @@ from app.practice_assets import SR, build
 from app.services import tutorial as T
 
 V = "/api/v1"
-LESSONS = [f"{i:02d}" for i in range(1, 12)]
+LESSONS = [f"{i:02d}" for i in range(1, 13)]
 
 
 @pytest.fixture(scope="module")

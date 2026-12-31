@@ -14,8 +14,8 @@ const play = (id: string, pitch: number, vel: number, params: any = {}, sec = 0.
 const level = (x: Float32Array, f: number, n = 16384) => { const o = new Float32Array(n / 2); hannSpectrumDb(x.subarray(0, n), o); const k = Math.round(f * n / SR); return Math.max(...o.subarray(k - 2, k + 3)); };
 const synths = Object.values(packs).filter(d => d.kind === 'synth');
 
-describe('電子音源14種', () => {
-  it('14種あり、各4マクロを持つ', () => { expect(builtinDefinitions().size).toBe(14); for (const d of Object.values(packs)) expect(d.macros.length).toBe(4); });
+describe('電子音源16種', () => {
+  it('16種あり、各4マクロを持つ', () => { expect(builtinDefinitions().size).toBe(16); for (const d of Object.values(packs)) expect(d.macros.length).toBe(4); });
   it('全音色・全音域・全強弱で、無音・非有限・クリップがない', () => {
     for (const d of synths) for (const [n, v] of [[36, 100], [60, 40], [60, 127], [84, 127], [108, 127]]) {
       const [L, R] = play(d.id, n, v, {}, 0.8), p = Math.max(peak(L), peak(R)), at = `${d.id} n${n} v${v} peak ${p}`;
@@ -90,6 +90,20 @@ describe('再生と書き出し・パッド', () => {
   it('録音音源: 強弱で別の録音・ループ・離鍵減衰', () => {
     let { e } = pno(); e.noteOn('S', 69, 60); let x = run(e, 96000)[0]; expect(level(x, 440)).toBeGreaterThan(level(x, 882) + 40); expect(rms(x.subarray(90000))).toBeGreaterThan(0.02); e.noteOff('S', 69); run(e, 4800); expect(rms(run(e, 4800)[0])).toBeGreaterThan(1e-4); run(e, 48000); expect(rms(run(e, 4800)[0])).toBeLessThan(1e-5);
     e = pno().e; e.noteOn('S', 69, 120); x = run(e, 24000)[0]; expect(level(x, 882)).toBeGreaterThan(level(x, 440) + 40);
+  });
+  it('ループの継ぎ目を重ねる: 途切れず、音量も保つ', () => {
+    // 似ていない2つの音(660Hzと440Hz)をつなぐ、いちばん厳しい場合
+    const n = SR * 2, x = Float32Array.from({ length: n }, (_, i) => .5 * Math.sin(2 * Math.PI * (i < SR ? 660 * i : 660 * SR + 440 * (i - SR)) / SR + Math.PI / 2)), at = 24000, end = 90013;
+    const go = (o: any) => { const e = live('piano.upright_kw'); e.setDefinition('piano.upright_kw', { ...piano, zones: [z({ file: 'lo', loop: true, loop_start: at, loop_end: end, ...o })] }); e.addAsset(packAssetKey(piano.id, 'lo'), { sampleRate: SR, channels: [x], length: n }); e.noteOn('S', 69, 127); return run(e, SR * 5)[0]; };
+    const bend = (y: Float32Array) => { let m = 0; for (let i = 48500; i < y.length - 1; i++) m = Math.max(m, Math.abs(y[i + 1] - 2 * y[i] + y[i - 1])); return m / peak(y); };
+    const a = go({}), b = go({ loop_xfade: 4800, loop_corr: 0 }); expect(bend(a)).toBeGreaterThan(.03); expect(bend(b)).toBeLessThan(.012);
+    const mid = rms(b.subarray(end - 2700, end - 2100)), body = rms(b.subarray(60000, 80000)); expect(Math.abs(20 * Math.log10(mid / body))).toBeLessThan(1); expect(rms(b.subarray(SR * 4))).toBeGreaterThan(body * .9);
+  });
+  it('エクスプレッションで音量が、ベンドで伸ばしている音の高さが動く', () => {
+    const { e } = pno(); e.noteOn('S', 69, 60); run(e, 9600); const a = rms(run(e, 9600)[0]); e.liveCC('S', '11', 32); const x = run(e, 9600)[0], b = rms(x.subarray(4800)); expect(b / a).toBeCloseTo(32 / 127, 2);
+    let jump = 0; for (let i = 1; i < x.length; i++) jump = Math.max(jump, Math.abs(x[i] - x[i - 1])); expect(jump).toBeLessThan(a * 2 ** .5 * 2 * Math.PI * 440 / SR * 1.3); // 切り替わりで段が付かない
+    e.liveCC('S', '11', 127); e.liveCC('S', 'bend', 12); run(e, 4800); const y = run(e, 24000)[0]; expect(level(y, 880)).toBeGreaterThan(level(y, 440) + 40);
+    e.panic(); e.noteOn('S', 69, 60); run(e, 9600); expect(rms(run(e, 9600)[0])).toBeCloseTo(a, 3);
   });
   it('ペダルを踏む間は離鍵しても伸びる', () => { const { e } = pno(); e.liveCC('S', '64', 127); e.noteOn('S', 69, 60); run(e, 4800); e.noteOff('S', 69); run(e, 48000); expect(rms(run(e, 4800)[0])).toBeGreaterThan(0.02); e.liveCC('S', '64', 0); run(e, 48000); expect(rms(run(e, 4800)[0])).toBeLessThan(1e-4); });
   it('同音連打で前の音が残り続けない', () => { const { e } = pno(); for (let i = 0; i < 8; i++) { e.noteOn('S', 69, 60); run(e, 2400); } expect((e as any).ch.get('S').inst.samples.length).toBeLessThan(6); });

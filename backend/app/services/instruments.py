@@ -98,16 +98,40 @@ def _sha(p: Path) -> str:
     with open(p, "rb") as f: return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def _download(m: dict, dst: Path, progress):
+def _download(m: dict, dst: Path, progress, client=None):
     import httpx
-    part = dst.with_suffix(".part"); limit = m["size"] + 1024; n = 0
-    with httpx.stream("GET", m["url"], follow_redirects=True, timeout=httpx.Timeout(30, read=60)) as r, open(part, "wb") as f:
+    part = dst.with_name(dst.name + ".part"); limit = m["size"] + 1024; n = 0
+    with (client or httpx).stream("GET", m["url"], follow_redirects=True, timeout=httpx.Timeout(30, read=60)) as r, open(part, "wb") as f:
         r.raise_for_status()
         for b in r.iter_bytes(1 << 18):
             n += len(b)
             if n > limit: raise bad("配布ファイルのサイズがマニフェストと違います")
             f.write(b); progress(.7 * n / m["size"])
     os.replace(part, dst)
+
+
+def _fetch(m: dict, dst: Path, local: Path | None, progress):
+    """アーカイブの無い配布元用。版を固定したURL(または手元のフォルダ)から、マニフェストにあるファイルだけを取り、1つずつサイズとSHA-256を照合する。"""
+    import httpx
+    from urllib.parse import quote
+    done = 0
+    with httpx.Client(follow_redirects=True, timeout=httpx.Timeout(30, read=60)) as c:
+        for rel, size, sha in m["files"]:
+            out = (dst / rel).resolve()
+            if not out.is_relative_to(dst.resolve()): raise bad("マニフェストのパスが不正です", rel)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            if local:
+                src = (local / rel).resolve()
+                if not src.is_relative_to(local) or not src.is_file(): raise bad("フォルダに必要なファイルがありません", rel)
+                if src.stat().st_size == size: shutil.copyfile(src, out)
+            else:
+                for k in range(4):  # 小さなファイルを数十個取るので、途中の切断は取り直す
+                    try: _download({"url": m["url"] + quote(rel), "size": size}, out, lambda p: progress(.7 * (done + p / .7 * size) / m["size"]), c); break
+                    except httpx.HTTPError as e:
+                        if k == 3 or isinstance(e, httpx.HTTPStatusError) and e.response.status_code < 500 and e.response.status_code != 429: raise
+                        time.sleep(2 ** k)
+            if not out.is_file() or (h := _sha(out)) != sha: raise bad("ファイルのサイズまたはSHA-256がマニフェストと一致しません", {"file": rel, "expected": sha})
+            done += size; progress(.7 * done / m["size"])
 
 
 def extract(archive: Path, dst: Path):
@@ -145,18 +169,32 @@ def install(i: str, archive: str | None = None, progress=lambda p: None, force=F
         if not force and not archive and _verified(i, m): return {"instrument_id": i, "status": "ready", "reused": True, "report": json.loads((home(i) / "definition.json").read_text(encoding="utf-8"))["report"]}
         tmp = Path(tempfile.mkdtemp(prefix=f"{i}.", dir=ROOT))
         try:
+            out = tmp / "new"; (out / "src").mkdir(parents=True)
             if archive:
                 src = (IMPORT_DIR.resolve() / archive).resolve()
-                if not src.is_relative_to(IMPORT_DIR.resolve()) or not src.is_file(): raise bad("data/import 内のファイルを相対パスで指定してください")
+                if not src.is_relative_to(IMPORT_DIR.resolve()) or not (src.is_dir() if "files" in m else src.is_file()): raise bad(f"data/import 内の{'フォルダ' if 'files' in m else 'ファイル'}を相対パスで指定してください")
+            elif "files" in m: src = None
             else:
                 src = tmp / "archive"; _download(m, src, progress)
-            progress(.72)
-            if (h := _sha(src)) != m["sha256"]: raise bad("SHA-256がマニフェストと一致しません", {"expected": m["sha256"], "actual": h})
-            out = tmp / "new"; (out / "src").mkdir(parents=True); extract(src, out / "src"); progress(.85)
-            maps = [p for p in (out / "src").rglob("*.sfz") if p.name == m["sfz"]]
-            if len(maps) != 1: raise bad(f"SFZが見つかりません: {m['sfz']}")
+            if "files" in m:
+                _fetch(m, out / "src", src, progress); h = m["sha256"]  # 全ファイルを個別に照合済み
+                for name, (rel, a, b, ch) in m.get("cuts", {}).items():  # 演奏の録音から、1音ずつ切り出す
+                    x, sr = sf.read(out / "src" / rel, start=a, stop=b, dtype="float32", always_2d=True)
+                    if len(x) != b - a: raise bad("録音の長さがマニフェストと一致しません", name)
+                    sf.write(out / "src" / name, x[:, ch], sr, subtype="FLOAT")
+            else:
+                progress(.72)
+                if (h := _sha(src)) != m["sha256"]: raise bad("SHA-256がマニフェストと一致しません", {"expected": m["sha256"], "actual": h})
+                extract(src, out / "src")
+            if "sfz_text" in m: (out / "src" / m["sfz"]).write_text(m["sfz_text"], encoding="utf-8")  # 配布物にSFZが無い(または使えない)音源は、こちらで作った割り当てを使う
+            progress(.85)
             def probe(f): x = sf.info(f); return x.frames, x.samplerate
-            r = sfz.convert(maps[0], probe)
+            maps, r = [], None
+            for s in m.get("sources") or [{"sfz": m["sfz"]}]:  # 複数のSFZは、鍵盤で分けて1つにまとめる
+                found = [p for p in (out / "src").rglob("*.sfz") if p.name == s["sfz"]]
+                if len(found) != 1: raise bad(f"SFZが見つかりません: {s['sfz']}")
+                maps += found; q = sfz.convert(found[0], probe, (s.get("key_low", 0), s.get("key_high", 127)))
+                r = sfz.merge(r, q) if r else q
             if not r["report"]["ok"]: raise bad("SFZに未対応の命令または欠損ファイルがあるため、導入を完了できません", {k: r["report"][k] for k in ("unsupported", "missing_files")})
             for f in r["files"].values(): f["source_path"] = str((maps[0].parent / f.pop("source")).relative_to(out / "src"))
             if d["playable"] == "pads":
@@ -230,8 +268,9 @@ def public_pads(d: dict) -> list: return [{k: p[k] for k in ("id", "name", "name
 
 def detail(i: str) -> dict:
     d, saved = resolve(i); base = next(x for x in listing() if x["id"] == i); prm = public_params(d); rep = home(d["id"]) / "definition.json"
+    man = {k: v for k, v in d["manifest"].items() if k not in ("files", "sfz_text", "cuts")} if d.get("manifest") else None  # ファイルごとの照合値は多いので返さない
     return {**base, "params": prm, "defaults": {**{k: p["default"] for k, p in prm.items()}, **(saved.get("params") or {})}, "macros": [{"id": m, **{k: prm[m][k] for k in ("label", "label_ja", "min", "max", "default", "unit")}} for m in d["macros"]],
-            "pads": public_pads(d), "range": d.get("range"), "manifest": d.get("manifest"), "report": json.loads(rep.read_text(encoding="utf-8"))["report"] if rep.exists() else None, "saved": saved or None}
+            "pads": public_pads(d), "range": d.get("range"), "manifest": man, "report": json.loads(rep.read_text(encoding="utf-8"))["report"] if rep.exists() else None, "saved": saved or None}
 
 
 def set_favorite(i: str, on: bool):

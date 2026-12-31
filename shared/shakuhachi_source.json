@@ -1,0 +1,146 @@
+{
+ "size": 3820126,
+ "sha256": "a4adefe2924ca007121f0db4ea1fb05c785719a61c37d0bfcb5aa507de256769",
+ "zones": [
+  {
+   "note": 59,
+   "cut": [
+    437031,
+    584766,
+    1
+   ],
+   "tune": -1.3,
+   "gain": 6.2,
+   "loop_start": 39743.13,
+   "loop_end": 158400.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.99
+  },
+  {
+   "note": 64,
+   "cut": [
+    78057,
+    280035,
+    1
+   ],
+   "tune": -15.9,
+   "gain": -3.7,
+   "loop_start": 36994.83,
+   "loop_end": 217440.0,
+   "loop_xfade": 9600,
+   "loop_corr": 1.0
+  },
+  {
+   "note": 65,
+   "cut": [
+    5171607,
+    5226953,
+    0
+   ],
+   "tune": -4.6,
+   "gain": -2.4,
+   "loop_start": 33702.31,
+   "loop_end": 57840.54,
+   "loop_xfade": 9600,
+   "loop_corr": 0.99
+  },
+  {
+   "note": 69,
+   "cut": [
+    4974480,
+    5052096,
+    1
+   ],
+   "tune": -26.3,
+   "gain": -2.6,
+   "loop_start": 26192.11,
+   "loop_end": 82080.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.98
+  },
+  {
+   "note": 71,
+   "cut": [
+    1708434,
+    1830150,
+    0
+   ],
+   "tune": -22.4,
+   "gain": 3.3,
+   "loop_start": 82022.31,
+   "loop_end": 130080.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.95
+  },
+  {
+   "note": 76,
+   "cut": [
+    3746295,
+    3889620,
+    0
+   ],
+   "tune": -44.8,
+   "gain": -1.2,
+   "loop_start": 75848.71,
+   "loop_end": 153600.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.96
+  },
+  {
+   "note": 77,
+   "cut": [
+    3402315,
+    3488309,
+    0
+   ],
+   "tune": -35.6,
+   "gain": 4.6,
+   "loop_start": 25296.33,
+   "loop_end": 91919.46,
+   "loop_xfade": 9600,
+   "loop_corr": 0.98
+  },
+  {
+   "note": 81,
+   "cut": [
+    2668050,
+    2705535,
+    1
+   ],
+   "tune": 12.0,
+   "gain": 0.6,
+   "loop_start": 18844.08,
+   "loop_end": 38400.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.97
+  },
+  {
+   "note": 83,
+   "cut": [
+    2756250,
+    2832543,
+    1
+   ],
+   "tune": 24.5,
+   "gain": 5.3,
+   "loop_start": 46021.22,
+   "loop_end": 80640.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.93
+  },
+  {
+   "note": 84,
+   "cut": [
+    3034080,
+    3128013,
+    1
+   ],
+   "tune": 41.6,
+   "gain": 8.3,
+   "loop_start": 31010.61,
+   "loop_end": 99840.0,
+   "loop_xfade": 9600,
+   "loop_corr": 0.88
+  }
+ ]
+}

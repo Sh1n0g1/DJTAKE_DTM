@@ -175,7 +175,9 @@ def export_midi(pid: str, track_id: str | None = None):
 def import_midi(pid: str, r: Request, file: UploadFile = File(), start: float = 0, set_tempo: bool = False):
     cap = (1 if quota.capped() else 20) << 20; data = file.file.read(cap + 1)
     if len(data) > cap: raise bad("MIDIファイルが大きすぎます")
-    return P.execute(pid, midi_io.import_commands(data, start, set_tempo), actor(r), label="MIDIインポート")
+    cmds, report = midi_io.import_commands(data, start, set_tempo); out = P.execute(pid, cmds, actor(r), label="MIDIインポート")
+    for x in report["tracks"]: x["track_id"] = out["results"][x.pop("index")]["track_id"]
+    return {**out, "import": report}
 
 
 @router.patch("/projects/{pid}/tempo", tags=["transport"])

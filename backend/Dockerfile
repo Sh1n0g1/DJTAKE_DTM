@@ -14,6 +14,7 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=engine /w/engine/dist/render.cjs /srv/render.cjs
 COPY shared/spec.json shared/instruments.json shared/course.json shared/compose.json /srv/
+COPY backend/fonts /srv/fonts
 COPY backend/app /srv/app
 # pYINのJIT結果をイメージに含め、初回解析の待ち時間を無くす
 ENV NUMBA_CACHE_DIR=/srv/numba

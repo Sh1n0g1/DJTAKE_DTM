@@ -126,6 +126,9 @@ def assert_acyclic(doc):
         for e in t["effects"].values():
             if (sc := e["params"].get("sidechain")) in T: edges[sc].append(i)
         edges[i] += [x for x in ((t["instrument"] or {}).get("pad_outputs") or {}).values() if x in T]
+    for c in doc["clips"].values():
+        for e in c.get("effects", {}).values():
+            if (sc := e["params"].get("sidechain")) in T: edges[sc] += [i for i in (c["track_id"], T[c["track_id"]]["midi_out"]) if i in T]
     state = {}
     def visit(i):
         state[i] = 1
@@ -154,8 +157,11 @@ def set_project(doc, p):
     doc.update(p.model_dump(exclude_none=True))
 
 
+MIN_BPM = 3   # 標準MIDIファイルが表せる一番遅いテンポは約3.6
+
+
 class SetTempo(P):
-    bpm: float = Field(ge=20, le=400)
+    bpm: float = Field(ge=MIN_BPM, le=400, description="曲の途中の溜めなど、遅い指定は3まで")
     tick: Tick = Field(0, ge=0, description="0なら基本テンポ。それ以外はその位置にテンポ変更を追加/更新")
 
 
@@ -334,7 +340,7 @@ def update_track(doc, p):
         sampler(doc, p.sampler_id); t["sampler_id"] = p.sampler_id
     if p.midi_out is not None:
         if p.midi_out and track(doc, p.midi_out)["type"] not in ("instrument", "sampler"): raise bad("midi_outには音源トラックを指定してください")
-        t["midi_out"] = p.midi_out or None
+        t["midi_out"] = p.midi_out or None; assert_acyclic(doc)
 
 
 class TrackRef(P):
@@ -353,7 +359,8 @@ def delete_track(doc, p):
         if po := (t["instrument"] or {}).get("pad_outputs"): t["instrument"]["pad_outputs"] = {k: v for k, v in po.items() if v != i}
         gone = [s for s, v in t["sends"].items() if v["target"] == i]
         for s in gone: del t["sends"][s]; t["automation"].pop(f"send:{s}", None)
-        for e in t["effects"].values():
+    for x in [*doc["tracks"].values(), *doc["clips"].values()]:
+        for e in x.get("effects", {}).values():
             if e["params"].get("sidechain") == i: e["params"]["sidechain"] = ""
 
 
@@ -499,11 +506,14 @@ def remove_send(doc, p):
 def find_effect(doc, eid):
     for i, t in doc["tracks"].items():
         if eid in t["effects"]: return i, t, t["effects"][eid]
+    for i, c in doc["clips"].items():
+        if eid in c.get("effects", {}): return i, c, c["effects"][eid]
     raise not_found("エフェクト", eid)
 
 
 class AddEffect(P):
-    track_id: str
+    track_id: str | None = Field(None, description="トラック(マスターも可)に挿す時")
+    clip_id: str | None = Field(None, description="クリップだけに挿す時。track_idとどちらか一方を指定する")
     type: Literal[tuple(SPEC["effects"])]
     id: str | None = None
     preset: str | None = Field(None, description="内蔵プリセット名")
@@ -515,10 +525,12 @@ class AddEffect(P):
 
 @command(AddEffect)
 def add_effect(doc, p):
-    """トラックにインサートエフェクトを追加する。autotune/distortion/bitcrusher/ott/pumpなど。"""
-    t, s = track(doc, p.track_id), SPEC["effects"][p.type]
+    """トラック(track_id)またはクリップ(clip_id)にインサートエフェクトを追加する。クリップのエフェクトはトラックのエフェクトより先に通る。autotune/distortion/bitcrusher/ott/pump/tape_stopなど。"""
+    if (p.track_id is None) == (p.clip_id is None): raise bad("track_id と clip_id のどちらか一方を指定してください")
+    t, s = track(doc, p.track_id) if p.track_id else clip(doc, p.clip_id), SPEC["effects"][p.type]
+    if p.clip_id and len(t.get("effects", ())) >= 32: raise bad("1つのクリップに挿せるエフェクトは32個までです")
     if p.preset and p.preset not in s["presets"]: raise bad(f"プリセットがありません: {p.preset}", {"available": list(s["presets"])})
-    i = unique_id(doc, p.id, "fx", {e for x in doc["tracks"].values() for e in x["effects"]})
+    i = unique_id(doc, p.id, "fx", {e for x in [*doc["tracks"].values(), *doc["clips"].values()] for e in x.get("effects", ())}); t.setdefault("effects", {})
     ids = [k for k, _ in ordered(t["effects"])]; ids.insert(len(ids) if p.index is None else p.index, i)
     t["effects"][i] = {"type": p.type, "order": 0, "bypass": p.bypass, "mix": p.mix, "params": {**(s["presets"][p.preset] if p.preset else {}), **check(s["params"], p.params, doc)}}
     for n, k in enumerate(ids): t["effects"][k]["order"] = n
@@ -552,6 +564,9 @@ class EffectRef(P):
 def remove_effect(doc, p):
     """エフェクトを削除する。"""
     _, t, _ = find_effect(doc, p.effect_id); del t["effects"][p.effect_id]
+    if "automation" not in t:  # クリップ。空なら元の形に戻す
+        if not t["effects"]: del t["effects"]
+        return
     for k in [k for k in t["automation"] if k.startswith(f"fx:{p.effect_id}:")]: del t["automation"][k]
 
 
@@ -675,6 +690,7 @@ def update_clip(doc, p):
         ok = ("audio",) if c["type"] == "audio" else ("midi", "instrument", "sampler")
         if track(doc, p.track_id)["type"] not in ok: raise bad("この種類のトラックへは移動できません")
         c["track_id"] = p.track_id
+        if c.get("effects"): assert_acyclic(doc)
     if c["type"] == "midi":
         if x := set(d) & {"offset", "gain_db", "fade_in", "fade_out", "reverse", "stretch", "pitch", "timebase"}: raise bad(f"MIDIクリップにない項目です: {sorted(x)}")
     if "start" in d: d["start"] = tick(d["start"])
@@ -704,7 +720,15 @@ def room_for(clips, count=1):
 def _copy_clip(doc, c, **kw):
     n = {**clone(c), **kw}; i = new_id("clp")
     if n["type"] == "midi": n["notes"] = {new_id("n"): v for v in n["notes"].values()}
-    doc["clips"][i] = n; return i
+    _fresh_fx(n); doc["clips"][i] = n; return i
+
+
+def _fresh_fx(c):
+    """写したクリップのエフェクトに新しいIDを振る。"""
+    if c.get("effects"): c["effects"] = {new_id("fx"): clone(e) for e in c["effects"].values()}
+
+
+def _keeps_end(e): return e["type"] != "tape_stop" or not e["params"].get("at_end", True)
 
 
 class DuplicateClips(P):
@@ -746,7 +770,7 @@ class SplitClip(P):
 
 @command(SplitClip)
 def split_clip(doc, p):
-    """クリップを1か所以上で分割する。"""
+    """クリップを1か所以上で分割する。クリップのエフェクトは両方に残る(終わりで止まるtape_stopは最後の1つだけ)。"""
     tm, out, cur = TempoMap(doc["tempo_map"]), [p.clip_id], p.clip_id
     clip(doc, cur)
     for t in sorted({tick(x) for x in p.ticks}):
@@ -765,10 +789,15 @@ def split_clip(doc, p):
         else:
             f = round((tm.to_sec(t) - tm.to_sec(c["start"])) * SR / c["stretch"])
             if not 0 < f < c["length"]: continue
+            room(600)
             nxt = {**c, "start": t, "length": c["length"] - f, "fade_in": 0}
             if c["reverse"]: c["offset"] += c["length"] - f
             else: nxt["offset"] = c["offset"] + f
             c["length"] = f; c["fade_out"] = 0
+        if fx := c.get("effects"):  # 終わりで止まる効果は、元の終わりを持つ右側だけに残す
+            room(300 + len(dumps(fx))); _fresh_fx(nxt); left = {k: e for k, e in fx.items() if _keeps_end(e)}
+            if left: c["effects"] = left
+            else: del c["effects"]
         cur = new_id("clp"); doc["clips"][cur] = nxt; out.append(cur)
     if len(out) == 1: raise bad("分割位置がクリップの範囲外です")
     return {"clip_ids": out}
@@ -809,6 +838,10 @@ def join_clips(doc, p):
     cs = sorted(((i, clip(doc, i)) for i in dict.fromkeys(p.clip_ids)), key=lambda x: x[1]["start"]); a = cs[0][1]
     if len(cs) < 2: raise bad("2つ以上のクリップを指定してください")
     if len({(c["track_id"], c["type"]) for _, c in cs}) > 1: raise bad("同じトラックのクリップだけ結合できます")
+    plain = lambda c, tail: [{k: v for k, v in e.items() if k != "order"} for _, e in ordered(c.get("effects", {})) if tail or _keeps_end(e)]
+    if any(plain(c, False) != plain(cs[-1][1], False) for _, c in cs): raise bad("エフェクトの設定が違うクリップは結合できません。設定をそろえるか、エフェクトを外してから結合してください")
+    if any(len(plain(c, True)) != len(plain(c, False)) for _, c in cs[:-1]): raise bad("途中にテープストップで止まるクリップがあるため、結合できません")
+    fx = clone(cs[-1][1].get("effects", {}))
     tm = TempoMap(doc["tempo_map"]); end = max(clip_end(c, tm) for _, c in cs); first = cs[0][0]
     if a["type"] == "midi":
         for _, c in cs:
@@ -826,6 +859,8 @@ def join_clips(doc, p):
             m = bounce_clips([c for _, c in cs], tm, a["name"] + " (結合)")
             doc["clips"][first] = make_audio(a["track_id"], m.id, a["start"], 0, m.frames, m.name, timebase=a["timebase"])
     for i, _ in cs[1:]: del doc["clips"][i]
+    doc["clips"][first].pop("effects", None)
+    if fx: doc["clips"][first]["effects"] = fx
     return {"clip_id": first}
 
 

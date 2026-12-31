@@ -1,5 +1,5 @@
 /** 達成判定の登録表。画面座標や表示文には依存せず、練習プロジェクトのIDと文書・発音の記録だけで決める。 */
-import type { AudioClip, Project, Track } from '@engine';
+import { automationAt, type AudioClip, type Project, type Track } from '@engine';
 import { AUDIBLE, covered } from './probe.ts';
 import { midiNotes, type Args, type Ctx, type Result, type Sound } from './types.ts';
 
@@ -165,7 +165,7 @@ export const CHECKS: Record<string, (c: Ctx, a: Args) => Result> = {
   send: (c, a) => { const s = Object.values(tr(c, a.track)?.sends ?? {}).find(x => x.target === id(c, a.to)), o = Object.entries(c.doc.tracks).find(([i, x]) => i !== id(c, a.track) && Object.keys(x.sends).length > Object.keys(c.base.doc.tracks[i]?.sends ?? {}).length); return s && s.level_db > -50 ? yes(`リバーブへ ${s.level_db.toFixed(1)} dBで送っています`) : no(s ? 'センド量を上げましょう' : o && `「${o[1].name}」に付きました。「${name(c.doc, id(c, a.track))}」の列を選んでから、もう一度行いましょう`); },
   mixChecked: (c, a) => {
     if (Object.values(c.doc.tracks).some(t => t.solo)) return no('ソロが残っています。解除してから全体を聴きましょう'); const u = Object.values(c.doc.tracks).find(t => t.mute); if (u) return no(`「${u.name}」がミュートされています。解除してから全体を聴きましょう`); const r = covered(c.p, 0, a.bars * 3840), pk = c.p.peak[c.refs.master] ?? 0;
-    return r > .95 && c.p.cover.has(a.bars * 16 - 1) && pk > AUDIBLE ? yes(`マスターの最大 ${(20 * Math.log10(pk)).toFixed(1)} dBFS。クリップ${pk > 1 ? 'あり(0 dBFSを超えました)。マスターのフェーダーを0 dBに下げ、先頭から聴き直すと直ります' : 'なし'}`) : no(r > 0 ? `${Math.round(r * 100)}% 再生しました${c.audio.playing ? '' : '。先頭に戻して、2小節を続けて再生しましょう'}` : undefined);
+    return r > .95 && c.p.cover.has(a.bars * 16 - 1) && pk > AUDIBLE ? yes(`マスターの最大 ${(20 * Math.log10(pk)).toFixed(1)} dBFS。クリップ${pk > 1 ? 'あり(0 dBFSを超えました)。マスターのフェーダーを0 dBに下げ、先頭から聴き直すと直ります' : 'なし'}`) : no(r > 0 ? `${Math.round(r * 100)}% 再生しました${c.audio.playing ? '' : `。先頭に戻して、${a.bars}小節を続けて再生しましょう`}` : undefined);
   },
 
   // ---- 10 AI ----
@@ -180,7 +180,47 @@ export const CHECKS: Record<string, (c: Ctx, a: Args) => Result> = {
   exportOptions: (c, a) => { const o = c.p.signals.exportOptions; if (c.ui.dialog?.type !== 'export' || !o) return no(); const bad = [o.range !== a.range && '範囲を「ループ範囲」に', o.format !== 'wav24' && '形式を「WAV 24bit PCM」に', o.sample_rate !== 48000 && 'サンプルレートを48000 Hzに', o.stems && '「トラックごとに書き出す」をオフに'].filter(Boolean); return bad.length ? no(`${bad.join('、')}しましょう`) : yes('ループ範囲 / WAV 24bit PCM / 48000 Hz'); },
   exported: c => c.vars.wav?.ok ? yes(c.vars.wav.text) : no(c.vars.wav?.text),
   reimported: c => { const r = result(c, x => x.path === '/media/import')?.result; if (!r) return no(); if (c.vars.same?.id !== r.id) return no(c.vars.wav?.url ? '読み込んだファイルを確かめています' : '先に書き出しを行いましょう'); if (!c.vars.same.ok || r.frames !== c.vars.wav?.frames) return no('別のファイルを読み込みました。書き出したWAVを選びましょう'); c.set('back', r.id); return yes('書き出したファイルを、同じ中身・同じ長さで読み込めました'); },
+
+  // ---- 12 オートメーション。点を変えると、それまでに聴いた記録は消える(store.ts) ----
+  lane: (c, a) => { const t = id(c, a.track), now = c.ui.showAutomation?.[t]; if (now === a.key) return yes(`「${PARAM[a.key]}」の欄が開きました`); const o = Object.entries(c.ui.showAutomation ?? {}).find(([i, k]) => k && i !== t && c.doc.tracks[i]); return no(now ? `欄が開きました。欄の左の選択を「${PARAM[a.key]}」に変えましょう` : o && `「${name(c.doc, o[0])}」の欄が開きました。「${name(c.doc, t)}」の「A」を押しましょう`); },
+  /** 3小節目の頭に、聴こえる高さの点が1つある */
+  autoPoint: (c, a) => {
+    const t = id(c, a.track), p = autoOf(c.doc, t, 'volume'), n = p.filter(inBar3), o = n.find(q => q.value >= -24 && q.value <= -3); if (o) return yes(`3小節目の頭に、${o.value.toFixed(1)} dBの点を置きました`);
+    return no(!p.length ? astray(c, t, 'volume') : !n.length ? '点の場所が違います。3小節目の頭まで、横へドラッグしましょう' : n[0].value < -24 ? '点が低すぎます。欄の上の方へドラッグしましょう' : '点が高すぎて、音が大きくなります。少し下へドラッグしましょう');
+  },
+  /** 始まりが小さく、3小節目に向かって少しずつ大きくなる線 */
+  fadeIn: (c, a) => {
+    const t = id(c, a.track), p = autoOf(c.doc, t, 'volume'); if (p.length < 2) return no(astray(c, t, 'volume') ?? (p.length ? undefined : '点がありません。前の手順に戻って、1つ目の点を置きましょう')); const [x, m, y] = [0, 3840, 7680].map(k => automationAt(p, k));
+    if (x > -36) return no('始まりがまだ大きめです。左端の点を、欄の下の方へドラッグしましょう'); if (y < -24) return no('3小節目の音が小さすぎます。3小節目の頭の点を、上へドラッグしましょう'); if (y > -3) return no('3小節目の音が大きすぎます。3小節目の頭の点を、少し下へドラッグしましょう');
+    return m >= x + 6 && m <= y - 3 ? yes(`${x.toFixed(1)} dBから ${y.toFixed(1)} dBへ、だんだん大きくなる線です`) : no('少しずつ大きくなる線になっていません。左端と3小節目の頭の、2つの点だけにしましょう');
+  },
+  /** 線のとおりに、始めが小さく、3小節目が大きく鳴った */
+  fadeHeard: (c, a) => { const f = CHECKS.fadeIn(c, a); if (!f.ok) return f; const t = id(c, a.track), x = loud(c, t, 1), y = loud(c, t, 8); if (c.audio.playing && c.doc.tracks[t]?.mute) return no(`「${name(c.doc, t)}」がミュートされています`); return x === undefined || y === undefined ? no(x === undefined && y === undefined ? undefined : '先頭から、3小節目まで続けて再生しましょう') : y > AUDIBLE && x < y * .25 ? yes('始めは小さく、3小節目で大きく鳴りました') : no('音の大きさの違いを確かめられませんでした。ミュートや音量を確かめて、もう一度再生しましょう'); },
+  /** 左から右へ動く線を作り、そのとおりに鳴った */
+  sweep: (c, a) => {
+    const t = id(c, a.track), p = autoOf(c.doc, t, 'pan'); if (!p.length) return no(astray(c, t, 'pan')); const [x, m, y] = [0, 3840, 7680].map(k => automationAt(p, k));
+    if (p.length < 2) return no(x < 0 ? '次は、3小節目の頭の上の方をクリックしましょう' : '次は、1小節目の左端の下の方をクリックしましょう');
+    if (x > -.5) return no('始まりの点を、もっと下へドラッグしましょう'); if (!p.some(q => inBar3(q) && q.value >= .5)) return no('右の点を、3小節目の頭の上の方に合わせましょう'); if (m > y - .2) return no('途中の点を消して、左端と3小節目の頭の2つだけにしましょう');
+    const l = c.p.level[`${t}:1`], r = c.p.level[`${t}:8`]; if (!l || !r) return no(l || r ? '先頭から、3小節目まで続けて再生しましょう' : '線ができました。先頭から再生して聴きましょう'); return l[0] > AUDIBLE && r[1] > AUDIBLE && l[0] > l[1] * 1.1 && r[1] > r[0] * 1.1 ? yes('左から右へ動いて鳴りました') : no('左右の違いを確かめられませんでした。ミュートを確かめて、もう一度再生しましょう');
+  },
+  /** 点を増やさずに、2小節目の頭へ動かした */
+  autoMoved: (c, a) => {
+    const t = id(c, a.track), p = autoOf(c.doc, t, 'pan'), o = autoOf(c.base.doc, t, 'pan'); if (p.length > o.length) return no('点が増えました。Ctrl+Zで戻してから、点の上を押してドラッグしましょう');
+    if (p.some(q => q.tick >= 2880 && q.tick <= 4800 && q.value >= .3 && !o.some(x => x.tick === q.tick))) return yes('点が動きました。右へ着くのが、1小節早くなります'); if (p.length < o.length) return no('点が消えました。Ctrl+Zで戻しましょう'); return no(JSON.stringify(p) !== JSON.stringify(o) ? 'もう少しです。2小節目の頭の、上の方まで動かしましょう' : astray(c, t, 'pan'));
+  },
+  autoRemoved: (c, a) => { const t = id(c, a.track), n = autoOf(c.doc, t, 'pan').length, o = autoOf(c.base.doc, t, 'pan').length; return n < o ? yes(n ? `点が${o}個から${n}個になりました` : '点が全部消えました。左右は、パンのつまみの値に戻ります') : no(n > o ? '点が増えました。Ctrl+Zで戻してから、点の真上をAlt+クリックしましょう' : astray(c, t, 'pan')); },
 };
+/** 判定が扱うオートメーションの対象の、画面での呼び名 */
+const PARAM: Record<string, string> = { volume: '音量', pan: 'パン' };
+const autoOf = (d: Project, t: string, k: string) => d.tracks[t]?.automation?.[k] ?? [];
+/** 3小節目の頭の、前後半小節 */
+const inBar3 = (q: { tick: number }) => q.tick >= 5760 && q.tick <= 9600;
+/** 案内した欄が閉じている時や、別の欄に点を置いた時の言葉 */
+const astray = (c: Ctx, t: string, k: string): string | undefined => {
+  for (const [i, x] of Object.entries(c.doc.tracks)) for (const q in x.automation ?? {}) if ((i !== t || q !== k) && JSON.stringify(x.automation[q]) !== JSON.stringify(autoOf(c.base.doc, i, q))) return i === t ? `「${PARAM[q] ?? '別の項目'}」に点が入りました。Ctrl+Zで戻し、欄の左の選択を「${PARAM[k]}」にしましょう` : `「${x.name}」に点が入りました。Ctrl+Zで戻し、「${name(c.doc, t)}」の欄に置きましょう`;
+  const now = c.ui.showAutomation?.[t]; return now === k ? undefined : now ? `欄の左の選択を「${PARAM[k]}」にしましょう` : `欄が閉じています。「${name(c.doc, t)}」の「A」を押し、「${PARAM[k]}」を選びましょう`;
+};
+const loud = (c: Ctx, t: string, beat: number) => { const x = c.p.level[`${t}:${beat}`]; return x && Math.max(...x); };
 /** 半拍ぶん(240tick刻みで2つ)以上の再生を「聴いた」とみなす */
 const HEAR = 2;
 /** 目的のトラックの代わりに動かされた、別のトラック */

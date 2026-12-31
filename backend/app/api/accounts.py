@@ -10,7 +10,7 @@ from .. import config, who
 from ..errors import AppError, bad, not_found
 from ..security import browser_only, cookie_name, host_ok, principal, same_origin, secure
 from ..services import accounts as A
-from ..services import quota
+from ..services import ai_models, llm, quota
 
 open_ = APIRouter(tags=["account"])                                        # ログイン前に使う
 router = APIRouter(tags=["account"])                                       # ログイン後に使う
@@ -32,7 +32,7 @@ def drop(res, *kinds: str):
 
 def session_info(r: Request) -> dict:
     u = principal(r); g = None if u else A.unseal("signup", r.cookies.get(cookie_name("signup")), A.SIGNUP_SEC)
-    return {"ok": True, "mode": "public", "user": view(u) if u else None, "signup": {"email": g["email"], "name": g["name"]} if g else None, "max_upload_mb": config.MAX_UPLOAD >> 20}
+    return {"ok": True, "mode": "public", "user": view(u) if u else None, "signup": {"email": g["email"], "name": g["name"]} if g else None, "max_upload_mb": config.MAX_UPLOAD >> 20, "vocal": config.VOCAL_FOR}
 
 
 def public_only(r: Request):
@@ -77,6 +77,18 @@ def signup(r: Request, b: SignupIn):
     res = JSONResponse({"ok": True}, 201); drop(res, "signup"); put(res, "session", A.issue(u.id, "session", ttl=A.SESSION_SEC)[1], A.SESSION_SEC); return res
 
 
+class WaitIn(BaseModel):
+    email: str = Field(max_length=254)
+    website: str = Field("", max_length=200, description="人には見えない欄。書かれていたら自動送信とみなして捨てる")
+
+
+@open_.post("/auth/waitlist", dependencies=[Depends(public_only), Depends(from_page)], status_code=202)
+def wait(b: WaitIn):
+    """招待を待つ人のメールアドレスを預かる。"""
+    if not b.website: A.join_waitlist(b.email)
+    return {"ok": True}
+
+
 @open_.post("/auth/logout", dependencies=[Depends(public_only), Depends(from_page)])
 def logout(r: Request):
     v = r.cookies.get(cookie_name("session"), ""); u = A.lookup("session", v); A.revoke("session", v)
@@ -87,7 +99,7 @@ def logout(r: Request):
 # ---- 自分のアカウント ----
 @router.get("/me")
 def me():
-    u = who.current(); return {**view(u), "mode": "public" if config.PUBLIC else "local", "storage": {"used": quota.used(fresh=True), "limit": quota.limit()}, "ai_key": A.key_hint(), "tokens": A.tokens() if config.PUBLIC else []}
+    u = who.current(); return {**view(u), "mode": "public" if config.PUBLIC else "local", "storage": {"used": quota.used(fresh=True), "limit": quota.limit()}, "ai_key": A.key_hint(), "ai_shared": {"used": ai_models.shared_used(), "limit": config.AI_SHARED_USER_USD} if getattr(llm.current(), "shared", False) else None, "tokens": A.tokens() if config.PUBLIC else []}
 
 
 @router.get("/me/id")
@@ -97,6 +109,7 @@ def me_id():
 
 
 class KeyIn(BaseModel): key: str = Field(min_length=1, max_length=300)
+class ModelIn(BaseModel): model: str = Field(min_length=1, max_length=100)
 class TokenIn(BaseModel): name: str = Field("", max_length=80)
 class LeaveIn(BaseModel): email: str = Field(max_length=320)
 class DisableIn(BaseModel): disabled: bool
@@ -106,6 +119,15 @@ class DisableIn(BaseModel): disabled: bool
 def put_key(b: KeyIn): A.set_key(b.key); return {"ai_key": A.key_hint()}
 @router.delete("/me/ai-key", dependencies=mine, status_code=204)
 def del_key(): A.drop_key()
+@router.put("/me/ai-model", dependencies=mine)
+def put_model(b: ModelIn):
+    """AIチャットで使うモデルを選ぶ。次の依頼から変わる。"""
+    if getattr(llm.current(), "shared", False) and b.model != ai_models.SHARED: raise AppError(403, "ai_own_key", "このモデルを使うには、自分のAPIキーの登録が必要です")
+    ai_models.choose(b.model); return {"model": b.model}
+@router.get("/me/ai-usage")
+def ai_usage():
+    """AIチャットで使ったトークン数と、料金の目安。モデルごと、今月と累計。"""
+    return ai_models.usage()
 @router.post("/me/tokens", dependencies=[Depends(public_only), *mine], status_code=201)
 def add_token(b: TokenIn):
     """MCP・REST用のトークンを作る。値を返すのはこの1回だけ。"""
@@ -129,6 +151,11 @@ def admin(): browser_only(); who.need_admin("利用者の管理")
 def users(): return {"users": A.users()}
 @router.patch("/admin/users/{i}", dependencies=[Depends(admin)])
 def disable(i: str, b: DisableIn): A.set_disabled(i, b.disabled); return {"ok": True}
+
+@router.get("/admin/waitlist", dependencies=[Depends(admin)])
+def waiting(): return {"waitlist": A.waitlist()}
+@router.delete("/admin/waitlist/{i}", dependencies=[Depends(admin)], status_code=204)
+def drop_waiting(i: str): A.drop_waiting(i)
 
 
 # ---- 規約 ----

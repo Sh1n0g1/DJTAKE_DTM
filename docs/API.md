@@ -9,9 +9,11 @@
 ### 公開モード ([DEPLOY.md](DEPLOY.md))
 `WAVEFORGE_SITE_URL` を設定すると、上のトークンは使えなくなり、利用者ごとのトークン(`djtk_…`、アカウントの画面で作る)かGoogleログインのCookieが必要になる。
 - 他人のものは、IDが合っていても404。素材・ジョブ・書き出し・プリセットなど全てに持ち主がある。講座の教材と内蔵音源だけは共通。
-- `GET /me` (容量・トークンの一覧)、`GET /me/id`。次はログインした画面からだけ: `PUT|DELETE /me/ai-key`、`POST /me/tokens`、`DELETE /me/tokens/{id}`、`POST /me/logout-all`、`DELETE /me` `{email}` (退会)。
-- 管理者だけ: `GET /admin/users`、`PATCH /admin/users/{id}` `{disabled}`、`data/import` からの取り込み、音源の導入。
-- `403 admin_only|browser_only|vocal_off`、`413 quota|too_large`、`429 too_many_jobs`。
+- `GET /me` (容量・トークンの一覧)、`GET /me/id`。次はログインした画面からだけ: `PUT|DELETE /me/ai-key`、`PUT /me/ai-model` `{model}`、`POST /me/tokens`、`DELETE /me/tokens/{id}`、`POST /me/logout-all`、`DELETE /me` `{email}` (退会)。
+- 待機リスト: `POST /auth/waitlist` `{email}` (ログイン不要。載っているかどうかに関わらず202)。
+- 管理者だけ: `GET /admin/users`、`PATCH /admin/users/{id}` `{disabled}`、`GET /admin/waitlist`、`DELETE /admin/waitlist/{id}`、`data/import` からの取り込み、音源の導入。
+- `403 admin_only|ai_own_key|browser_only|vocal_off`、`408 timeout`、`413 quota|too_large|too_heavy`、`422 too_long`、`429 too_many_jobs|ai_shared_limit`。
+- 管理者以外の1回の上限: 書き出し15分、解析10分、伸縮・切り出し・結合30分、1つの編集20秒、プロジェクト16MB、MIDI 1MB。JSONの本文は全員8MBまで。1人の同時要求は12件(重いものは2件)で、超えた分は順番を待つ。書き出しなどの処理は、1人につき1件ずつ動く。
 - ログイン: `GET /auth/login` → Google → `GET /auth/callback` → (初回だけ) `POST /auth/signup` `{password,name,agree}`。`POST /auth/logout`。規約は `/terms` と `/privacy`。
 
 ## 共通
@@ -35,7 +37,7 @@
 `GET|POST /projects` (POST: `{name,bpm,key,scale}`)、`GET /projects/{id}` → `{revision, saved_revision, document}`、`PATCH`、`DELETE`、
 `GET …/summary`、`POST …/save|undo|redo`、`GET|POST …/snapshots` (`{name}`)、`POST …/snapshots/{sid}/restore`、
 `GET …/history?limit&before&actor`、`GET …/history/{txn}`、`GET …/export-zip`、`POST /projects/import-zip` (multipart file)、
-`GET …/export-midi` (`?track_id=` で1トラックだけ。歌詞は音符と同じ位置の歌詞イベント、UTF-8)、`POST …/import-midi` (multipart file, `?start=tick`)、`PATCH …/tempo` `{bpm,tick?}`
+`GET …/export-midi` (`?track_id=` で1トラックだけ。歌詞は音符と同じ位置の歌詞イベント、UTF-8)、`POST …/import-midi` (multipart file, `?start=tick&set_tempo=true`。音色番号に合う音源を選び、CC 1/11/64/74、ベンド、音量・左右・残響も入る。`set_tempo` ならテンポ・拍子・マーカーも。応答の `import.tracks[]` に `{track_id, gm, level: exact・near・missing・none, instrument, notes, silent, replaced, not_installed}`)、`PATCH …/tempo` `{bpm,tick?}`
 
 ## Transport
 `GET …/transport`、`POST …/transport/play` `{position_ticks?}`、`…/stop`、`…/seek` `{position_ticks}`、`…/loop` `{enabled,start,end}`。
@@ -43,9 +45,10 @@
 
 ## Track / Clip / Note / Mixer
 `GET|POST /projects/{id}/tracks`、`GET|PATCH|DELETE /tracks/{id}`、`POST /tracks/{id}/duplicate|clips|effects|automation|sends`、
-`PATCH /tracks/{id}/volume|pan`、`GET|PATCH|DELETE /clips/{id}`、`POST /clips/{id}/split|duplicate|trim|normalize|pitch-shift|time-stretch|quantize|transpose|humanize`、
+`PATCH /tracks/{id}/volume|pan`、`GET|PATCH|DELETE /clips/{id}`、`POST /clips/{id}/effects|split|duplicate|trim|normalize|pitch-shift|time-stretch|quantize|transpose|humanize`、
 `GET /clips/{id}/notes?start&end&limit`、`POST /clips/{id}/notes` (1件)、`POST /clips/{id}/notes/batch` (`{time_unit:"ticks",ppq,notes}`)、`PATCH|DELETE /notes/{id}`、
 `GET /projects/{id}/mixer`、`PATCH|DELETE /effects/{id}`。引数は対応するコマンドの `parameters` と同じ(対象IDはURLから補う)。
+エフェクトはトラック(`track_id`)か1つのクリップ(`clip_id`)に挿す。音は クリップ → トラック → グループ/FX → マスター の順に通る。
 
 ## Media
 | | |
@@ -108,7 +111,7 @@ PATCH の op: `update`(`slices:[{id, start_frame?, end_frame?, name?, gain_db?, 
 ## Instruments (音源パック)
 | | |
 |---|---|
-| `GET /instruments?category&query` | `{instruments:[{id,name,name_ja,category:"acoustic"\|"guitar"\|"organ"\|"wind"\|"mallet"\|"drums"\|"chiptune"\|"future"\|"hyperpop"\|"user", tags, kind:"synth"\|"kit"\|"sampled", playable:"keys"\|"pads", version, status:"ready"\|"not_installed"\|"installing"\|"error", message, favorite, license}]}`。「ピコピコ」等でも検索可 |
+| `GET /instruments?category&query` | `{instruments:[{id,name,name_ja,category:"acoustic"\|"guitar"\|"organ"\|"strings"\|"wind"\|"mallet"\|"drums"\|"chiptune"\|"future"\|"hyperpop"\|"user", tags, kind:"synth"\|"kit"\|"sampled", playable:"keys"\|"pads", version, status:"ready"\|"not_installed"\|"installing"\|"error", message, favorite, license}]}`。「ピコピコ」等でも検索可 |
 | `GET /instruments/{id}` | 上記 + `params`(spec.jsonと同じParamDef形式の辞書), `defaults`, `macros:[{id,label,label_ja,min,max,default,unit}]`(macroもparamsと同じ名前空間), `pads:[{id,name,name_ja,note}]`, `manifest`(配布URL・SHA-256・作者・変更点) |
 | `PUT\|DELETE /instruments/{id}/favorite` | |
 | `POST /instruments/{id}/install` | `{archive?}` (data/import内の相対パス。省略時は公式URL) → Job |
@@ -127,8 +130,10 @@ PATCH の op: `update`(`slices:[{id, start_frame?, end_frame?, name?, gain_db?, 
 `POST /projects/{id}/render` `{format:"wav24"(既定)\|"wav16"\|"wav32f"\|"mp3"\|"flac", sample_rate, range:"project"\|"loop"\|"custom", start_tick?, end_tick?, track_ids?, include_tail:true, tail_sec?, copyright_holder?:"DJTAKE17", wait?:false}`、
 `…/render-preview` (同じ引数。mp3・既定で先頭30秒まで・`analysis` 付き)、`…/export-stems` (`track_ids?, include_master_fx?`)。
 → `Job = {id, project_id, kind, status:"queued"\|"running"\|"done"\|"error"\|"cancelled", progress, result, error}`。`result = {export_id, url, filename, duration_sec, sample_rate, frames, analysis, missing_assets, copyrights}`。
+`POST /projects/{id}/video` は曲名・作者・エコライザー・歌詞の入ったMP4(H.264/AAC、30fps)を作り、`Job` を返す。`{orientation:"landscape"|"portrait", style?:"circle"|"bars"|"clips", range, start_tick?, end_tick?, title?, author?, lyrics, lyrics_track_id?, artwork?, copyright_holder?}`。`artwork` はサムネ用の正方形の画像(JPEG/PNG/WebPのbase64。正方形でなければ中央を切り抜く)で、動画の最初の約1秒に曲名・作者と一緒に出し、エコライザーかクリップに変わる。画像は動画を作る間だけ使い、保存しない。`style` は中央の絵で、省略すると縦が円、横が棒のエコライザー。`clips` は、鳴っているクリップの波形と音符を流す(トラック順。複数なら1段を低くして全部を収める。ミュートとソロ外は出さない。歌詞が無い時は下まで広げる)。`title` と `author` は、省略するとプロジェクト名と利用者の名前、空文字なら出さない。歌詞は音符の `lyric` から作り、同じ時間に複数あれば歌詞の多いクリップを使う。範囲が曲の最後まで届かない時は、終わりの1秒で音と絵をフェードアウトする。公開モードの管理者以外は1回10分まで。`…/video-still` は同じ引数で、文字の配置を確かめる1枚(JPEG)をすぐ返す(棒の形は見本で、曲の音ではない。`cover:true` なら最初の画面)。
+`POST /projects/{id}/listen` はスマホの再生画面で聴くMP3(192kbps、曲全体)を用意し、`Job` を返す(`result = {export_id, url, revision, duration_sec, missing_assets, …}`)。曲が変わっていなければ前のものをすぐ `done` で返し、変わっていれば作り直して前のものを消す。`GET /exports` には出ない。`GET /exports/{id}?inline=true` で再生する。
 `copyrights = {export_id, url, filename}` は「ファイル名_copyrights.txt」(使った音源・歌声・素材の権利。プレビューには無い)。ステムではZIPの中に入る。作るのは `backend/app/services/rights.py`。
-`GET /jobs/{id}?wait=秒`(最大60)、`DELETE /jobs/{id}` で中止、`GET /exports/{id}` でダウンロード、`GET /exports?project_id`。
+`GET /jobs/{id}?wait=秒`(最大60)、`DELETE /jobs/{id}` で中止、`GET /exports/{id}` でダウンロード、`GET /exports?project_id&limit&offset` で一覧(新しい順。`{total, exports: [{id, filename, url, created_at, size, kind, duration_sec, project_id, project_name}]}`。`created_at` はUNIX秒、試聴用は出ない、曲を消しても残り `project_name` が `null` になる)、`DELETE /exports/{id}`、`DELETE /exports` (自分の書き出しを全て消す)。
 書き出したWAV・MP3・FLAC(ステムとスライスのZIP内も)には、制作ソフト名 `DJTK17-DTM` が入る(WAV: `ISFT`、MP3: `TSSE`、FLAC: `ENCODER`)。名前は `backend/app/services/tags.py` の `SOFTWARE`。
 
 ## Vocal (歌声)
@@ -148,7 +153,7 @@ PATCH の op: `update`(`slices:[{id, start_frame?, end_frame?, name?, gain_db?, 
 |---|---|
 | `GET /tutorial/materials` | `{materials:{five,clicks,tone,silence,hit,take: {media_id,name,frames,…}}}`。`five` は5音の正解位置 `sounds`、休み `rest`、雑音 `noise`、5分割になるしきい値の実測範囲 `threshold_range` を持つ |
 | `GET /tutorial/video` | 練習動画(WebM、音声2本) |
-| `POST /tutorial/projects` | `{lesson:"01"〜"11", version}` → `{id, lesson, refs, materials}`。準備済みの練習プロジェクトを作る。履歴は空から始まる |
+| `POST /tutorial/projects` | `{lesson:"01"〜"12", version}` → `{id, lesson, refs, materials}`。準備済みの練習プロジェクトを作る。履歴は空から始まる |
 | `GET /tutorial/projects` | 練習プロジェクトの一覧 |
 | `POST /tutorial/mcp-test` | MCPサーバーに実際に接続して `{ok, server, tools, message}` |
 | `POST /projects/{id}/duplicate` | `{name?, demo?}` → `{id, name, ids, refs}`。IDを全て振り直して複製する。`demo` はお手本用で、練習プロジェクトだけに使える |
@@ -164,11 +169,12 @@ PATCH の op: `update`(`slices:[{id, start_frame?, end_frame?, name?, gain_db?, 
 
 ## Preset / Chat
 `GET /presets?kind`、`POST /presets` `{kind:"effect:<type>"\|"synth"\|"sampler"\|"slicer", name, data}`、`DELETE /presets/{id}`。
-`GET /projects/{id}/chat` → `{messages:[{id,role,text,data,created_at}]}`、`POST` `{text, context:{track_id?,clip_id?,range?}}` → 追加された messages。
+`GET /projects/{id}/chat` → `{messages:[{id,role,text,data,created_at}]}`、`POST` `{text, context:{track_id?,clip_id?,range?}}` → 追加された messages。モデルが考えの要約を返した時は、返事の `data.thinking`(文字列、2万文字まで)に残る。
 AIの編集案は `data.proposal = {commands, preview:{results,changes,error?}, status:"pending"\|"applied"\|"rejected"\|"undone", transaction_id}`。
 歌声の案は `commands:[]` と `vocal:{style_id, voice, mute_source, clips:[{clip_id,name,start,notes,without_lyric,overlapped,lowest_pitch,highest_pitch}]}` を持つ。`apply` と `rerun` は裏で作り、応答に `job` が付く。その間は `status:"running"` と `job_id`、終わると `applied` と `result:{replaced,credit}`、失敗すると元の状態と `error`。
-`POST /projects/{id}/chat/{mid}/apply|reject|undo|rerun`、`DELETE /projects/{id}/chat`、`GET /ai/config` → `{provider, model, configured, adapters}` (キーは返さない)。
+`POST /projects/{id}/chat/{mid}/apply|reject|undo|rerun`、`DELETE /projects/{id}/chat`、`GET /ai/config` → `{provider, model, configured, adapters, shared, models:[{id,name,input,output,long_over,locked}]}` (キーは返さない。`models` は選べるモデルと100万トークンあたりのドル。Anthropic以外では空。`shared` はサーバーのキーで動く時で、`locked` のモデルは自分のキーが要る)。モデルは `PUT /me/ai-model` で選ぶ。
+`GET /me/ai-usage` → `{month, this_month:[…], total:[…]}`。各行は `{model,name,requests,input,output,cache_read,cache_write,usd}`。`input` はキャッシュ分を除く。`usd` は使った時の公開価格での目安で、単価が分からなければ `null`。月は日本時間で区切る。
 
 ## WebSocket `/ws/projects/{id}`
-サーバー→: `hello{revision}` / `patch{revision,patch,actor,label,kind,transaction_id}` / `transport{action:"play"|"stop"|"seek", position_ticks?}` / `job{job}` / `media{media}` / `slices{session_id,revision}` / `chat{}` / `instruments{instrument_id}`(導入の終了)。
+サーバー→: `hello{revision}` / `patch{revision,patch,actor,label,kind,transaction_id}` / `transport{action:"play"|"stop"|"seek", position_ticks?}` / `job{job}` / `media{media}` / `slices{session_id,revision}` / `chat{}` / `chat_thinking{text}`(AIが考えている間、要約を1区切りずつ) / `instruments{instrument_id}`(導入の終了)。
 ブラウザ→: `{type:"state", audio_enabled, playing, position_ticks}`。revisionが飛んだらプロジェクトを再取得する。

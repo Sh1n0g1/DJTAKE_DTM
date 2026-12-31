@@ -3,7 +3,7 @@
 patch: v=ボイス, b=ボイス合算後の歪み等, fx=空間系(dryで外れる), s=録音音源の再生設定。
 params[].bind: to=patch内のパス, mode=set(そのまま) / lin(基準値+k*(x-既定値)) / oct(基準値*2^(k*(x-既定値)))
 """
-import json, pathlib, re
+import hashlib, json, pathlib, re
 
 VERSION = "1.0.0"
 
@@ -84,6 +84,20 @@ synth("future.pad", "Cotton Pad", "コットンパッド", "future", ["ふわふ
       dict(v=dict(layers=[L("saw", .6), L("tri", .5, 12)], unison=5, detune=11, spread=1, center=.8, drift=.06, a=420, d=1500, s=.8, r=1100, lp0=2600, lp1=2600, res=.7, hp=80, gain=-9), b={}, fx=[dict(id="chorus", type="chorus", send=0, params=dict(rate=.45, depth=4, delay=14)), ROOM, PUMP]),
       common(dict(cutoff=f("Filter", "フィルター", 80, 18000, 2600, "Hz", [to("v.lp0"), to("v.lp1")], True), drift=f("Pitch Drift", "ピッチ揺れ", 0, .5, .06, "st", to("v.drift")), detune=f("Detune", "デチューン", 0, 30, 11, "cent", to("v.detune")), width=f("Width", "広がり", 0, 1, 1, "", to("v.spread")),
                   chorus_send=send("Chorus", "コーラス", "chorus", .5), ducking=duck(), reverb_send=send("Reverb Send", "響き", "reverb", .2)), 420, 1500, .8, 1100))
+# 母音の響き(声道の共鳴)は、音の高さによらず同じ周波数を強めるイコライザで作る。vowel: 0=アー 1=ウー
+def choir(id_, name, ja, tags, vowel):
+    fx = [dict(id="tract", type="eq", params=dict(low_freq=180, low_gain=-4, mid1_freq=760, mid1_gain=16, mid1_q=2.6, mid2_freq=1180, mid2_gain=13, mid2_q=4, high_freq=5200, high_gain=-12)), dict(id="air", type="eq", params=dict(mid1_freq=2850, mid1_gain=15, mid1_q=3.5, mid2_freq=1900, mid2_gain=-9, mid2_q=1.5)),
+          dict(id="chorus", type="chorus", send=0, params=dict(rate=.35, depth=5, delay=18)), dict(id="reverb", type="reverb", send=0, params=dict(decay=2.6, size=1, predelay=22, damping=5000))]
+    for eq, key, a, z in VOWEL: next(x for x in fx if x["id"] == eq)["params"][key] = a + (z - a) * vowel
+    synth(id_, name, ja, "future", ["合唱", "コーラス", "choir", "chorus", "声", "voice", "パッド", "pad", "ふわふわ", "壮大", *tags], ["vowel", "attack_ms", "chorus_send", "reverb_send"],
+          dict(v=dict(layers=[L("saw", 1)], unison=6, detune=17, spread=.9, center=.9, drift=.12, vib=.13, vib_rate=5.1, vib_delay=350, a=130, d=900, s=.9, r=380, lp0=4200, lp1=4200, res=.7, hp=70, gain=-21 - 1.5 * vowel), b={}, fx=fx),
+          common(dict(vowel=f("Vowel (Ah - Ooh)", "母音(アー〜ウー)", 0, 1, vowel, "", [to(f"fx.{eq}.{key}", "lin", z - a) for eq, key, a, z in VOWEL]), brightness=bright(2), drift=f("Pitch Drift", "ピッチ揺れ", 0, .5, .12, "st", to("v.drift")), detune=f("Detune", "人数感(ずれ)", 0, 30, 17, "cent", to("v.detune")), width=f("Width", "広がり", 0, 1, .9, "", to("v.spread")), vibrato=VIB(.13),
+                      chorus_send=send("Chorus", "コーラス", "chorus", .35), reverb_send=send("Reverb Send", "響き", "reverb", .3)), 130, 900, .9, 380))
+
+
+VOWEL = [("tract", "mid1_freq", 760, 360), ("tract", "mid2_freq", 1180, 780), ("tract", "mid2_gain", 13, 6), ("tract", "high_gain", -12, -20), ("air", "mid1_gain", 15, 2)]
+choir("choir.aah", "Synth Choir Aah", "合唱(アー)", ["アー", "aah"], 0)
+choir("choir.ooh", "Synth Choir Ooh", "合唱(ウー)", ["ウー", "ooh"], 1)
 synth("future.sub", "Soft Sub", "ソフトサブ", "future", ["ベース", "bass", "sub", "低音", "ふわふわ"], ["glide_ms", "warmth", "release_ms", "ducking"],
       dict(v=dict(layers=[L("sine", 1)], a=6, d=600, s=.9, r=70, mono=True, glide=45, gain=-7), b=dict(drive=2), fx=[PUMP]),
       common(dict(glide_ms=f("Glide", "グライド", 0, 1000, 45, "ms", to("v.glide")), warmth=f("Warmth", "倍音の温かさ", 0, 24, 2, "dB", to("b.drive")), ducking=duck()), 6, 600, .9, 70))
@@ -212,6 +226,121 @@ recorded("mallet.kalimba", "Kalimba", "カリンバ", "mallet", ["カリンバ",
 recorded("piano.honky", "Honky-tonk Piano", "ホンキートンクピアノ", "acoustic", ["ピアノ", "piano", "ホンキートンク", "レトロ", "古い", "生音"], "Piano/honky-tonk-piano.html",
          GH + "old-piano-FB/releases/download/2020-04-01/PianoFB-SFZ+FLAC-20200401.7z", "PianoFB 20200401.sfz", 35745634,
          "da35c93967c421b17f7219c12a37830ffd2b19f54f8a0a71203fc6161b079b45", "Piotr Barcz", (19, 108), -5)
+
+# ---- 弦楽器 (VSCO 2 Community Edition、CC0)。楽器別のアーカイブが無いので、版を固定した公式リポジトリから使うファイルだけを取り、1つずつ照合する ----
+# サイズ・SHA-256・鍵盤の割り当て・ループ点は shared/measure_strings.py の実測値
+VSCO, SRC = "6dd651d55dde97fd4028699be9d4481f26917891", json.loads(pathlib.Path(__file__).with_name("strings_source.json").read_text(encoding="utf-8"))
+
+
+def vsco(id_, name, ja, tags, parts, rng, gain, pv, changes=()):
+    """parts: (SFZ, 使う鍵盤の下端, 上端, 弱い録音の音量dB, 強い録音の音量dB)。複数なら、鍵盤で分けて1つの音源にまとめる。"""
+    used = [s for s, *_ in parts] + [f for s, lo, hi, *_ in parts for f, a, b, *_ in SRC["maps"][s] if b >= lo and a <= hi]
+    files = [[f, *SRC["files"][f]] for f in dict.fromkeys(used)]; name_of = lambda f: re.sub(r"[^A-Za-z0-9_-]", "_", f[:-4])
+    fix = {(k := name_of(f)): {"gain": round(v + t + g[top], 1), **SRC["zones"].get(k, {})} for s, lo, hi, *g in parts for f, a, b, v, t, top in SRC["maps"][s] if f in used}; sus = any("loop" in z for z in fix.values())
+    p = {**sampled(), "release": f("Release", "離鍵後の余韻", .2, 5, 1, "x", to("s.release"), True)}
+    out[id_] = dict(id=id_, name=name, name_ja=ja, category="strings", tags=["ストリングス", "strings", "弦", "弦楽器", "オーケストラ", "クラシック", "生音", *tags], kind="sampled", playable="keys", version="1.1.0", optional=True, range=list(rng), preview_note=pv, fix=fix,
+      patch=dict(s=dict(gain=gain, release=1), fx=[room]), params=p, macros=["brightness", "dynamics", "release", "reverb_send"],
+      license=dict(name="CC0 1.0", url=CC0, author="Versilian Studios LLC (Sam Gossner, Simon Dalzell)", attribution_required=False),
+      manifest=dict(version="1.1.0 (SFZ, 6dd651d)", page="https://versilian-studios.com/vsco-community/", license_page=f"https://github.com/sgossner/VSCO-2-CE/blob/{VSCO}/LICENSE", url=f"https://raw.githubusercontent.com/sgossner/VSCO-2-CE/{VSCO}/", filename="VSCO-2-CE", size=sum(n for _, n, _ in files),
+        sha256=hashlib.sha256("".join(f"{h}  {f}\n" for f, _, h in files).encode()).hexdigest(), sha256_measured_at="2026-12-31", sources=[dict(sfz=s, key_low=lo, key_high=hi) for s, lo, hi, *_ in parts], files=files,
+        changes=["44.1kHz/24bitから48kHz/32bit floatへ変換", "SFZを内部ゾーン定義へ変換", "同じ強さの録音どうしで、鍵盤ごとの音量のばらつきを減らした(強弱の差は変えていない)", *(["元のSFZに無いループを追加(録音の後半を0.5秒重ねてつなぐ)", "弱く弾いた録音の、立ち上がりの遅い頭を切り詰めた"] if sus else []), *(["音程が4centより大きくずれた録音を、実測値で平均律へ補正"] if any("tune" in z for z in fix.values()) else []), *changes]))
+
+
+SPLIT = "低音はチェロ合奏(〜A#3)、高音はバイオリン合奏(B3〜)の録音を並べて1つにした"
+vsco("strings.ensemble", "String Ensemble", "弦楽合奏", ["合奏", "ensemble", "バイオリン", "violin", "チェロ", "cello", "和音", "壮大", "ふわふわ"], [("CelloEnsSusVib.sfz", 36, 58, 3, 0), ("ViolinEnsSusVib.sfz", 59, 127, 1, 6)], (36, 88), -4, 64, [SPLIT])
+vsco("strings.violin", "Solo Violin", "バイオリン(独奏)", ["バイオリン", "ヴァイオリン", "violin", "独奏", "solo", "リード"], [("SViolinVib.sfz", 0, 127, 0, 0)], (55, 98), 0, 69)
+vsco("strings.cello", "Cello Section", "チェロ(合奏)", ["チェロ", "cello", "合奏", "低音"], [("CelloEnsSusVib.sfz", 0, 127, 3, 0)], (36, 79), -4, 48)
+vsco("strings.spiccato", "Strings Spiccato", "ストリングス(短く弾む)", ["スピッカート", "spiccato", "スタッカート", "staccato", "短い", "刻み", "バイオリン", "チェロ"], [("CelloEnsSpic.sfz", 36, 58, 4, 4), ("ViolinEnsSpic.sfz", 59, 127, 0, 0)], (36, 88), -3, 64, [SPLIT])
+vsco("strings.pizzicato", "Strings Pizzicato", "ストリングス(ピチカート)", ["ピチカート", "ピッツィカート", "pizzicato", "はじく", "ぽんぽん", "短い", "バイオリン", "チェロ"], [("CelloEnsPizz.sfz", 36, 58, 0, 0), ("ViolinEnsPizz.sfz", 59, 127, 0, 0)], (36, 88), -2, 64, [SPLIT])
+
+# ---- ダン・チャイン (VCSL、CC0)。ベトナムの箏で、琴に近い音。元の配布物にSFZが無いので、shared/measure_tranh.py の実測値から割り当てを作る ----
+VCSL, TR = "7f9e4b50cf48d03092cbcb8091c77bc67cd81409", json.loads(pathlib.Path(__file__).with_name("tranh_source.json").read_text(encoding="utf-8"))
+LAYERS, roots = {"mf": (1, 60, 12), "f": (61, 95, 5), "ff": (96, 127, 0)}, sorted({z[1] for z in TR["zones"]})  # 強さ: (下限, 上限, 音量dB)。録音の音量差(約13dB)は弾く強さの音量変化と二重になるので、境目でほぼ揃える
+low = {n: 0 if i == 0 else (roots[i - 1] + n) // 2 + 1 for i, n in enumerate(roots)}; high = {n: 127 if i == len(roots) - 1 else (n + roots[i + 1]) // 2 for i, n in enumerate(roots)}
+SFZ = "<group> ampeg_release=4 amp_veltrack=70\n" + "".join(f"<region> sample={rel} lokey={max(low[n], 40)} hikey={min(high[n], 88)} pitch_keycenter={n} lovel={LAYERS[v][0]} hivel={LAYERS[v][1]} offset={st} tune={ct} volume={round(LAYERS[v][2] + g, 1)}\n" for rel, n, v, st, ct, g in TR["zones"])
+files = [[f, *x] for f, x in TR["files"].items()]
+out["strings.dan_tranh"] = dict(id="strings.dan_tranh", name="Dan Tranh (Vietnamese Zither)", name_ja="ダン・チャイン(琴に近い音)", category="mallet", tags=["ダン・チャイン", "dan tranh", "琴", "箏", "こと", "koto", "和風", "和楽器", "ベトナム", "zither", "弦", "はじく", "生音"], kind="sampled", playable="keys", version="7f9e4b5", optional=True, range=[40, 88], preview_note=66,
+  patch=dict(s=dict(gain=4, release=1), fx=[room]), params={**sampled(), "release": f("Release", "離鍵後の余韻", .2, 5, 1, "x", to("s.release"), True)}, macros=["brightness", "dynamics", "release", "reverb_send"],
+  license=dict(name="CC0 1.0", url=CC0, author="Versilian Studios LLC (VCSL)", attribution_required=False),
+  manifest=dict(version="7f9e4b5", page="https://github.com/sgossner/VCSL", license_page=f"https://github.com/sgossner/VCSL/blob/{VCSL}/LICENSE", url=f"https://raw.githubusercontent.com/sgossner/VCSL/{VCSL}/", filename="VCSL", size=sum(n for _, n, _ in files),
+    sha256=hashlib.sha256("".join(f"{h}  {n}\n" for n, _, h in files).encode() + SFZ.encode()).hexdigest(), sha256_measured_at="2026-12-31", sfz="DanTranh.sfz", sfz_text=SFZ, files=files,
+    changes=["44.1kHz/24bitから48kHz/32bit floatへ変換", "元の配布物に無い鍵盤・強さの割り当てを追加", "音程が4centより大きくずれた録音を、実測値で平均律へ補正", "録音の頭の無音を切り詰めた", "鍵盤ごとの音量のばらつきと、強弱3段の音量差を減らした", "録音の範囲(B2〜B5)の外は、端の録音をE2〜E6まで伸ばした"]))
+
+# ---- 尺八 (独奏の録音から切り出したもの、CC BY 4.0)。1音ずつの録音は公開されていないので、shared/measure_shakuhachi.py の実測値で演奏から10音を切り出す(manifest.cuts) ----
+SH = json.loads(pathlib.Path(__file__).with_name("shakuhachi_source.json").read_text(encoding="utf-8")); mp3 = "Daiwa-gaku-For-the-article-honkyoku-shakuhachi-Bruno-Deschênes.mp3"; z = SH["zones"]
+lows = [55] + [(a["note"] + b["note"]) // 2 + 1 for a, b in zip(z, z[1:])]
+SFZ = "<group> ampeg_release=0.25 ampeg_attack=0.03 amp_veltrack=60\n" + "".join(f"<region> sample=note_{q['note']}.wav lokey={lo} hikey={hi - 1} pitch_keycenter={q['note']} tune={q['tune']} volume={q['gain']}\n" for q, lo, hi in zip(z, lows, [*lows[1:], 92]))
+out["wind.shakuhachi"] = dict(id="wind.shakuhachi", name="Shakuhachi", name_ja="尺八", category="wind", tags=["尺八", "しゃくはち", "shakuhachi", "和風", "和楽器", "笛", "竹", "管楽器", "木管", "生音"], kind="sampled", playable="keys", version="2023-05-05", optional=True, range=[55, 91], preview_note=69,
+  fix={f"note_{q['note']}": dict(loop=True, **{k: q[k] for k in ("loop_start", "loop_end", "loop_xfade", "loop_corr")}) for q in z},
+  patch=dict(s=dict(gain=6, release=1), fx=[room]), params={**sampled(), "release": f("Release", "離鍵後の余韻", .2, 5, 1, "x", to("s.release"), True), "reverb_send": send("Reverb Send", "響き", "reverb", .15)}, macros=["brightness", "dynamics", "release", "reverb_send"],
+  license=dict(name="CC BY 4.0", url="https://creativecommons.org/licenses/by/4.0/", author="Bruno Deschênes (演奏「Daiwa gaku」)", attribution_required=True),
+  manifest=dict(version="10.5281/zenodo.7902879", page="https://zenodo.org/records/7902879", url="https://zenodo.org/records/7902879/files/", filename="zenodo-7902879", size=SH["size"], sha256=hashlib.sha256((SH["sha256"] + json.dumps([q["cut"] for q in z]) + SFZ).encode()).hexdigest(), sha256_measured_at="2026-12-31",
+    sfz="Shakuhachi.sfz", sfz_text=SFZ, files=[[mp3, SH["size"], SH["sha256"]]], cuts={f"note_{q['note']}.wav": [mp3, *q["cut"]] for q in z},
+    changes=["演奏の録音(MP3)から、伸ばしている10音を切り出した", "音ごとに左右どちらか片方の録音だけを使い、モノラルにした", "48kHz/32bit floatへ変換", "鍵盤の割り当てとループを追加(0.2秒重ねてつなぐ)", "音程を実測値で平均律へ補正", "音ごとの音量を揃えた", "録音の無い高さは、近い録音の高さを変えて補った"]))
+
+# ---- 管楽器・コントラバス・鍵盤打楽器・パーカッション (VSCO 2 CEとVCSL、CC0)。割り当ては shared/measure_orchestra.py の実測値から作る ----
+ORCH = {k: v for n in ("orchestra", "more") for k, v in json.loads(pathlib.Path(__file__).with_name(n + "_source.json").read_text(encoding="utf-8")).items()}
+SF = lambda n, commit, author, **kw: (commit, commit[:7], author, f"https://github.com/sfzinstruments/{n}", dict(owner="sfzinstruments", **kw))
+REPO = {"VSCO-2-CE": (VSCO, "6dd651d", "Versilian Studios LLC (Sam Gossner, Simon Dalzell)", "https://versilian-studios.com/vsco-community/", {}), "VCSL": (VCSL, "7f9e4b5", "Versilian Studios LLC (VCSL)", "https://github.com/sgossner/VCSL", {}),
+        "ganjo": SF("ganjo", "ccff5cd5cd3b513873a48994c07724d9d3c39e1c", "itsclipping", file="LICENSE.md"), "jlearman.SteelDrum": SF("jlearman.SteelDrum", "dc15a36ad69a43b0d240fcbd0cc78fbc61b2b47e", "jlearman", name="Unlicense", url="https://unlicense.org/"),
+        "karoryfer.shinyguitar": SF("karoryfer.shinyguitar", "57243cca85277dbcc120ce17c6178032f93c80f3", "Karoryfer Samples (D. Smolken)"), "legato_vocal_tutorial": SF("legato_vocal_tutorial", "fac6461ee4c7f498b23246eced644616fa58d2ec", "Karoryfer Samples (Hadzi-Fia)")}
+# 1つのアーカイブで配られているもの(FreePats)。割り当ては自作のものに替える
+ARCHIVE = {"accordion": ("2024-03-29", "Jeff Stauffer, michael02022 (FreePats)", "https://github.com/freepats/button-accordion-HN", GH + "button-accordion-HN/releases/download/2024-03-29/ButtonAccordionHN-SFZ+FLAC-20240329.7z", 5018321, "e5326a8830f0358faa195609fd21d0c1dbab899e39bd7f44b1590ebf2ce5035e"),
+           "ocarina": ("2024-10-02", "Xavimart, Gonzalo, Roberto (FreePats)", FP + "Wind/ocarina.html", GH + "ocarina1/releases/download/2024-10-02/Ocarina-SFZ+FLAC-20241002.7z", 4363065, "e70ff0904b605a39c8d620bdbb5497a988d7d7b36338d0fb796e5a242fb33521")}
+
+
+def versilian(id_, name, ja, cat, tags, repo, sfz_text, changes, playable="keys", **kw):
+    if repo in ARCHIVE:
+        ver, author, page, url, size, sha = ARCHIVE[repo]
+        out[id_] = dict(id=id_, name=name, name_ja=ja, category=cat, tags=[*tags, "生音"], kind="sampled", playable=playable, version=ver, optional=True, **kw, license=dict(name="CC0 1.0", url=CC0, author=author, attribution_required=False),
+          manifest=dict(version=ver, page=page, url=url, filename=url.rsplit("/", 1)[1], size=size, sha256=sha, sha256_measured_at="2026-12-31", sfz="mapping.sfz", sfz_text=sfz_text, changes=["48kHz/32bit floatへ変換", *changes])); return
+    commit, ver, author, page, o = REPO[repo]; owner = o.get("owner", "sgossner"); files = [[f, *x] for f, x in ORCH[id_]["files"].items()]
+    out[id_] = dict(id=id_, name=name, name_ja=ja, category=cat, tags=[*tags, "生音"], kind="sampled", playable=playable, version=ver, optional=True, **kw, license=dict(name=o.get("name", "CC0 1.0"), url=o.get("url", CC0), author=author, attribution_required=False),
+      manifest=dict(version=ver, page=page, license_page=f"https://github.com/{owner}/{repo}/blob/{commit}/{o.get('file', 'LICENSE')}", url=f"https://raw.githubusercontent.com/{owner}/{repo}/{commit}/", filename=repo, size=sum(n for _, n, _ in files),
+        sha256=hashlib.sha256("".join(f"{h}  {n}\n" for n, _, h in files).encode() + sfz_text.encode()).hexdigest(), sha256_measured_at="2026-12-31", sfz="mapping.sfz", sfz_text=sfz_text, files=files, changes=["48kHz/32bit floatへ変換", *changes]))
+
+
+def orch(id_, name, ja, cat, tags, repo, rng, pv, release, changes=(), track=70, rev=0, own=True):
+    """rng: 音が出る鍵盤の範囲。録音の範囲より広い所は、端の録音を伸ばす。音量は、一番大きい録音が-3dBを超えないように決める。"""
+    q = ORCH[id_]; lo, hi = min(r[2] for r in q["rows"]), max(r[3] for r in q["rows"]); n = max([r[6] for r in q["rows"]])
+    text = f"<group> ampeg_release={release} amp_veltrack={track}\n" + "".join(f"<region> sample={f} lokey={rng[0] if a == lo else max(a, rng[0])} hikey={min(rng[1], 127 if b == hi else b)} pitch_keycenter={root} lovel={v} hivel={w} offset={st} tune={ct} volume={g}{f' seq_length={n} seq_position={s}' if s else ''}\n" for f, root, a, b, v, w, s, st, ct, g in q["rows"] if b >= rng[0] and a <= rng[1])
+    p = {**sampled(), "release": f("Release", "離鍵後の余韻", .2, 5, 1, "x", to("s.release"), True), "reverb_send": send("Reverb Send", "響き", "reverb", rev)}
+    versilian(id_, name, ja, cat, tags, repo, text, [*([] if not q["loops"] else ["元のSFZに無いループを追加(録音の後半を重ねてつなぐ)", "立ち上がりの遅い頭を切り詰めた"] if own else ["元のSFZのループの継ぎ目を、0.02秒重ねてつないだ"]), "強さの段ごとの音量を揃え、鍵盤ごとのばらつきを減らした", "音程が4centより大きくずれた録音を、実測値で平均律へ補正", "鍵盤の割り当てを作り直した", *changes],
+      range=list(rng), preview_note=pv, **({"fix": q["loops"]} if q["loops"] else {}), patch=dict(s=dict(gain=round(min(2, -3 - q["peak"]), 1), release=1), fx=[room]), params=p, macros=["brightness", "dynamics", "release", "reverb_send"])
+
+
+WW, BR, NOISY = ["管楽器", "木管", "オーケストラ", "クラシック"], ["管楽器", "金管", "ブラス", "brass", "オーケストラ"], "雑音の目立つ一番弱い段の録音は使わない"
+orch("wind.flute", "Flute", "フルート", "wind", ["フルート", "flute", "笛", *WW], "VSCO-2-CE", (60, 98), 76, .4)
+orch("wind.oboe", "Oboe", "オーボエ", "wind", ["オーボエ", "oboe", *WW], "VSCO-2-CE", (58, 91), 72, .4)
+orch("wind.bassoon", "Bassoon", "ファゴット", "wind", ["ファゴット", "バスーン", "bassoon", "低音", *WW], "VSCO-2-CE", (34, 77), 48, .4)
+orch("wind.trumpet", "Trumpet", "トランペット", "wind", ["トランペット", "trumpet", *BR], "VSCO-2-CE", (52, 86), 70, .35)
+orch("wind.trombone", "Trombone", "トロンボーン", "wind", ["トロンボーン", "trombone", *BR], "VSCO-2-CE", (34, 70), 53, .35, [NOISY])
+orch("wind.horn", "French Horn", "ホルン", "wind", ["ホルン", "horn", "french horn", "壮大", *BR], "VSCO-2-CE", (33, 79), 57, .45)
+orch("wind.tuba", "Tuba", "チューバ", "wind", ["チューバ", "tuba", "低音", *BR], "VSCO-2-CE", (29, 64), 41, .35, [NOISY])
+orch("strings.contrabass", "Solo Contrabass", "コントラバス(独奏)", "strings", ["コントラバス", "contrabass", "double bass", "低音", "弦", "弦楽器", "オーケストラ", "クラシック", "独奏"], "VSCO-2-CE", (24, 62), 40, .6)
+orch("bass.upright", "Upright Bass", "ウッドベース", "guitar", ["ウッドベース", "アップライトベース", "upright bass", "double bass", "ベース", "bass", "ジャズ", "jazz", "低音", "指弾き", "ピチカート"], "VSCO-2-CE", (24, 62), 40, .5, ["コントラバスのピチカートの録音を、ベースとして割り当てた"])
+orch("mallet.timpani", "Timpani", "ティンパニ", "mallet", ["ティンパニ", "timpani", "太鼓", "打楽器", "オーケストラ", "壮大"], "VSCO-2-CE", (36, 60), 45, 6)
+orch("mallet.marimba", "Marimba", "マリンバ", "mallet", ["マリンバ", "marimba", "木琴", "打楽器", "ぽこぽこ"], "VCSL", (36, 101), 65, 4)
+orch("mallet.glockenspiel", "Glockenspiel", "グロッケン(鉄琴)", "mallet", ["グロッケン", "鉄琴", "glockenspiel", "ベル", "bell", "キラキラ", "打楽器"], "VCSL", (60, 113), 84, 4, ["録音はG5〜C8。それより低い鍵盤は、一番低い録音の高さを下げて鳴らす"])
+orch("mallet.vibraphone", "Vibraphone", "ビブラフォン", "mallet", ["ビブラフォン", "vibraphone", "鉄琴", "ジャズ", "jazz", "ふわふわ", "打楽器"], "VCSL", (48, 93), 67, 1.2)
+# ---- 2026-12-31 追加分。測定は shared/measure_more.py ----
+orch("acoustic.harpsichord", "French Harpsichord", "チェンバロ", "acoustic", ["チェンバロ", "ハープシコード", "harpsichord", "cembalo", "バロック", "バッハ", "クラシック", "鍵盤"], "VCSL", (26, 88), 60, .12, ["強く弾いても音量があまり変わらない(本物と同じ)", "鍵盤を離した時の音は使わない"], track=20, rev=.12)
+orch("organ.accordion", "Button Accordion", "アコーディオン", "organ", ["アコーディオン", "accordion", "シャンソン", "ミュゼット", "ワルツ", "フォーク", "リード"], "accordion", (41, 84), 64, .13, ["鍵盤を離した時の音は使わない"], track=40, own=False)
+orch("wind.harmonica", "Chromatic Harmonica", "ハーモニカ", "wind", ["ハーモニカ", "harmonica", "ブルースハープ", "ブルース", "フォーク", "リード"], "VCSL", (46, 98), 72, .15, track=60, rev=.08)
+orch("wind.ocarina", "Ocarina", "オカリナ", "wind", ["オカリナ", "ocarina", "笛", "素朴", "癒やし", "土笛"], "ocarina", (60, 93), 79, .3, track=60, rev=.12, own=False)
+orch("guitar.banjo", "Guitar Banjo", "バンジョー", "guitar", ["バンジョー", "banjo", "カントリー", "country", "ブルーグラス", "bluegrass", "はじく", "弦"], "ganjo", (36, 76), 59, .25, ["1つの高さに何本もある録音から、長い順に2本までを交互に使う"])
+orch("mallet.steel_drum", "Steel Drum", "スチールドラム", "mallet", ["スチールドラム", "スティールパン", "steel drum", "steelpan", "カリブ", "トロピカル", "夏", "打楽器", "キラキラ"], "jlearman.SteelDrum", (55, 88), 72, 1.5, ["強さ5段のうち3段、1段につき2本までを使う"])
+orch("guitar.steel", "Archtop Acoustic Guitar", "アコギ(アーチトップ)", "guitar", ["ギター", "guitar", "アコギ", "アコースティック", "acoustic", "スチール弦", "弾き語り", "フォーク", "ジャズ", "jazz"], "karoryfer.shinyguitar", (35, 88), 55, .25, ["マイクで録った音だけを使う(ピックアップの音は使わない)", "強さ4段のうち上の3段を使う"])
+# 男声: 高さの違う2人ぶんの録音を左右に置いて、同時に鳴らす(エンジンは、左右が逆向きの組を一緒に鳴らす)
+V = ORCH["choir.male"]; rows = sorted(V["rows"], key=lambda q: q[1]); singer = lambda i, k, pan, ct: (lambda q: f"<region> sample={q[0]} key={k} pitch_keycenter={q[1]} offset={q[7]} tune={round(q[8] + ct, 1)} volume={q[9]} pan={pan}\n")(rows[i])
+near = lambda k: min(range(len(rows)), key=lambda i: abs(rows[i][1] - k)); T = "<group> ampeg_attack=0.05 ampeg_release=0.45 amp_veltrack=60\n" + "".join(singer(near(k), k, -65, -5) + singer(j if (j := near(k) + 1) < len(rows) else len(rows) - 2, k, 65, 5) for k in range(34, 68))
+versilian("choir.male", "Male Choir Aah", "男声合唱(アー)", "future", ["合唱", "コーラス", "choir", "chorus", "男声", "声", "voice", "アー", "aah", "低音", "壮大", "聖歌"], "legato_vocal_tutorial", T, ["1人の歌手の録音を、高さの違う2本ずつ左右に重ねて合唱にした", "元のSFZに無いループを追加(録音の後半を重ねてつなぐ)", "音程を実測値で平均律へ補正", "音ごとの音量を揃えた", "録音の範囲(C2〜A#3)の外は、端の録音を伸ばした"],
+  range=[34, 67], preview_note=48, fix=V["loops"], patch=dict(s=dict(gain=round(min(2, -3 - V["peak"]), 1), release=1), fx=[dict(id="chorus", type="chorus", send=0, params=dict(rate=.35, depth=5, delay=18)), dict(id="reverb", type="reverb", send=0, params=dict(decay=2.6, size=1, predelay=22, damping=5000))]),
+  params={**sampled(), "release": f("Release", "離鍵後の余韻", .2, 5, 1, "x", to("s.release"), True), "chorus_send": send("Chorus", "人数感(コーラス)", "chorus", .5), "reverb_send": send("Reverb Send", "響き", "reverb", .3)}, macros=["brightness", "dynamics", "chorus_send", "reverb_send"])
+K = ORCH["drums.percussion"]; T = "<group> loop_mode=one_shot amp_veltrack=70\n" + "".join(f"<region> sample={f} key={n} pitch_keycenter={n} lovel={v} hivel={w} lorand={a} hirand={b} offset={st} tune={ct} volume={g}\n" for f, n, v, w, a, b, st, ct, g in K["rows"])
+versilian("drums.percussion", "World Percussion", "パーカッション", "drums", ["パーカッション", "percussion", "打楽器", "ボンゴ", "コンガ", "シェイカー", "タンバリン", "カウベル", "トライアングル", "ウッドブロック", "ラテン", "ドラム"], "VCSL", T, ["GM配列のパッドに割り当てた", "音ごとの音量を揃えた", "録音の頭の無音を切り詰めた", "ウッドブロック(低)は、高い方の録音の高さを下げたもの", "マラカスは小さいシェイカーの録音で代用"], playable="pads",
+  patch=dict(s=dict(gain=0, choke=60), fx=[room]), params={**sampled(), "length": f("Length", "長さ", .05, 1, 1, "", to("s.length")), "variation": e("Variation", "打音の切替", ["random", "round_robin"], "random", to("s.variation"))}, macros=["tune", "length", "brightness", "reverb_send"],
+  pads=[dict(id=i, name=a, name_ja=b, note=n, sfz_key=n, **({"chokes": ["triangle"]} if i == "triangle_mute" else {"chokes": ["whistle_long"]} if i == "whistle_short" else {})) for n, i, a, b in K["pads"]])
 
 for i, d in out.items():
     assert len(d["macros"]) == 4 and all(m in d["params"] for m in d["macros"]), i

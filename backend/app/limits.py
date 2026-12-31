@@ -20,7 +20,7 @@ BODY_SEC = 60                            # 小さな本文を、わざとゆっ�
 EACH, HEAVY_EACH, HEAVY_ALL = 12, 2, 4   # 1人の同時の要求 / そのうち重いもの / 全員の重いもの
 UPLOAD = re.compile(r"/(media/(probe|import)|projects/import-zip)$")
 OTHER = ((re.compile(r"/recordings/[^/]+/chunks/[^/]+$"), 17 * MB), (re.compile(r"/import-midi$"), 21 * MB), (re.compile(r"/auth/"), 64 << 10))
-HEAVY = re.compile(r"/(analysis/\w+|import-midi|instruments/[^/]+/preview|slices/[^/]+/(preview|analyze)|media/[^/]+/(auto-slice|detect-\w+|slice|extract-audio)|slice-sessions/[^/]+/(reanalyze|auto-map|apply|export)|clips/[^/]+/normalize|auto-tune)$")
+HEAVY = re.compile(r"/(analysis/\w+|import-midi|instruments/[^/]+/preview|slices/[^/]+/(preview|analyze)|media/[^/]+/(auto-slice|detect-\w+|slice|extract-audio)|slice-sessions/[^/]+/(reanalyze|auto-map|apply|export)|clips/[^/]+/normalize|auto-tune|video-still|vocal/samples/[^/]+/[^/]+)$")
 _slots: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()   # イベントループ → 枠
 
 

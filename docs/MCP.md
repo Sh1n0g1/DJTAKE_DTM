@@ -197,7 +197,7 @@ E2Eは起動中のスタックに対して実行する。`WAVEFORGE_E2E_MCP_URL`
 | `get_mixer_state` | 参照 | 全チャンネルの音量・パン・エフェクト(パラメータ込み)・センドを返す。 |
 | `set_track_volume` | 編集・実行 | トラック音量を設定する。 |
 | `set_track_pan` | 編集・実行 | トラックのパンを設定する。 |
-| `add_effect` | 編集・実行 | インサートエフェクトを追加する。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。 |
+| `add_effect` | 編集・実行 | インサートエフェクトをトラック(`track_id`)か1つのクリップ(`clip_id`)に追加する。`tape_stop` をクリップに挿すと、その終わりで減速して止まる。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。 |
 | `update_effect` | 編集・実行 | エフェクトのパラメータ・Wet/Dry・バイパス・順番を変更する。 |
 | `remove_effect` | 削除を含む | エフェクトを削除する(undo可)。 |
 | `add_send` | 編集・実行 | リバーブなどのFXトラックへセンドを追加する。 |
@@ -210,6 +210,7 @@ E2Eは起動中のスタックに対して実行する。`WAVEFORGE_E2E_MCP_URL`
 | ツール | 種別 | 説明 |
 |---|---|---|
 | `render_preview` | 編集・実行 | mp3のプレビューを書き出し、解析値とURLを返す。既定は先頭30秒まで。編集結果の確認に使う。 |
+| `render_video` | 編集・実行 | 曲名・作者・エコライザー(か、鳴っているクリップ)・歌詞の入ったMP4動画を作る。縦か横を選べる。 |
 | `render_project` | 編集・実行 | プロジェクトを音声ファイルに書き出す。終わらなければ get_job_status で確認する。 |
 | `export_stems` | 編集・実行 | トラックごとの音声をZIPで書き出す。 |
 | `export_midi` | 参照 | プロジェクトのMIDIファイル(SMF)のダウンロードURLを返す。 |

@@ -232,3 +232,114 @@ def test_ambiguous_id(client):
     ids = [client.post(f"{V}/projects", json={}).json()["id"] for _ in range(2)]
     for i in ids: run(client, i, ("create_track", {"type": "audio", "id": "DUP"}))
     assert client.patch(f"{V}/tracks/DUP/volume", json={"volume_db": -3}).json()["error"]["code"] == "ambiguous_id"
+
+
+def test_listen(client, pid, upload):
+    """スマホの再生用。曲が同じなら使い回し、変わったら作り直して前のものを消す。"""
+    def go():
+        j = client.post(f"{V}/projects/{pid}/listen"); assert j.status_code == 202, j.text; j = j.json(); return (j["id"], (client.get(f"{V}/jobs/{j['id']}?wait=30").json() if j["id"] else j)["result"])
+    assert client.post(f"{V}/projects/{pid}/listen").status_code >= 400   # 空の曲は、理由を返して断る
+    m = upload(tone(440, 1.5)); run(client, pid, ("create_track", {"type": "audio", "id": "A"}), ("create_audio_clip", {"id": "c", "track_id": "A", "media_id": m["id"]}))
+    a, r = go(); assert a and 1.5 <= r["duration_sec"] < 20 and r["revision"] == client.get(f"{V}/projects/{pid}").json()["revision"]
+    p = client.get(r["url"] + "?inline=true", headers={"Range": "bytes=0-99"}); assert p.status_code == 206 and len(p.content) == 100 and p.headers["content-type"] == "audio/mpeg" and p.headers["content-disposition"].startswith("inline")
+    b, r2 = go(); assert b is None and r2["export_id"] == r["export_id"] and r["export_id"] not in [e["id"] for e in client.get(f"{V}/exports?project_id={pid}").json()["exports"]]
+    run(client, pid, ("update_clip", {"clip_id": "c", "gain_db": -6})); c, r3 = go(); assert c and r3["export_id"] != r["export_id"] and client.get(r["url"]).status_code == 404 and client.get(r3["url"]).status_code == 200
+    assert client.delete(f"{V}/projects/{pid}").status_code == 204 and client.get(r3["url"]).status_code == 404   # 曲を消すと一緒に消える
+
+
+def test_clip_effects(client, pid, upload):
+    """クリップだけに挿すエフェクト。編集・複製・分割・結合・書き出し・元に戻すで形が崩れないこと。"""
+    clips = lambda: doc(client, pid)["document"]["clips"]; m = upload(tone(440, 1, .25))
+    r = run(client, pid, ("create_track", {"type": "audio", "id": "A"}), ("create_track", {"type": "audio", "id": "B"}), ("create_audio_clip", {"id": "fxclip", "track_id": "A", "media_id": m["id"]}),
+        ("add_effect", {"clip_id": "fxclip", "type": "tape_stop", "id": "tape"}), ("add_effect", {"clip_id": "fxclip", "type": "lowpass", "id": "low", "index": 0, "params": {"freq": 900}})); assert r.status_code == 200, r.text
+    assert [k for k, _ in sorted(clips()["fxclip"]["effects"].items(), key=lambda x: x[1]["order"])] == ["low", "tape"]
+    assert client.get(f"{V}/effects/tape").json()["clip_id"] == "fxclip" and client.patch(f"{V}/effects/tape", json={"params": {"length": "1/8"}}).status_code == 200 and clips()["fxclip"]["effects"]["tape"]["params"]["length"] == "1/8"
+    for bad in ({}, {"clip_id": "fxclip", "track_id": "A"}): assert run(client, pid, ("add_effect", {**bad, "type": "eq"})).status_code == 422 or run(client, pid, ("add_effect", {**bad, "type": "eq"})).status_code == 400
+    assert run(client, pid, ("add_effect", {"clip_id": "fxclip", "type": "compressor", "params": {"sidechain": "A"}})).status_code >= 400   # 自分のトラックで自分を抑えるのは循環
+    x = dl(client, client.post(f"{V}/projects/{pid}/render", json={"wait": True, "format": "wav32f", "include_tail": False}).json())[0]; assert np.abs(x[-10:]).max() < .01 < .1 < np.abs(x[10000:20000]).max()
+    k = run(client, pid, ("duplicate_clips", {"clip_ids": ["fxclip"]})).json()["results"][0]["clip_ids"][0]; assert len(clips()[k]["effects"]) == 2 and not set(clips()[k]["effects"]) & {"low", "tape"}
+    run(client, pid, ("delete_clips", {"clip_ids": [k]})); ids = run(client, pid, ("split_clip", {"clip_id": "fxclip", "ticks": [960]})).json()["results"][0]["clip_ids"]
+    assert [sorted(e["type"] for e in clips()[i]["effects"].values()) for i in ids] == [["lowpass"], ["lowpass", "tape_stop"]]
+    run(client, pid, ("join_clips", {"clip_ids": ids})); assert sorted(e["type"] for e in clips()["fxclip"]["effects"].values()) == ["lowpass", "tape_stop"]
+    n = client.post(f"{V}/projects/{pid}/duplicate", json={}).json()["id"]; assert not set(next(iter(doc(client, n)["document"]["clips"].values()))["effects"]) & set(clips()["fxclip"]["effects"])
+    s = client.get(f"{V}/projects/{pid}/summary").json(); assert any(c.get("effects") for t in s["tracks"] for c in t["clips"])
+    e = list(clips()["fxclip"]["effects"]); run(client, pid, *[("remove_effect", {"effect_id": i}) for i in e]); assert "effects" not in clips()["fxclip"]
+    client.post(f"{V}/projects/{pid}/undo"); assert set(clips()["fxclip"]["effects"]) == set(e)
+    assert client.post(f"{V}/clips/fxclip/effects", json={"type": "reverb"}).status_code == 201
+
+
+def test_export_list(client, pid, upload):
+    """一覧には書き出したものだけが、日時・大きさ・曲名つきで出る。曲を消しても残る。"""
+    m = upload(tone(440, 1)); run(client, pid, ("create_track", {"type": "audio", "id": "A"}), ("create_audio_clip", {"id": "c", "track_id": "A", "media_id": m["id"]}))
+    j = client.post(f"{V}/projects/{pid}/render", json={"format": "mp3"}).json(); r = client.get(f"{V}/jobs/{j['id']}?wait=30").json()["result"]
+    from app.config import DATA
+    p = DATA / "exports" / "exp_try.wav"; p.write_bytes(b"x")
+    from app.models import ExportRow, Session
+    with Session() as s: owner = s.get(ExportRow, r["export_id"]).owner; s.add(ExportRow(id="exp_try", owner=owner, project_id=pid, filename="S preview.wav", path=p.name, mime="audio/wav", info={"preview": True})); s.commit()
+    get = lambda q="": client.get(f"{V}/exports?project_id={pid}{q}").json(); a = get(); assert a["total"] == 2 == len(a["exports"])
+    e = next(x for x in a["exports"] if x["id"] == r["export_id"]); assert e["size"] == len(client.get(e["url"]).content) and e["created_at"] > 1.7e9 and e["project_name"] == client.get(f"{V}/projects/{pid}").json()["document"]["name"] and e["duration_sec"] >= 1
+    assert [get(f"&limit=1&offset={i}")["exports"][0]["id"] for i in (0, 1)] == [x["id"] for x in a["exports"]] and get("&offset=2")["exports"] == []
+    client.delete(f"{V}/projects/{pid}"); e = get()["exports"]; assert len(e) == 2 and e[0]["project_name"] is None and client.get(r["url"]).status_code == 200
+    for x in e: client.delete(x["url"])
+    client.delete(f"{V}/exports/exp_try"); assert get()["total"] == 0
+
+
+def _mid(*tracks):
+    import io, mido
+    f = mido.MidiFile(ticks_per_beat=480, charset="utf-8")
+    for ms in tracks: tr = mido.MidiTrack(); f.tracks.append(tr); tr += ms
+    o = io.BytesIO(); f.save(file=o); return o.getvalue()
+
+
+def test_midi_curve():
+    """間引いても、元の階段からの誤差は決めた幅に収まる。"""
+    import random
+    from app.services.midi_io import _curve
+    r = random.Random(1); ev, t, v = [(0, 127)], 0, 64
+    for _ in range(3000): t += r.choice([1, 5, 10, 10, 600]); v = max(0, min(127, v + r.randint(-6, 6))); ev.append((t, v))
+    pts = _curve(ev, .75); x, y = [p["tick"] for p in pts], [p["value"] for p in pts]; last = dict(ev); assert x == sorted(set(x))
+    assert max(abs(float(np.interp(a, x, y)) - b) for a, b in last.items()) <= .7501
+    ks = sorted(last); assert all(abs(float(np.interp(b - 2, x, y)) - last[a]) <= .7501 for a, b in zip(ks, ks[1:]) if b - a > 120)   # 長く空く所は、直前の値のまま待つ
+    assert len(_curve([(i * 10, i // 4) for i in range(400)], .75)) < 10   # なだらかな変化は、わずかな点で足りる
+
+
+def test_gm_table():
+    from app.services import gm, instruments
+    assert len(gm.GM) == 128 and {x[2] for x in gm.GM} == {"exact", "near", "missing"}
+    from app.config import SPEC
+    for en, ja, _, c in gm.GM: assert en and ja and c and all(x[6:] in SPEC["synth"]["presets"] if x.startswith("synth:") else instruments.get_pack(x) for x in c)
+    for have in ({int(x) for x in SPEC["drumkit"]}, *({p["note"] for p in instruments.get_pack(i)["pads"]} for i in ("drums.muldjord", "drums.pop"))): assert all(gm.drum(n, have) in have for n in range(27, 88))
+
+
+def test_midi_import_percussion(client, pid, monkeypatch):
+    """生ドラムに無い打楽器だけを、パーカッションのトラックに分ける。どちらにも無い音は、近い音にする。"""
+    import mido
+    from app.services import instruments
+    ready = {"drums.muldjord", "drums.percussion"}; monkeypatch.setattr(instruments, "status", lambda i: {"status": "ready" if i in ready else "not_installed", "message": None}); M = mido.Message
+    def run(*notes):
+        data = _mid([m for n in notes for m in (M("note_on", note=n, velocity=90, channel=9, time=0), M("note_off", note=n, channel=9, time=240))]); rows = client.post(f"{V}/projects/{pid}/import-midi", files={"file": ("a.mid", data)}).json()["import"]["tracks"]; d = client.get(f"{V}/projects/{pid}").json()["document"]
+        return [(x["instrument"], x["replaced"], x["silent"], sorted(n["pitch"] for c in d["clips"].values() if c["track_id"] == x["track_id"] for n in c["notes"].values())) for x in rows]
+    assert run(36, 60, 56, 65, 81) == [("MuldjordKit", 1, 0, [36, 50, 56]), ("World Percussion", 0, 0, [60, 81])] and run(60) == [("World Percussion", 0, 0, [60])] and run(36) == [("MuldjordKit", 0, 0, [36])]
+    ready.discard("drums.percussion"); assert run(60) == [("MuldjordKit", 1, 0, [50])]
+
+
+def test_midi_import_sounds(client, pid, monkeypatch):
+    """音色番号から音源を選び、音量・左右・残響・CC・ベンド・拍子・遅いテンポも入る。"""
+    import mido
+    from app.services import instruments
+    ready = {"strings.harp", "wind.recorder", "wind.clarinet", "drums.muldjord", "kawaii.bell"}; monkeypatch.setattr(instruments, "status", lambda i: {"status": "ready" if i in ready else "not_installed", "message": None})
+    M, X = mido.Message, mido.MetaMessage; note = lambda p, t=0, d=480, c=0: [M("note_on", note=p, velocity=90, channel=c, time=t), M("note_off", note=p, channel=c, time=d)]
+    data = _mid([M("control_change", control=7, value=64, channel=1), X("set_tempo", tempo=6_000_000), X("time_signature", numerator=3, denominator=4), X("marker", text="A"), X("set_tempo", tempo=500_000, time=960)],
+        [X("track_name", name="Track 2"), M("program_change", program=73), M("control_change", control=91, value=127), M("control_change", control=10, value=127), M("control_change", control=11, value=40), *note(62, 0, 1920), M("control_change", control=11, value=100), *note(74)],
+        [X("track_name", name="こと"), M("program_change", program=107, channel=1), *note(60, c=1), M("program_change", program=11, channel=1), M("control_change", control=101, value=0, channel=1), M("control_change", control=100, value=0, channel=1), M("control_change", control=6, value=12, channel=1), M("pitchwheel", pitch=4096, channel=1), *note(72, c=1)],
+        [*note(36, c=9), *note(54, c=9)], [M("program_change", program=0, channel=3), *note(60, c=3)], [*note(60, c=4)])
+    r = client.post(f"{V}/projects/{pid}/import-midi?set_tempo=true&start=960", files={"file": ("a.mid", data)}).json(); rows = r["import"]["tracks"]; d = client.get(f"{V}/projects/{pid}").json()["document"]; T = [d["tracks"][x["track_id"]] for x in rows]
+    assert [(x["gm"], x["level"], x["instrument"], x["name"]) for x in rows] == [("Flute", "near", "Clarinet", "フルート"), ("Koto", "near", "Concert Harp", "こと (琴)"), ("Vibraphone", "near", "Sugar Bell", "こと (ビブラフォン)"), ("Drums", "exact", "MuldjordKit", "ドラム"), ("Acoustic Grand Piano", "near", "Electric Keys", "グランドピアノ 1"), ("Acoustic Grand Piano", "none", "Electric Keys", "グランドピアノ 2")]
+    assert rows[3]["replaced"] == 1 and rows[3]["silent"] == 0 and rows[4]["not_installed"] == "Upright Piano KW" and rows[0]["silent"] == 0   # リコーダーに出せない低い音があるので、クラリネット
+    assert T[0]["pan"] == 1 and T[0]["instrument"]["params"]["reverb_send"] == .35 and abs(T[1]["volume_db"] + 11.9) < .1 and T[4]["volume_db"] == 0
+    C = {c["track_id"]: c for c in d["clips"].values()}; cc = lambda i: C[rows[i]["track_id"]]["cc"]; assert all(c["start"] == 960 for c in C.values())
+    assert [(p["tick"], p["value"]) for p in cc(0)["11"]] == [(0, 40), (3839, 40), (3840, 100)] and [p["value"] for p in cc(2)["bend"]][-1] == 6 and not cc(4)
+    assert sorted(n["pitch"] for n in C[rows[3]["track_id"]]["notes"].values()) == [36, 42]
+    assert [(p["tick"], p["bpm"]) for p in d["tempo_map"]][-2:] == [(960, 10), (2880, 120)] and d["time_signatures"][-1] == {"tick": 960, "num": 3, "den": 4} and [m["name"] for m in d["markers"].values()] == ["A"] and r["import"]["tempo_limited"] == 0
+    r = client.post(f"{V}/projects/{pid}/import-midi", files={"file": ("a.mid", _mid([M("control_change", control=7, value=127), M("note_on", note=60, velocity=90), M("control_change", control=7, value=0, time=960), M("control_change", control=10, value=0), M("note_off", note=60, time=960)]))}).json()
+    au = client.get(f"{V}/projects/{pid}").json()["document"]["tracks"][r["import"]["tracks"][0]["track_id"]]["automation"]; assert [(p["tick"], p["value"]) for p in au["volume"]] == [(0, 0), (1919, 0), (1920, -96)] and au["pan"][-1]["value"] == -1

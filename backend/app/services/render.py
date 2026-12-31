@@ -7,16 +7,17 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 import soxr
+from sqlalchemy import select
 
 from .. import who
 from ..config import DATA, RENDER_JS, RENDER_SEC, SR
 from ..dsp.analysis import metrics
 from ..errors import AppError, bad
-from ..models import ExportRow, Session, new_id
-from . import media, projects, quota, rights, tags
+from ..models import ExportRow, JobRow, Session, new_id
+from . import jobs, media, projects, quota, rights, tags
 from .timeutil import TempoMap, project_end
 
-MIME = {"wav": "audio/wav", "mp3": "audio/mpeg", "flac": "audio/flac", "zip": "application/zip", "mid": "audio/midi", "txt": "text/plain"}
+MIME = {"wav": "audio/wav", "mp3": "audio/mpeg", "flac": "audio/flac", "zip": "application/zip", "mid": "audio/midi", "txt": "text/plain", "mp4": "video/mp4"}
 TIMEOUT = 3600
 
 
@@ -62,7 +63,7 @@ def render_docs(doc: dict, outputs: list[dict], start=0, end: int | None = None,
 def render_doc(doc, out_path, start=0, end=None, tail=0.0) -> dict: return render_docs(doc, [{"path": str(out_path)}], start, end, tail)
 
 
-def encode(src: Path, dst_base: Path, fmt: str, rate: int) -> tuple[Path, int, np.ndarray]:
+def encode(src: Path, dst_base: Path, fmt: str, rate: int, kbps=320) -> tuple[Path, int, np.ndarray]:
     """float32 48kHz → 指定形式。長さは round(秒×rate) サンプルちょうどに揃える。返り値の配列は解析用の元信号。"""
     x, _ = sf.read(src, dtype="float32", always_2d=True); y, n = x, len(x)
     if rate != SR:
@@ -77,7 +78,7 @@ def encode(src: Path, dst_base: Path, fmt: str, rate: int) -> tuple[Path, int, n
     else:
         if rate > 48000: raise bad("MP3は48kHzまでです")
         out = dst_base.with_suffix(".mp3"); tmp = dst_base.with_suffix(".tmp.wav"); sf.write(tmp, np.clip(y, -1, 1), rate, subtype="PCM_24")
-        media.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(tmp), "-c:a", "libmp3lame", "-b:a", "320k", *tags.MP3_ARGS, str(out)]); tmp.unlink()
+        media.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(tmp), "-c:a", "libmp3lame", "-b:a", f"{kbps}k", *tags.MP3_ARGS, str(out)]); tmp.unlink()
     return out, n, x
 
 
@@ -112,11 +113,12 @@ def frame_range(doc, range_: str, a, b) -> tuple[int, int]:
 def tail_seconds(doc) -> float:
     """残響とディレイの設定から余韻の長さを見積もる。"""
     t = 0.5
-    for tr in doc["tracks"].values():
-        for e in tr["effects"].values():
+    for x in [*doc["tracks"].values(), *doc["clips"].values()]:
+        for e in x.get("effects", {}).values():
             if e["bypass"]: continue
             if e["type"] == "reverb": t = max(t, e["params"].get("decay", 2) * 1.1)
             elif e["type"] == "delay": t = max(t, min(10, -3 / np.log10(max(.05, e["params"].get("feedback", .35))) * .4))
+    for tr in doc["tracks"].values():
         t = max(t, min(5, ((tr["instrument"] or {}).get("params") or {}).get("release", 0) / 1000 + .3)) if (tr["instrument"] or {}).get("type") != "pack" else max(t, 2)
     return min(15.0, float(t))
 
@@ -140,6 +142,32 @@ def project_job(pid: str, o: dict, preview=False):
             return {**x, **res, **({} if preview else {"copyrights": add_rights(doc, x["filename"], s, e, o, pid)})}
         finally: tmp.unlink(missing_ok=True)
     return run
+
+
+def listen(pid: str) -> dict:
+    """スマホの再生画面で聴くMP3。曲が変わっていなければ前に作ったものを返し、変わっていれば作り直す(残すのは1曲に1つ)。返り値はJobと同じ形。"""
+    rev, doc = projects.load(pid)
+    def mine(s): return [e for e in s.scalars(select(ExportRow).where(ExportRow.project_id == pid, ExportRow.owner == who.uid())) if (e.info or {}).get("kind") == "listen"]
+    with Session() as s:
+        for e in mine(s):
+            if e.info["revision"] == rev and (DATA / "exports" / e.path).is_file(): return {"id": None, "project_id": pid, "kind": "listen", "status": "done", "progress": 1.0, "result": {"export_id": e.id, "url": f"/api/v1/exports/{e.id}", "filename": e.filename, **e.info}, "error": None}
+        for j in s.scalars(select(JobRow).where(JobRow.project_id == pid, JobRow.owner == who.uid(), JobRow.kind == "listen", JobRow.status.in_(["queued", "running"]))):
+            if j.params.get("revision") == rev: return jobs.to_dict(j)
+    a, b = frame_range(doc, "project", None, None); quota.spend((b - a) * 8, False)
+    def run(progress, cancelled):
+        xid = new_id("exp"); tmp = DATA / "tmp" / f"{xid}.wav"
+        try:
+            r = render_docs(doc, [{"path": str(tmp)}], a, b, tail_seconds(doc), lambda p: progress(p * .95), cancelled); rate = min(doc["sample_rate"], 48000)
+            out, n, _ = encode(tmp, DATA / "exports" / xid, "mp3", rate, 192); info = {"kind": "listen", "revision": rev, "duration_sec": round(n / rate, 6), "missing_assets": r["missing_assets"]}
+            x = add_export(out, f"{doc['name']}{out.suffix}", pid, info)
+            with Session() as s:
+                old = [e for e in mine(s) if e.id != x["export_id"]]; paths = [e.path for e in old]
+                for e in old: s.delete(e)
+                s.commit()
+            for p in paths: (DATA / "exports" / p).unlink(missing_ok=True)
+            quota.forget(); return {**x, **info}
+        finally: tmp.unlink(missing_ok=True)
+    return jobs.submit("listen", run, pid, {"revision": rev})
 
 
 def stems_job(pid: str, o: dict):

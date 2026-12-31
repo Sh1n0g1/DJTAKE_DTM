@@ -65,11 +65,11 @@ class AudioClient {
   private get tm() { return this.audTm ?? tempo(); }
   /** 音源の定義(音量の測定用) */
   get definitions() { return this.defMap; }
-  /** 再生位置(拍)を保ったまま、鳴らす文書を差し替える。nullで編集中の曲に戻る。ノートとテンポが同じなら、ミュートと音量だけを送る */
+  /** 再生位置(拍)を保ったまま、鳴らす文書を差し替える。nullで編集中の曲に戻る。ノートとテンポが同じなら、ミュート・音量・エフェクトの差だけを送る */
   audition(d: Project | null) {
     const was = this.aud, now = d ?? doc(); if (was === d) return; const at = this.tick(), old = JSON.stringify((was ?? doc())?.tempo_map); this.aud = d; this.audTm = d ? new TempoMap(d.tempo_map) : null; if (!now) return;
     if (was && d && was.clips === d.clips && was.loop === d.loop && old === JSON.stringify(d.tempo_map) && Object.keys(was.tracks).join() === Object.keys(d.tracks).join()) {
-      const ops = Object.keys(d.tracks).flatMap(i => (['mute', 'volume_db'] as const).filter(k => was.tracks[i][k] !== d.tracks[i][k]).map(k => [['tracks', i, k], was.tracks[i][k], d.tracks[i][k]])); if (ops.length) this.post({ t: 'patch', ops }); return;
+      const ops = Object.keys(d.tracks).flatMap(i => (['mute', 'volume_db', 'effects'] as const).filter(k => was.tracks[i][k] !== d.tracks[i][k]).map(k => [['tracks', i, k], was.tracks[i][k], d.tracks[i][k]])); if (ops.length) this.post({ t: 'patch', ops }); return;
     }
     this.post({ t: 'doc', doc: now }); this.loadAll(); if (old !== JSON.stringify(now.tempo_map)) this.seek(at);
   }

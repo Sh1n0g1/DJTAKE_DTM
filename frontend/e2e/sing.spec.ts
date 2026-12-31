@@ -23,6 +23,6 @@ test('歌詞を書いて歌声を作り、曲に入れる', async ({ app }) => {
   // 動かしても、歌の頭(余白の後)が拍に揃う
   const c2 = v2[0][1], lead = (await api('GET', '/media?vocal=true')).media.find((m: any) => m.id === c2.media_id).vocal.lead_frames, head = (k: any) => k.start + (lead - k.offset) / 48000 / .4 * 960; expect(Math.abs(head(c2))).toBeLessThan(2);
   await page.keyboard.press('Escape'); const y = await page.getByTestId('arrangement').evaluate((e, ts) => { let q = 0; for (const [, t] of ts as any) q += t; return q; }, Object.entries(d.tracks).filter(([i, t]: any) => i !== c.track_id && t.order < d.tracks[c.track_id].order).map(([i, t]: any) => [i, t.height]));
-  await page.getByTestId('arrangement').dragTo(page.getByTestId('arrangement'), { sourcePosition: { x: 60, y: y + 30 }, targetPosition: { x: 260, y: y + 30 } }); const m1 = (await vox())[0][1]; expect(m1.start).toBeGreaterThan(400); expect(Math.abs(head(m1) / 240 - Math.round(head(m1) / 240))).toBeLessThan(.01);
+  await page.getByTestId('arrangement').dragTo(page.getByTestId('arrangement'), { sourcePosition: { x: 60, y: y + 30 }, targetPosition: { x: 260, y: y + 30 } }); await expect.poll(async () => (await vox())[0][1].start).toBeGreaterThan(400); const m1 = (await vox())[0][1]; expect(Math.abs(head(m1) / 240 - Math.round(head(m1) / 240))).toBeLessThan(.01);
   await api('POST', `/projects/${pid}/commands`, { commands: [{ type: 'delete_clips', parameters: { clip_ids: [v2[0][0]] } }] }); await page.goto('about:blank'); for (const m of media) await api('DELETE', `/media/${m}`);
 });

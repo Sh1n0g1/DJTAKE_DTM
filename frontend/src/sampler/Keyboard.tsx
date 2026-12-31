@@ -9,6 +9,7 @@ import { padsOf } from './pads.ts';
 import { allNotesOff, playable, press, release, setTyping, setVelocity, shiftOctave, usePlay } from './play.ts';
 import { KEY_OFFSET, PAD_KEYS } from './util.ts';
 import { HelpButton } from '../tutorial/HelpButton.tsx';
+import { Spinner } from '../components/Spinner.tsx';
 
 const capOf = (code: string) => ({ Comma: ',', Period: '.', Slash: '/', Semicolon: ';' } as Record<string, string>)[code] ?? code.replace(/^(Key|Digit)/, '');
 const editing = (e: KeyboardEvent) => { const t = e.target as HTMLElement; return t.isContentEditable || /^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === 'INPUT' && !/^(range|checkbox|radio|button)$/.test((t as HTMLInputElement).type)); };
@@ -55,7 +56,7 @@ export function Keyboard() {
         {!pads && <><button className="btn" aria-label={t('オクターブを下げる')} onClick={() => shiftOctave(-1)}>−</button><span className="num w-7 text-center" data-testid="octave">C{octave}</span><button className="btn" aria-label={t('オクターブを上げる')} onClick={() => shiftOctave(1)}>＋</button></>}
         <button className="btn ml-auto" title={t('すべての音を止める')} onClick={() => { allNotesOff(); audio.panic(); }}>{t('消音')}</button><HelpButton panel="keyboard" /></div>
       <label className="flex items-center gap-2"><span className="lbl">{t('強さ')}</span><input type="range" min={1} max={127} value={velocity} data-tour="kb:velocity" aria-label={t('ベロシティ')} className="flex-1 min-w-0" onChange={e => setVelocity(+e.target.value)} /><span className="num w-6 text-right">{velocity}</span></label>
-      <span className="lbl truncate">{!ok ? t('音源トラックを選ぶと演奏できます') : busy ? t('読み込み中… {n}', { n: busy }) : tr!.name}</span></div>
+      {ok && !!busy && <Spinner size={12} />}<span className="lbl truncate">{!ok ? t('音源トラックを選ぶと演奏できます') : busy ? t('読み込み中… {n}', { n: busy }) : tr!.name}</span></div>
     <div ref={box} className={'flex-1 min-w-0 relative touch-none ' + (ok ? '' : 'opacity-40')} onPointerDown={glide}>
       {pads ? <div className="h-full p-1 grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(1, pads.length > 10 ? Math.ceil(pads.length / 2) : pads.length)},minmax(0,1fr))` }}>{pads.map((p, i) => <div key={p.id} data-key={p.note} data-flat="1" className={`rounded-[3px] border px-1 flex items-center justify-center gap-1 overflow-hidden cursor-pointer ${down[p.note] ? 'bg-accent text-app border-accent' : 'bg-panel border-grid'}`}>{typing && PAD_KEYS[i] && <span className="num text-[10px] opacity-70">{capOf(PAD_KEYS[i])}</span>}<span className="truncate">{p.name}</span></div>)}</div>
         : <>{whites.map((n, i) => <div key={n} data-key={n} title={name(n)} className="absolute top-0 bottom-0 border-r border-[#A387A4] flex flex-col justify-end items-center text-[9px] leading-tight text-[#3F223F] rounded-b-[2px] cursor-pointer" style={{ left: `${i * kw}%`, width: `${kw}%`, background: down[n] ? '#00FFE1' : roots.has(n) ? '#F0C876' : covered(n) ? '#EBF0F2' : '#BCA7BD' }}><b className="font-semibold">{caps.get(n)}</b><span>{n % 12 === 0 || doremi ? name(n) : ' '}</span></div>)}

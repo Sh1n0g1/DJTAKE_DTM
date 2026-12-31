@@ -5,8 +5,8 @@ import { fail, setUI, toast, ui } from './ui.ts';
 
 export interface Command { type: string; parameters: Record<string, any> }
 export interface ExecResult { revision: number; transaction_id: string | null; results: any[]; changes: PatchOp[] }
-interface State { id: string | null; revision: number; savedRevision: number; doc: Project | null; connected: boolean; historyTick: number; chatTick: number; mediaTick: number; /** チュートリアルの練習用なら、そのレッスン番号 */ practice: string | null }
-export const useProject = create<State>(() => ({ id: null, revision: 0, savedRevision: 0, doc: null, connected: false, historyTick: 0, chatTick: 0, mediaTick: 0, practice: null }));
+interface State { id: string | null; revision: number; savedRevision: number; doc: Project | null; connected: boolean; /** 曲を開いている途中 */ opening: boolean; historyTick: number; chatTick: number; mediaTick: number; /** チュートリアルの練習用なら、そのレッスン番号 */ practice: string | null }
+export const useProject = create<State>(() => ({ id: null, revision: 0, savedRevision: 0, doc: null, connected: false, opening: false, historyTick: 0, chatTick: 0, mediaTick: 0, practice: null }));
 export const doc = () => useProject.getState().doc!;
 let tmDoc: unknown, tmVal: TempoMap;
 /** 現在のテンポマップ(文書が変わるまで使い回す) */
@@ -47,8 +47,10 @@ function connect(id: string, g: number) {
   };
   w.onclose = () => { if (g !== gen) return; useProject.setState({ connected: false }); setTimeout(() => { if (g === gen) renewSession().catch(e => { if (e?.code === 'login') gen++; /* ログアウト・停止: つなぎ直さない */ }).finally(() => g === gen && connect(id, g)); }, Math.min(8000, 500 * 2 ** retry++)); };
 }
+let loads = 0;
 export async function openProject(id: string) {
-  const r = await api.get(`/projects/${id}`); const g = ++gen; ws?.close();
+  const n = ++loads; useProject.setState({ opening: true });
+  const r = await api.get(`/projects/${id}`).finally(() => { if (n === loads) useProject.setState({ opening: false }); }); const g = ++gen; ws?.close();
   useProject.setState(s => ({ id, practice: r.practice ?? null, doc: r.document, revision: r.revision, savedRevision: r.saved_revision, historyTick: s.historyTick + 1, chatTick: s.chatTick + 1 }));
   localStorage.setItem('waveforge-last', id);
   setUI({ trackId: null, clipIds: [], noteIds: [], range: null, samplerId: null, zoneId: null, scrollTick: 0, scrollY: 0 });

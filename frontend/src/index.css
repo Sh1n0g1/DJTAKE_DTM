@@ -15,7 +15,13 @@
   button:disabled { opacity: .4; cursor: not-allowed; }
   * { scrollbar-width: thin; scrollbar-color: #604961 transparent; }
 }
+@keyframes spin-ring { to { transform: rotate(360deg); } }
+@keyframes fade-late { from { opacity: 0; } to { opacity: 1; } }
+@keyframes spin-pulse { 50% { opacity: .35; } }
 @layer components {
+  .spinner { display: inline-block; flex-shrink: 0; border-radius: 50%; border-style: solid; border-color: var(--color-grid); border-top-color: var(--color-accent); animation: spin-ring .8s linear infinite; }
+  .late { animation: fade-late .15s .2s both; }
+  @media (prefers-reduced-motion: reduce) { .spinner { border-color: var(--color-accent); animation: spin-pulse 1.6s ease-in-out infinite; } }
   .btn { @apply inline-flex items-center justify-center gap-1 h-6 px-2 rounded-[3px] bg-bar border border-grid whitespace-nowrap; }
   .btn:hover:not(:disabled) { background: #583059; }
   .btn.on { background: var(--color-sel); border-color: var(--color-accent); }

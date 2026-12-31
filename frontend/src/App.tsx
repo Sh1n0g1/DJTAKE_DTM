@@ -4,6 +4,7 @@ import { useSession } from './account/session.ts';
 import { api, ensureSession } from './api/client.ts';
 import { audio } from './audio/engine.ts';
 import { ContextMenuHost, Splitter, Toasts } from './components/controls.tsx';
+import { Opening, Spinner } from './components/Spinner.tsx';
 import { AudioEditor } from './editors/AudioEditor.tsx';
 import { History } from './editors/History.tsx';
 import { Lyrics } from './editors/Lyrics.tsx';
@@ -15,6 +16,7 @@ import { Compose } from './compose/Compose.tsx';
 import { composeOnBoot } from './compose/store.ts';
 import { Course } from './course/Course.tsx';
 import { courseOnBoot } from './course/store.ts';
+import { Effects } from './effects/Effects.tsx';
 import { useT } from './i18n.ts';
 import { InstrumentBrowser } from './sampler/InstrumentBrowser.tsx';
 import { Keyboard } from './sampler/Keyboard.tsx';
@@ -33,6 +35,7 @@ import { Guide } from './tutorial/Guide.tsx';
 import { HelpButton } from './tutorial/HelpButton.tsx';
 import { resumeOnBoot } from './tutorial/store.ts';
 import { LessonList, Welcome } from './tutorial/Welcome.tsx';
+import { PhoneBar } from './phone/PhoneBar.tsx';
 import { newProject, openProject, useProject } from './stores/project.ts';
 import { setUI, ui, useUI, type LowerTab, type RightTab } from './stores/ui.ts';
 
@@ -56,11 +59,11 @@ export function App() {
   const start = () => { setErr(null); boot().catch(e => setErr(e.message)); };
   useEffect(() => { start(); const f = () => { void audio.enable().catch(() => {}); }; addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', f); }; }, []);
   if (login) return <Login />;
-  if (!ready) return <div className="h-full grid place-items-center">{err ? <div className="flex flex-col gap-3 items-center"><p>{t('サーバーに接続できません')}: {err}</p><button className="btn" onClick={start}>{t('再接続')}</button></div> : <p className="text-dim">{t('プロジェクトを読み込んでいます…')}</p>}</div>;
+  if (!ready) return <div className="h-full grid place-items-center">{err ? <div className="flex flex-col gap-3 items-center"><p>{t('サーバーに接続できません')}: {err}</p><button className="btn" onClick={start}>{t('再接続')}</button></div> : <div role="status" className="flex flex-col gap-3 items-center text-dim"><Spinner size={40} />{t('プロジェクトを読み込んでいます…')}</div>}</div>;
   const Lower = { mixer: Mixer, audio: AudioEditor, piano: PianoRoll, sampler: SamplerPanel, spectrum: Spectrum, spectrogram: Spectrogram, history: History }[s.lowerTab];
   const Right = { media: MediaBrowser, instruments: InstrumentBrowser, chat: Chat }[s.rightTab];
   return <div className="h-full flex flex-col" onContextMenu={e => { if (!(e.target as HTMLElement).closest('input,textarea,[data-selectable]')) e.preventDefault(); }}>
-    <MenuBar /><Transport />
+    <PhoneBar /><MenuBar /><Transport />
     <div className="flex-1 min-h-0 flex">
       {s.showLeft && <><aside className="bg-panel overflow-auto shrink-0" style={{ width: s.leftW }}><Inspector /></aside><Splitter dir="x" onDrag={d => setUI({ leftW: clamp(ui().leftW + d, 170, 420) })} /></>}
       <main className="flex-1 min-w-0 flex flex-col"><Arrangement /></main>
@@ -71,6 +74,6 @@ export function App() {
       <div role="tablist" className="flex bg-bar shrink-0 overflow-x-auto">{LOWER.map(([k, n]) => <button key={k} role="tab" data-tour={'lower:' + k} aria-selected={s.lowerTab === k} className={'tab ' + (s.lowerTab === k ? 'on' : '')} onClick={() => setUI({ lowerTab: k })}>{t(n)}</button>)}{!s.showLyrics && <button className="btn !h-5 ml-auto self-center shrink-0" onClick={() => setUI({ showLyrics: true })}>{t('歌詞一覧を表示')}</button>}<HelpButton panel={'lower:' + s.lowerTab} /></div><div className="flex-1 min-h-0 min-w-0 flex flex-col"><Lower /></div></section>
       {s.showLyrics && <><Splitter dir="x" onDrag={d => setUI({ lyricsW: clamp(ui().lyricsW - d, 180, 700) })} /><aside className="bg-panel shrink-0 flex flex-col min-h-0" style={{ width: s.lyricsW, maxWidth: '45%' }}><Lyrics /></aside></>}</div></>}
     {s.showKeyboard && <Keyboard />}
-    <Course /><Compose /><Guide /><Slicer /><Dialogs /><LessonList /><Welcome /><ContextMenuHost /><Toasts />
+    <Course /><Compose /><Effects /><Guide /><Slicer /><Dialogs /><LessonList /><Welcome /><ContextMenuHost /><Opening /><Toasts />
   </div>;
 }

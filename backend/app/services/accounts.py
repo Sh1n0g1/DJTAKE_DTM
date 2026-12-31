@@ -3,6 +3,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import shutil
 import threading
@@ -12,11 +13,12 @@ from urllib.parse import urlencode
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from .. import config, who
 from ..config import DATA
 from ..errors import AppError, bad, not_found
-from ..models import AuthRow, ChatRow, ExportRow, JobRow, KeyRow, MediaRow, PresetRow, ProjectRow, RecordingRow, Session, SliceSessionRow, SnapshotRow, TransactionRow, TutorialRow, UserRow, new_id
+from ..models import AiChoiceRow, AiSharedRow, AiUsageRow, AuthRow, ChatRow, ExportRow, JobRow, KeyRow, MediaRow, PresetRow, ProjectRow, RecordingRow, Session, SliceSessionRow, SnapshotRow, TransactionRow, TutorialRow, UserRow, WaitRow, new_id
 from ..websocket.hub import hub
 
 TERMS_VERSION = "2026-12-30"          # legal/ の本文を変えたら、この日付も変える
@@ -98,7 +100,35 @@ def signup(g: dict, password: str, name: str) -> UserRow:
         # 管理者は、ローカルで使っていた頃のデータをそのまま引き継ぐ
         admin = bool(config.ADMIN_EMAIL) and g["email"] == config.ADMIN_EMAIL and not s.get(UserRow, who.LOCAL)
         u = UserRow(id=who.LOCAL if admin else new_id("usr"), google_sub=g["sub"], email=g["email"], name=clean(name) or g["name"], admin=admin, terms_version=TERMS_VERSION)
-        s.add(u); s.commit(); return u
+        s.query(WaitRow).filter(WaitRow.email == g["email"]).delete(); s.add(u); s.commit(); return u
+
+
+# ---- 待機リスト ----
+WAIT_MAX, WAIT_HOUR, WAIT_SEC = 5000, 300, 365 * 86400   # 全体の件数、全員で1時間に受け付ける数、残しておく期間。1人あたりの回数は、送信元が分かる手前のnginxで絞る
+EMAIL = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}")
+
+
+def join_waitlist(email: str):
+    """登録済みでも同じ返事をする(そのアドレスが載っているかを、他人に教えない)。確認のメールは送らない。"""
+    email = email.strip().lower()
+    if len(email) > 254 or not EMAIL.fullmatch(email): raise bad("メールアドレスの形を確認してください")
+    with _lock, Session() as s:
+        if _limited("wait", WAIT_HOUR, 3600) or s.scalar(select(func.count()).select_from(WaitRow)) >= WAIT_MAX: raise AppError(429, "too_many", "いまは受け付けできません。時間をおいてお試しください")
+        _tries.setdefault("wait", []).append(time.time())
+        if s.scalars(select(WaitRow.id).where(WaitRow.email == email)).first() or s.scalars(select(UserRow.id).where(UserRow.email == email)).first(): return
+        s.add(WaitRow(id=new_id("wai"), email=email))
+        try: s.commit()
+        except IntegrityError: s.rollback()
+
+
+def waitlist() -> list[dict]:
+    with Session() as s: return [{"id": r.id, "email": r.email, "created_at": r.created_at} for r in s.scalars(select(WaitRow).order_by(WaitRow.created_at))]
+
+
+def drop_waiting(i: str):
+    with Session() as s:
+        if not s.query(WaitRow).filter(WaitRow.id == i).delete(): raise not_found("待機リスト", i)
+        s.commit()
 
 
 # ---- ログイン状態とトークン ----
@@ -185,7 +215,7 @@ def purge_data(user_id: str):
         exps = s.scalars(select(ExportRow.path).where(own(ExportRow))).all(); recs = s.scalars(select(RecordingRow.id).where(own(RecordingRow))).all()
         for m in (TransactionRow, SnapshotRow, TutorialRow, ChatRow):
             for i in range(0, len(pids), 500): s.query(m).filter(m.project_id.in_(pids[i:i + 500])).delete()
-        for m in (ProjectRow, MediaRow, ExportRow, RecordingRow, JobRow, PresetRow, SliceSessionRow): s.query(m).filter(own(m)).delete()
+        for m in (ProjectRow, MediaRow, ExportRow, RecordingRow, JobRow, PresetRow, SliceSessionRow, AiUsageRow, AiSharedRow): s.query(m).filter(own(m)).delete()
         s.commit()
     projects.forget(pids)
     for m in meds: media.remove_files(m)
@@ -201,7 +231,7 @@ def delete_account(user_id: str):
         if u.admin or u.id == who.LOCAL: raise AppError(403, "protected", "管理者のアカウントは画面から消せません")
         u.disabled = True; s.commit()   # 先に止めて、消している間の書き込みを防ぐ
     revoke_all(user_id, "session", "token"); purge_data(user_id)
-    with Session() as s: s.query(KeyRow).filter(KeyRow.user_id == user_id).delete(); s.query(UserRow).filter(UserRow.id == user_id).delete(); s.commit()
+    with Session() as s: s.query(KeyRow).filter(KeyRow.user_id == user_id).delete(); s.query(AiChoiceRow).filter(AiChoiceRow.user_id == user_id).delete(); s.query(UserRow).filter(UserRow.id == user_id).delete(); s.commit()
 
 
 def users() -> list[dict]:
@@ -225,10 +255,10 @@ def set_disabled(user_id: str, on: bool):
 def sweep():
     now = time.time()
     with Session() as s:
-        s.query(AuthRow).filter(AuthRow.expires_at < now).delete()
-        old = [e for e in s.scalars(select(ExportRow).where(ExportRow.created_at < now - 3 * 86400)) if (e.info or {}).get("preview") or (e.info or {}).get("kind") == "slice_preview"]
+        s.query(AuthRow).filter(AuthRow.expires_at < now).delete(); s.query(WaitRow).filter(WaitRow.created_at < now - WAIT_SEC).delete()
+        old = [e for e in s.scalars(select(ExportRow).where(ExportRow.created_at < now - 3 * 86400)) if (e.info or {}).get("preview") or (e.info or {}).get("kind") == "slice_preview" or (e.info or {}).get("kind") == "listen" and e.created_at < now - 30 * 86400]
         for e in old: s.delete(e)
         s.commit(); alive = set(s.scalars(select(UserRow.id))) | {who.LOCAL, who.SHARED}
-        lost = {o for m in (ProjectRow, MediaRow, ExportRow, RecordingRow, JobRow, PresetRow, SliceSessionRow) for o in s.scalars(select(m.owner).distinct())} - alive
+        lost = {o for m in (ProjectRow, MediaRow, ExportRow, RecordingRow, JobRow, PresetRow, SliceSessionRow, AiUsageRow, AiSharedRow) for o in s.scalars(select(m.owner).distinct())} - alive
     for e in old: (DATA / "exports" / e.path).unlink(missing_ok=True)
     for u in lost: purge_data(u)   # 退会の瞬間に動いていた処理が、後から書いた分

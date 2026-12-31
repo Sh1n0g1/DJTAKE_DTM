@@ -50,6 +50,9 @@ fx = {
  "ott": ("OTT Multiband", "OTTマルチバンド", {"depth": f("Depth", "デプス", 0, 1, .5), "time": f("Time", "タイム", .1, 4, 1, "x", True), "low": f("Low", "Low", -24, 24, 0, "dB"),
     "mid": f("Mid", "Mid", -24, 24, 0, "dB"), "high": f("High", "High", -24, 24, 0, "dB"), "output": f("Output", "出力", -36, 12, -6, "dB")}),
  "pump": ("Pump (Ducking)", "ポンプ(ダッキング)", {"sync": e("Rate", "周期", SYNC[1:], "1/4"), "depth": f("Depth", "デプス", 0, 1, .85), "curve": f("Curve", "カーブ", .2, 6, 1.6, "", True), "attack": f("Attack", "アタック", 0, 50, 3, "ms"), "length": f("Length", "長さ", .1, 1, .9)}),
+ # only: その場所でだけ意味がある項目(clip=クリップ、track=トラック)。画面はもう片方で出さない
+ "tape_stop": ("Tape Stop", "テープストップ", {"at_end": b("Stop at Clip End", "クリップの終わりで止める", True) | {"only": "clip"}, "stop": f("Stop", "停止", 0, 1, 0) | {"only": "track"},
+    "length": e("Length", "止まる長さ", ["1/16", "1/8", "1/4", "1/2", "1/1", "2/1"], "1/4"), "curve": f("Curve", "カーブ", .3, 4, 1, "", True)}),
 }
 
 WAVES = ["sine", "square", "sawtooth", "triangle", "pulse25", "pulse12", "noise", "off"]
@@ -110,6 +113,7 @@ fx_presets = {
  "bitcrusher": {"8bit Kawaii": dict(bits=8, rate=11025), "Broken Phone": dict(bits=5, rate=5000, jitter=.3)},
  "ott": {"Future Bass": dict(depth=.6), "Max Hyperpop": dict(depth=1, time=.5, output=-10)},
  "pump": {"4-on-the-floor": dict(sync="1/4"), "Future Bass 1/2": dict(sync="1/2", curve=2.2)},
+ "tape_stop": {"Quick Stop": dict(length="1/8"), "One Beat": dict(length="1/4"), "One Bar": dict(length="1/1", curve=1.5), "Slow Down 2 Bars": dict(length="2/1", curve=2)},
 }
 slicer = {
  "mode": e("Split Mode", "分割モード", ["silence", "transient", "peak", "pitch", "grid", "hybrid", "manual"], "silence"),

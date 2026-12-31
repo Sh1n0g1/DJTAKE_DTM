@@ -1,0 +1,4031 @@
+{
+ "files": {
+  "ViolinEnsSusVib.sfz": [
+   2538,
+   "4591e212cccf1cbcff0c78cf8429a8221bb0820b70cb7c8dd6685f470ace4eaa"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_A2_v1.wav": [
+   1979216,
+   "5b3ff9f991642a6dc2fdad56a7d94f581077d2c4082cc1ed89156737716ff22c"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_A3_v1.wav": [
+   1890316,
+   "72817a53dfd2eb61eca94658c14e1cab6017629ca2f27bab8e394c6675bfaad7"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_B2_v1.wav": [
+   2314360,
+   "1a873970a86da78ed8c9aa068303958496c34eee6fa94fcab39d499dbdfb7826"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav": [
+   2056964,
+   "ec4cea41ac77f251bf5f4158fe9cbeeae13755e3785106e505808de18fdddc0d"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_C4_v1.wav": [
+   2063320,
+   "c07edd5b2119fa1da2207aba996961b50dd616f69bbcf2300ab271bc6c16239f"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav": [
+   2061808,
+   "583e660bc5daa4e094aef5fc014fbb92751040be8741ed7a16847306a1fe0a99"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_D5_v1.wav": [
+   2116352,
+   "f8d870457826c94270b9c3ead8e8ec02cb7e6c4a3481cded055641b7fab7df62"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_E4_v1.wav": [
+   2315540,
+   "787fb4bcfb47d5c88ee1573c8db15f32d345386301be4a8eea6a825847413ae2"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v1.wav": [
+   1585612,
+   "8dc13d197373f0d1fe1b0744de57796800bde372906d3667398c55d473a383ea"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_G2_v1.wav": [
+   2341712,
+   "feb96c5064fbef43087c495d61a9cab9f70ff1be5b22905147c1f86d5f89547c"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_G4_v1.wav": [
+   2330236,
+   "ed2a89cf254432d2af073699fa43ebfa16cfbc5552c7fc964a184fc434eaaa39"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_A2_v2.wav": [
+   2231504,
+   "db6bad06c78577a105f6c2a5dc5c7ac0643c36e6904742411f0506dd9d6fa84b"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_A3_v2.wav": [
+   1671704,
+   "3fc4a9e22037643fce11e755da72c61c664893f83e637c24a7b5c2d3824ab986"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_B2_v2.wav": [
+   2373380,
+   "a822fd195e60881afac5e0801d8d494b782a8f6787a08f3c711f5e00290b3fb6"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_B4_v2.wav": [
+   1923744,
+   "bdb85532f47e4ebd681f9617a415116e7e5aeb786dce2eeab5ab9b93c1b31644"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_C4_v2.wav": [
+   2017512,
+   "5857387b40c412f756ef281c1171247664432a4e5078c98142d595d15cd92ef9"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_D3_v2.wav": [
+   2457908,
+   "77893dbf1ea1be8c40ad756d16b916298e6b1b0742495e9853e020375592357c"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_D5_v2.wav": [
+   1976276,
+   "0c2ca9de723bed0a0968e32126b934f778cd678b367a29e7fde91004daf84daf"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav": [
+   1702620,
+   "030c09a631ebbc7304fc0b47bb5c346cd646e7451d9fdc531870f2534c60d9e9"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v2.wav": [
+   1720800,
+   "d7bc6b4c259b9543de4fe66228ee107205b8f539c8d7c1de71f5781d45a14fc7"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_G2_v2.wav": [
+   2681324,
+   "c0b06a23f0245c042f0609dc0db704adc14bfc9ea8a34cb5c97d80096715a0e6"
+  ],
+  "Strings/Violin Section/susVib/VlnEns_susVib_G4_v2.wav": [
+   2150136,
+   "a1d6d5a0397541692e2f88a0cd9820eabe90407784ee631aa3bfa74772637a65"
+  ],
+  "SViolinVib.sfz": [
+   3366,
+   "a2ca3611463547ac9371aa9d13a693af9cd10804f9232d2c602d65937387a992"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_p.wav": [
+   2911130,
+   "8daa4ca0eba8a834814435047e36b47826e730a7796c325966323f53debc9e46"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav": [
+   2612122,
+   "0d05607b46b78690893006d5aa7923ac304c7fb497df1e96536dc88ac5ac487f"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_p.wav": [
+   2562122,
+   "204834bfb91ee62d53d3b2c9e9d37928617f643922f434323508a15a70ee591c"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_p.wav": [
+   2614110,
+   "0f212759660b2fb0d645b2089adbf4222eebc829927c1e002caa434ecd804f0b"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav": [
+   3096650,
+   "592ebf4404ccafc7164c13cc543911ba9a2fe5f5e70dbb200807e2ae37b25035"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav": [
+   2498790,
+   "77a2133b5f97e1ec0edb759c0c552fc3efa7caf4ce1e0a4aa22625cf4c9da130"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav": [
+   2358906,
+   "48039f28964328d0b8235b8d61e39b06f8d22f836a6940fa036fe7004fc58e6c"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_p.wav": [
+   2274706,
+   "02b077cecc5002156fb439c5e0edfb75dbed94a97502a0252e57a76930415889"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav": [
+   2600174,
+   "57c5aec0678a5d582d87ab33cd2f8954fea26ffd04c932eb6753d6a78e08736b"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav": [
+   2517094,
+   "c60c3bcfc64ea00ebf8d97b16f2876c892393839a017a945c5e557359b6369a4"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav": [
+   2514702,
+   "f1f0f8062eda1af6147852bf61b39e6b8734d4b0236737810c9d660297a34f0c"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav": [
+   2788822,
+   "c52d8ef3e2882984c09da1b7c7ef40b82e997bc78cfdd380fe167bbcb94b03de"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav": [
+   2594066,
+   "ad1ba8442a6b40919093c9c831a8171c7030f7e651fbe075ab87764665deef88"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav": [
+   2596714,
+   "537df6072b0922a0231a6b3fad117e84bcaaa3e60ca68c665776a83c9bd9062d"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav": [
+   2417222,
+   "eb40e796d0e40ff4a729fd93dc9436ac08b30de308a8191e944351fee49aef9d"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_f.wav": [
+   2864482,
+   "76934f3a85e4ba3b6518132c2fe6effa340c33fbb02f94e88c60b00073dc722f"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav": [
+   2488526,
+   "19e5374658351508a9e2c929e871a43caff41e62d5e3363ead6f88428a9ab863"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_f.wav": [
+   1986834,
+   "0558d79d23db55c710e664e6283b62619f5a582ce261a5c082700a0d01536627"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_f.wav": [
+   2052254,
+   "37f6cc2f12b1b443a77d3ee370178da4a002a2ac3b6529663cc7ee002728ddcf"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_f.wav": [
+   2334170,
+   "4169605b51a72454f11bc2c34efc66c1d9993fd2b7d5f097a025ef9d3a2dbdfa"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav": [
+   2497990,
+   "af72f852ef2892233699851dacf5f8d97d446822d8eb4ce9e0ec27d5a721b118"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_f.wav": [
+   2162774,
+   "7ec8e0c2dde75282a4aaacccc713c84faa3e84daa9cf43df45ffc0e209964d46"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_f.wav": [
+   2176486,
+   "f8223aed62911ef3f6937111bf3cdcc36fc25a636d4f99480b97029c4d28f393"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_f.wav": [
+   2416566,
+   "418512905f3294a23cf999f0587bf8e04d60192fe317ea8c80c150a85670eda2"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav": [
+   2365174,
+   "5c278e263fd59650190fc58294945cd291906eb1abd8293f728a96a878d1d478"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_f.wav": [
+   2363554,
+   "8d1712f5659274a83aa90807132084559633e4817027c8a5b5f40826b3d9bc84"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_f.wav": [
+   2936890,
+   "80bae3776b0ccd3d4774f47429e829c7764f5fe6061ff844a8affc6ac68b7899"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_f.wav": [
+   2366050,
+   "14e3ea3d5172722d4d2686bae5da3d603800a7a474fa295d98275a9410913822"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav": [
+   2222106,
+   "b5bb27541d6187e6eeb20baf50625ca35fc9d44c7f113936a9369bc7ce490a68"
+  ],
+  "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_f.wav": [
+   2164026,
+   "68c49e55565810ea822866e3d39e51c1a5ad53cfa1a67bc25836ca7feac3fe0c"
+  ],
+  "CelloEnsSusVib.sfz": [
+   2933,
+   "276352639dda425dd12a4fdb3acdf545867fdb0ff4f89876319f4ec3cf12a19f"
+  ],
+  "Strings/Cello Section/susvib/susvib_A2_v1_1.wav": [
+   2336738,
+   "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284"
+  ],
+  "Strings/Cello Section/susvib/susvib_B1_v1_1.wav": [
+   2372492,
+   "4f95c087c4b8d87ee591e9d39c3c9caf085c6f1b9125eac3ca9e4e637da628ee"
+  ],
+  "Strings/Cello Section/susvib/susvib_B3_v1_1.wav": [
+   1690082,
+   "bd25d66c1c4e73f5827bf3b931244e51ec8388594d8004529a762be81258097f"
+  ],
+  "Strings/Cello Section/susvib/susvib_C1_v1_1.wav": [
+   2347376,
+   "abdcea431f384e135c469b0f3e4ac2a437f282f521dc5bcbe22abc221536e8de"
+  ],
+  "Strings/Cello Section/susvib/susvib_C3_v1_1.wav": [
+   2444174,
+   "a614ee7ca821b44660236e47b89620cf914ec6ad27a99bc0d9764f47dbe512e1"
+  ],
+  "Strings/Cello Section/susvib/susvib_D2_v1_1.wav": [
+   2550956,
+   "e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8"
+  ],
+  "Strings/Cello Section/susvib/susvib_D4_v1_1.wav": [
+   2153228,
+   "b4aa3a7fec1f0e783fa560f493868c17045feb271738e3d6834d1b00594b1c38"
+  ],
+  "Strings/Cello Section/susvib/susvib_E1_v1_1.wav": [
+   2468348,
+   "de31a61b02d4e1d5a79b8bc432b0f35fe2e434290ad34402cc0f2dd7dc278cde"
+  ],
+  "Strings/Cello Section/susvib/susvib_E1_v1_2.wav": [
+   2439512,
+   "3f8c250028d5364fc9c5584ad204d7a1d4c8c02ae41e90ad482e7b0d7d1bc674"
+  ],
+  "Strings/Cello Section/susvib/susvib_E3_v1_1.wav": [
+   2456672,
+   "d2f961e30bf64021cf4acbd88e0e7a1fd1840943ae78c62a711bcce3d109216e"
+  ],
+  "Strings/Cello Section/susvib/susvib_F2_v1_1.wav": [
+   2186012,
+   "162054eab4ba118924f8f8986cf1b17ccfd65211d1945743ffbae30b4953f901"
+  ],
+  "Strings/Cello Section/susvib/susvib_F4_v1_1.wav": [
+   1922948,
+   "a9888547b4b684c7649a882e693d61964848f18401a18e4646a8449b40c08bad"
+  ],
+  "Strings/Cello Section/susvib/susvib_G1_v1_1.wav": [
+   2161700,
+   "9e5d24e8e28d6c7f650f9bb2b33d43c13e341a8bd33124c64e23881378b181ba"
+  ],
+  "Strings/Cello Section/susvib/susvib_G3_v1_1.wav": [
+   2431598,
+   "8d658346b8d2054fd534b3222b5d7a23196d22a83a68c3a04ffb76b21853a3db"
+  ],
+  "Strings/Cello Section/susvib/susvib_A2_v3_1.wav": [
+   3082676,
+   "b7f226f19b9616abe5fa4a27ef50116667e19eb0127f30eacfa6d1a83e9149f0"
+  ],
+  "Strings/Cello Section/susvib/susvib_B1_v3_1.wav": [
+   3372962,
+   "8331a0e13f41243efab111f9b5e9185524c27ee48631269acecafc954ab7eaa8"
+  ],
+  "Strings/Cello Section/susvib/susvib_B3_v3_1.wav": [
+   2865086,
+   "1c8b571516ac503df871bbea74756dfc3813b4bc10a76921d231afb0175cdbf1"
+  ],
+  "Strings/Cello Section/susvib/susvib_C1_v3_1.wav": [
+   3335948,
+   "19195ab85ab71626bd11e7100febdaeeba1c237ff5887b934fd0ffd8dfad82cb"
+  ],
+  "Strings/Cello Section/susvib/susvib_C3_v3_1.wav": [
+   3019394,
+   "51e884d54eea3bf4ba7ee35289a09f15ddb6a52cd849248d01bf18477ccbd07b"
+  ],
+  "Strings/Cello Section/susvib/susvib_D2_v3_1.wav": [
+   3291368,
+   "fc946615cd6550570c8f05d61c0d59b9079bf9daba8bf25be7943487fea5a7ae"
+  ],
+  "Strings/Cello Section/susvib/susvib_D4_v3_1.wav": [
+   2801210,
+   "2ea7f580738dbcf143b9c9f72703071aa7a8f6bfa33cdd2c2e5da961df1805bb"
+  ],
+  "Strings/Cello Section/susvib/susvib_E1_v3_1.wav": [
+   3080426,
+   "ee190b95be4f2416b9f41d248d255a4d7067b722f9b21482b30bc9872a9bb0d1"
+  ],
+  "Strings/Cello Section/susvib/susvib_E3_v3_1.wav": [
+   3278270,
+   "24a7ffdc23087026c4ef2d421441253c71490df9cf0757e93ffb14b4e61481ef"
+  ],
+  "Strings/Cello Section/susvib/susvib_F2_v3_1.wav": [
+   3062696,
+   "d965197faf2e6ab8675f1d65505e5ba934a5ab769412d314bad94133e18f24d0"
+  ],
+  "Strings/Cello Section/susvib/susvib_F4_v3_1.wav": [
+   2726342,
+   "24ea4a0f892cb60c4a52d6a5b1ef8281e4e9a9f78b5f938e078da7cbbfd5ba19"
+  ],
+  "Strings/Cello Section/susvib/susvib_G1_v3_1.wav": [
+   3370496,
+   "e4c61d4ab855ec20ddb69ff608a1c066ff8a779ddd08d1dfe1d534d3a4563ad0"
+  ],
+  "Strings/Cello Section/susvib/susvib_G3_v3_1.wav": [
+   3335768,
+   "17df597c259a849870aa25e9fbfa6093371851f83ba7b9deb9cb9e1ec11463a7"
+  ],
+  "ViolinEnsSpic.sfz": [
+   5085,
+   "3616554873bf3e0b6c6af0a4a593d519219d0774ab03af323daf9e70a098a847"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A2_v1_rr1.wav": [
+   327090,
+   "6f2e19935c0a9d57df4a28ba99e700aacc01fbfa605855851c142f36a1bf0c8f"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A3_v1_rr1.wav": [
+   167582,
+   "63ac2de6113b1f12822ea84a30a49c4a326e89027139b8a5e0369542ce6f74ad"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B2_v1_rr1.wav": [
+   115554,
+   "1fce12df9044e8d1d297d1da19f4e51c46bdbdf980523063bb338cd06b6ecc1f"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B4_v1_rr1.wav": [
+   182342,
+   "353576c3522c85181ecb77fb116580553f4b49c0851afc6bb4ae1eb655b743a4"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_C4_v1_rr1.wav": [
+   130390,
+   "b734950875dff1dd7cda7c4721901516560b99f5655c3ffd40b6dc43c16e9c2f"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D3_v1_rr1.wav": [
+   212730,
+   "d94e088560784d6ecd6a927e8101d7e460e6d79168ab9eb52842c58891fae8da"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D5_v1_rr1.wav": [
+   107654,
+   "32775e9472faeb816701b633949ce7870a405b7ef24ff6ec28023eb441f2b9c6"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_E4_v1_rr1.wav": [
+   87666,
+   "67314bb58fcf351654874664f253257c66d5d4e0ef5a3f36d7249c472faf85d3"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v1_rr1.wav": [
+   126294,
+   "ea4dca06c96de2c0f5fd88c4dcd75ecc505898b648b2847810bf1a0817333de8"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G2_v1_rr1.wav": [
+   544838,
+   "3b0784e5d90da698df7b02cfb312b87ff0090ed503f85c125dc7017683c0a447"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G4_v1_rr1.wav": [
+   193166,
+   "ae748a8421f32e0e490fbf298b6bc32ec5534c2210ba2d6d9f65fd77726e1107"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A2_v2_rr1.wav": [
+   347066,
+   "e90695e2a2a3d6ba9a043c8cfa9317fb6a9e6273f50e1fabdd40f55c4b137eba"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr1.wav": [
+   213126,
+   "ce5d025e7c2ac71e220a3f6487c5a2ce431a150e808c93276570f19536568a5e"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B2_v2_rr1.wav": [
+   160826,
+   "ee4aa779919171e33053b71c02691f026fd0b13c299da86f84c066e52ce3a4ec"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B4_v2_rr1.wav": [
+   199926,
+   "d1495f4eaff7b3e4bd8d86b886dc81ccb52b113fb93630e8f68792ed452dc822"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr1.wav": [
+   167454,
+   "a14e9795677e0c418f1e18f7b640bc27b8cb3aef4cfef766e18caf38549ffe56"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr1.wav": [
+   311850,
+   "36105c7bc208181a10b41a468aab1e8ca4f31a9eae43834dd90d8d533a48e650"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D5_v2_rr1.wav": [
+   136734,
+   "959a93165a9271657b4bc97c75eded62deab37b03128f71f0f1f4c8903e50b84"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr1.wav": [
+   106314,
+   "db063e7e21abb2d3271d0e96068601fbb48a91f2f0bfde8dea773ce1a6bacfb0"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr1.wav": [
+   166870,
+   "b24b5f833660b73c9ea8beade5faa73989a7016916cf5f1bece93bdb4938b221"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G2_v2_rr1.wav": [
+   435542,
+   "a6bee065f0a171d3fabc42b218e941f66916a6de53a55809da724eeefeae2653"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr1.wav": [
+   162898,
+   "3345451be62b9bdfbbf6bb03f22f410484abb75585992336d530215fc4df7141"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A2_v1_rr2.wav": [
+   339302,
+   "686c2300b47a54df419a0d69ec2e914b3c61f9b5e461ef73f5515bc06b60676d"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A3_v1_rr2.wav": [
+   158622,
+   "bbbd7d67ea45c17958828efe4c3a5059d85e67be80bbdb637031bcce01bc412c"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B2_v1_rr2.wav": [
+   131774,
+   "1afaa65435782188b63357bfa355cc79a93d63f7255da427523ac4562d71ed1d"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B4_v1_rr2.wav": [
+   153682,
+   "18321d0b6be58012b9b3fc50f3a334d37deeb67ad33c853ea58c3567ccf6444d"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_C4_v1_rr2.wav": [
+   110434,
+   "ba73270a400a25b78ff59b5ad15cd9ba1dc2b010f32ef8913a223518bc327cc0"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D3_v1_rr2.wav": [
+   251726,
+   "bb8a8c6661e060c3fddf5d66880c6789c16139747caaa121133f2a03a27fe605"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D5_v1_rr2.wav": [
+   124034,
+   "806aa46d43684b33e0e608c439ecf5f6d25617558b17ab8789d40ea7947f5053"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_E4_v1_rr2.wav": [
+   183402,
+   "28ddf685682bda79004708c2edf7d60df4a9830b2962e2356b6f6e2efec53b38"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v1_rr2.wav": [
+   112254,
+   "ce6cb6f8fe7be4d70e602e38f5cf3dd85390ef7d0e9522d76ed5c62ae5176c31"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G2_v1_rr2.wav": [
+   565874,
+   "79b19927e7189fa0a51bca73d4f7f02d50da99861a28b70c05a6d91343736f97"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G4_v1_rr2.wav": [
+   221382,
+   "17fed4ff1985b556e9153fe0b00c6e8650b84f7249ff720d58dc1aa770212dde"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A2_v2_rr2.wav": [
+   272346,
+   "72f7fac30e46c9ce76a5386f621b6783b9c998e724f708108e7db693193750e7"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr2.wav": [
+   246210,
+   "f64465f4248514f785abab573a3b1440ee016b525f6550612c0fcb189e67ba47"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B2_v2_rr2.wav": [
+   172390,
+   "a67bd97acd98c3e22c70b1ec2ff9090ab4355ddc76bae87dcdf1a4adf1c2208f"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_B4_v2_rr2.wav": [
+   168810,
+   "94f256b01d2c37eb429336d32385d8b05072e4e896f387731178d2a33a7a9b78"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr2.wav": [
+   124626,
+   "a6dbe1a0118aceb93665afb4d8bf1fab249d0842c75801745bf9d3526bddcf73"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr2.wav": [
+   290746,
+   "d456becd26000dce6e7b9551f4d2b0ce6160f823d49a21d1580a26ad260d5a71"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_D5_v2_rr2.wav": [
+   124686,
+   "703d7eda8a0e6502a95eee3a1f3bbdcdea28a74211762a0a409525482b44009d"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr2.wav": [
+   134190,
+   "4acf30d89e77aedaa2c69d0ae8a475abe98539134c8b72985f860658daa8630d"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr2.wav": [
+   192442,
+   "c310364866ff7e0c15a442bf23ba2d4b2bc874682d35a44817d1b00d19e215a7"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G2_v2_rr2.wav": [
+   428774,
+   "287b66d9a215ce5ea1787a8b691f61d58a482eef0320eea9cf792a6f1ff8f7e8"
+  ],
+  "Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr2.wav": [
+   154078,
+   "f41d60066c6d0fa7d21308e97f237a34d6ac2765e477cc330ffb7e8821e4cc3c"
+  ],
+  "CelloEnsSpic.sfz": [
+   5584,
+   "00d1374a186802d63ed19173d16b48f30d5acd04f180a9439da2c24bf0029535"
+  ],
+  "Strings/Cello Section/spic/spic_A2_v1_RR1.wav": [
+   421418,
+   "9d7cde1e9785f468091783946954c390556b72f1e80098f69b0cab38fd64ed08"
+  ],
+  "Strings/Cello Section/spic/spic_B1_v1_RR1.wav": [
+   460220,
+   "f0c46e179f8b76c07097ff6ae1fe7582b05865cdbb6ff3bba9bec51c68fcb99f"
+  ],
+  "Strings/Cello Section/spic/spic_B3_v1_RR1.wav": [
+   404822,
+   "0d2f987a793e93bd956d9dffce46ef557a6f6de1d82f699fe8b1f0697b4116f1"
+  ],
+  "Strings/Cello Section/spic/spic_C1_v1_RR1.wav": [
+   825956,
+   "3c583eb33a74d04a51a12a933bc9c6b8cf5af0d828f14d374791d8a5c98a06d5"
+  ],
+  "Strings/Cello Section/spic/spic_C3_v1_RR1.wav": [
+   399308,
+   "c8975c2759af1875a70cd645b3d455ff32b12683af3d6c4827439afb62960936"
+  ],
+  "Strings/Cello Section/spic/spic_D2_v1_RR1.wav": [
+   394016,
+   "6fe41bb3cf9212480ce2e856b5da3971267f75d64b629e90224cc9c6deeb1cb2"
+  ],
+  "Strings/Cello Section/spic/spic_D4_v1_RR1.wav": [
+   344240,
+   "0a6c8cc03852ced0e13eef2b9290b3ab6b9bd96be6a8aea50af09c86301e89b7"
+  ],
+  "Strings/Cello Section/spic/spic_E1_v1_RR1.wav": [
+   302264,
+   "c826628be6c5270374fd6ccda92dcc3c1da98aaadcde324839d5e83ba16483b0"
+  ],
+  "Strings/Cello Section/spic/spic_E3_v1_RR1.wav": [
+   358880,
+   "d0892cccc8140bc6edfada3852f43f11b626f0bc43fb124189444a4208486a5d"
+  ],
+  "Strings/Cello Section/spic/spic_F2_v1_RR1.wav": [
+   286550,
+   "3ca1e1707f47e375f525f2862deba0fef9bd75e95299d029612560a9382a8aee"
+  ],
+  "Strings/Cello Section/spic/spic_F4_v1_RR1.wav": [
+   207674,
+   "bba1a88682ff245f5a32bc7757f2351b15ff1b2d806c87e640fcff18c3006a48"
+  ],
+  "Strings/Cello Section/spic/spic_G1_v1_RR1.wav": [
+   567434,
+   "62ad206529cfa2ea5630042f2d23f6442afd1f008435a2c5e79f1b8bc924d3ec"
+  ],
+  "Strings/Cello Section/spic/spic_G3_v1_RR1.wav": [
+   359354,
+   "aac27cd80015ace78dc9024ddce88932ca6b725dc13c8b7ee11fd30ce26a1bb8"
+  ],
+  "Strings/Cello Section/spic/spic_A2_v2_RR1.wav": [
+   893588,
+   "a0f0d6a225e5a31debd902b518b96987b322e064bd38c29f891196c06ed4b7be"
+  ],
+  "Strings/Cello Section/spic/spic_B1_v2_RR1.wav": [
+   476396,
+   "3883a65c6d301bf6f61b21d5ec6e27f9740ba219b5b022a9e5f3a67c62aeaa2a"
+  ],
+  "Strings/Cello Section/spic/spic_B3_v2_RR1.wav": [
+   606824,
+   "94323b0e1489234b9d01733571404302de5b04b583f817d4ff9497fd1e6b92eb"
+  ],
+  "Strings/Cello Section/spic/spic_C1_v2_RR1.wav": [
+   853964,
+   "92de035cdbfab6e41f94115b2c23716a9e93554a4c23c1cc4b946f7492d9c927"
+  ],
+  "Strings/Cello Section/spic/spic_C3_v2_RR1.wav": [
+   536360,
+   "278a14177cd3ffffc5418e403d9583af22778a8ce8fc548f88ea707e044a62d4"
+  ],
+  "Strings/Cello Section/spic/spic_D2_v2_RR1.wav": [
+   896108,
+   "c647723304b5f4b2d3af02739017e38bc4e85244c15355ebd6f8443c1445b5ab"
+  ],
+  "Strings/Cello Section/spic/spic_D4_v2_RR1.wav": [
+   437876,
+   "bbfcd62bd98a45a5f5f323e2c35d22c05aeb715b25c3e3cda87b6811c3753e73"
+  ],
+  "Strings/Cello Section/spic/spic_E1_v2_RR1.wav": [
+   459140,
+   "c7fec3551d21e326c2478ce9073cf8239485de835042c01e34c85fd692bf1ff4"
+  ],
+  "Strings/Cello Section/spic/spic_E3_v2_RR1.wav": [
+   480080,
+   "1daf39c60a6c83dfa941418a2ab51328f79ae738fe7c3e302e8395774eac8681"
+  ],
+  "Strings/Cello Section/spic/spic_F2_v2_RR1.wav": [
+   339830,
+   "840ea94753ece4334d62da823cd74a83c3fc8ff28166ff8a71f589d75fc6e591"
+  ],
+  "Strings/Cello Section/spic/spic_F4_v2_RR1.wav": [
+   204488,
+   "bae94c2ee8f140997542b60d0aaea722b63dfec6700ca1a783b46ae7466bc4f1"
+  ],
+  "Strings/Cello Section/spic/spic_G1_v2_RR1.wav": [
+   856028,
+   "7f536c013e9e24c0cde3577416bf27111b741fd331a0d041ff75e53eaa6102fa"
+  ],
+  "Strings/Cello Section/spic/spic_G3_v2_RR1.wav": [
+   400208,
+   "adedb635e08e72f6e06e31dc1355edca528de2753f06eea271ec004e6a3b44f5"
+  ],
+  "Strings/Cello Section/spic/spic_A2_v1_RR2.wav": [
+   356546,
+   "d465597ad9b4ca4ae97b7a510e21fed0376de99654708251c065eea8e1a27fd6"
+  ],
+  "Strings/Cello Section/spic/spic_B1_v1_RR2.wav": [
+   503720,
+   "43e7f6f85ca9786063853f2d285918937e446cc076be032db1fbbf4434ff24e2"
+  ],
+  "Strings/Cello Section/spic/spic_B3_v1_RR2.wav": [
+   368342,
+   "2645d091325cb9ab6e5e5bd041db4804899e757f02b57a6f002ae23b8a2574d0"
+  ],
+  "Strings/Cello Section/spic/spic_C1_v1_RR2.wav": [
+   851288,
+   "61d4f046df040b0ed911b170e5709e5c098483434012996805f4e36928150678"
+  ],
+  "Strings/Cello Section/spic/spic_C3_v1_RR2.wav": [
+   443348,
+   "6ff73a0d8c6c3435b7aca8fd9216a38c2a0a9c9ac59ba5e85821e39bab8cd48b"
+  ],
+  "Strings/Cello Section/spic/spic_D2_v1_RR2.wav": [
+   371936,
+   "2bbe3fe396003bb294b9051d2d5f206d850bca129a748e9328b16dc893d7bdc3"
+  ],
+  "Strings/Cello Section/spic/spic_D4_v1_RR2.wav": [
+   410558,
+   "0c6da46539bb4e17b8225a5a49df3d45bfcb6985ce277c0f88eebd44f441c004"
+  ],
+  "Strings/Cello Section/spic/spic_E1_v1_RR2.wav": [
+   359180,
+   "526af2294def3dcaf27ca20156579074995f65fca22604a48bf08efe3aead497"
+  ],
+  "Strings/Cello Section/spic/spic_E3_v1_RR2.wav": [
+   309428,
+   "4056eaa1bf6ef6dc306143358a83a2e0f7106e8480abd4fbf16593096d08c329"
+  ],
+  "Strings/Cello Section/spic/spic_F2_v1_RR2.wav": [
+   297674,
+   "5dec541489fa59fe92e3ed2eecf0a001a123f9303e835cb137e2025f84cfaabc"
+  ],
+  "Strings/Cello Section/spic/spic_F4_v1_RR2.wav": [
+   233954,
+   "12c8fe9eedecfdf739f7f57a45e4f1fd93b9a52fb3f9fb3a5ca6bb4b001e044f"
+  ],
+  "Strings/Cello Section/spic/spic_G1_v1_RR2.wav": [
+   495434,
+   "455fac92edf6c972c06b9c4e2c99987274bc3c2ccf4b1ea937ab914dea45e891"
+  ],
+  "Strings/Cello Section/spic/spic_G3_v1_RR2.wav": [
+   392348,
+   "2261707d07ba63532b3d3d3f1d920bce41fd3cbd85ede7500cda498988d4b29e"
+  ],
+  "Strings/Cello Section/spic/spic_A2_v2_RR2.wav": [
+   871292,
+   "ddec2ced000c1e948a32c9d4d1dc8625ff52c60fd37df89948aace604c736df2"
+  ],
+  "Strings/Cello Section/spic/spic_B1_v2_RR2.wav": [
+   527474,
+   "d59af5e67b221405d69294434f72b2e3523cbf88f378bc888136839a5f4eff7a"
+  ],
+  "Strings/Cello Section/spic/spic_B3_v2_RR2.wav": [
+   595766,
+   "3df455a0d305a203508d6ad3a98761b7e160ff825dd96709f2c43534585679b8"
+  ],
+  "Strings/Cello Section/spic/spic_C1_v2_RR2.wav": [
+   926798,
+   "3ddc16dc8f2a95c80388e20ebaa2e5a418bc66255927dd8b2b92cc0e4976f045"
+  ],
+  "Strings/Cello Section/spic/spic_C3_v2_RR2.wav": [
+   764744,
+   "8ac75e28eaeaf48e92c536bf16b01eaa6b21172a0072cf96650a0e80cb443438"
+  ],
+  "Strings/Cello Section/spic/spic_D2_v2_RR2.wav": [
+   783068,
+   "798af63a9273d686805c94427fe977c13362ba3263357ba5f1ec7db38efc628e"
+  ],
+  "Strings/Cello Section/spic/spic_D4_v2_RR2.wav": [
+   401546,
+   "faf9b8c4e4746adc95984488a99ac314d3ea22d0fe7e26f8bf5811c351cde42f"
+  ],
+  "Strings/Cello Section/spic/spic_E1_v2_RR2.wav": [
+   494612,
+   "3ef89c9e64a719046cc77dd06af6cda941d0dace8556e24d6bf3ae12fc00a735"
+  ],
+  "Strings/Cello Section/spic/spic_E3_v2_RR2.wav": [
+   600680,
+   "38ba726d9c4d30870b84e06caad28fc39f84458dee439ccb016df4bbdc743809"
+  ],
+  "Strings/Cello Section/spic/spic_F2_v2_RR2.wav": [
+   399308,
+   "f00536e596eadd7b61f944f812e7d08683ee0d7ddfedac6573516657585dfbbe"
+  ],
+  "Strings/Cello Section/spic/spic_F4_v2_RR2.wav": [
+   356792,
+   "b54fbb9f59fe043210fff288508f966f6e8aaf65309a920856fd39702e97788f"
+  ],
+  "Strings/Cello Section/spic/spic_G1_v2_RR2.wav": [
+   755624,
+   "cfdd4fae88dd559359ef65836663cf8d324f2f1f4bd81e2bc6f4e751251244c5"
+  ],
+  "Strings/Cello Section/spic/spic_G3_v2_RR2.wav": [
+   515834,
+   "56f59a67ac8ec56ce37b0de04ecb8bc1b86570660e55553a6e70a79cc81dee9e"
+  ],
+  "ViolinEnsPizz.sfz": [
+   5069,
+   "c94b1129e5a8c7e7f7a8e556f6d7c491dbe88875cc2080a0fd2794eb77f5b733"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v1_rr1.wav": [
+   220926,
+   "056e2e28e989446da8cdda21f62211a7a30699ea03f4ea074045e85c708a0ea8"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v1_rr1.wav": [
+   163490,
+   "6807c9f8a2b8851e866e1f9bb92e9809982693e3593882673d0fe6dedf9b7a96"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v1_rr1.wav": [
+   124886,
+   "6c6e279b3013700f7b0d47042b58679c5d4788637860f6a4788ee6ae7fa25940"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v1_rr1.wav": [
+   88054,
+   "69296888a511f280644945ac4aa2890ed90913308a12e7e1f5b7a1cabeffbd6a"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v1_rr1.wav": [
+   105914,
+   "7002bd5b93f26bb773ff77e349fbb3b5aa059404889706ddda9673da7488886c"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v1_rr1.wav": [
+   280306,
+   "fb8819b3626d141393a6bd25daaba728dade39b9f611e6ec449d9018fb3f699c"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v1_rr1.wav": [
+   122870,
+   "47e1b6e331e8fd51f820f3676ecbd046b194a240334009d891fe183b32613ab7"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v1_rr1.wav": [
+   109318,
+   "415fce1c81bcaad3a0eac27d328f0c9c0963f7a639823faba9f430bf6d8d5f81"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v1_rr1.wav": [
+   197422,
+   "a4b60e0fe3090df0282dfd78eb74ac0a4977d8029ed69dd1d67d736e76d33362"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v1_rr1.wav": [
+   409242,
+   "7e424e4d35016be590f352eb9961e9175d6ecfceb31c010dd9f38d5905e518f6"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v1_rr1.wav": [
+   148766,
+   "5e3c5dad3385efc081975f7fc76b7574699d836fe01a714afffa2ef1054f8ef8"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v2_rr1.wav": [
+   187354,
+   "75a9bbd0120e03affffe89dd711e5a088507917362e0a197019ff9eff8101340"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr1.wav": [
+   194010,
+   "631720219cbd7b11718b393bdacf04eb512ef5071f9e5d0d73d74b3f17179ec2"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v2_rr1.wav": [
+   180134,
+   "71aaf7c111d427e76d91a58efc4cf661880cae85ec91123f8f57d421fe36cd06"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr1.wav": [
+   106362,
+   "ec6f6320f9403a5e0bbb1d0c534abe667a6a2093654343a389b26cf083d513d2"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr1.wav": [
+   184590,
+   "909eb79fc2c9076909680fa3c2dabdbbd15870f674a883ddab33bbcd0dac965a"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v2_rr1.wav": [
+   391226,
+   "772b8e3bf0f0143cd9aa73dbf64607a41776c0f124c62ef3fecb835f3510ce6a"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr1.wav": [
+   113286,
+   "50445c5f94fe25272ed98dd03d5af1c34b555f24aa2a7803653aa3b51ed929fc"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr1.wav": [
+   146742,
+   "1e1dcef99c3961a601ed0c8336fbf4819fd432ab783445fe4f44fc488e598993"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr1.wav": [
+   157066,
+   "2c6093daad3f6f7a977ac9775660b57227429651d35d489d6f98e617067e8ea6"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v2_rr1.wav": [
+   532010,
+   "8de544d9df9ced1fc296d8c4589d354112339802f722361f8625a604ccfd556b"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr1.wav": [
+   184102,
+   "46d42acdbfe83337f6c6775e03fa99ac99275fd357bdd2d4fa73702c4c7be542"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v1_rr2.wav": [
+   247290,
+   "3f795534c596db359e7675f99b877a3b05bf8475e0a392cc1dc258e16c75e282"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v1_rr2.wav": [
+   180382,
+   "aa4d92ddd001ca80737ffcd3aa6a10f6e1b27192bb47a184c05f183475343385"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v1_rr2.wav": [
+   116098,
+   "f01036c3a58c277e487070603c81658ff07e9e1ca8bdfa0e22dd1c9f65c2b432"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v1_rr2.wav": [
+   92066,
+   "f737d67995a452003352e9d85eb1357c99354b7e040a44cb6c4ac5b57a0d1d20"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v1_rr2.wav": [
+   122922,
+   "738c073c13a365f5dcc75f07ef5c540eb15c228e493dc406b9467168af894421"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v1_rr2.wav": [
+   375514,
+   "82cca3cf7e1d9893cedc42b23c5ee4cfcfce1f9d764936e5f72977857c998e13"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v1_rr2.wav": [
+   77634,
+   "e9ac949d9d0e90cd98e00b6ace9e66ea42352920b6de744ae8ae1816cd0e20ee"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v1_rr2.wav": [
+   150326,
+   "93ca0b47eb68569f71ab6c9506f776014d05fc5d88763eec64e7b2704a623231"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v1_rr2.wav": [
+   135562,
+   "bfbdce2c919c8959ec11b49224736af943253b31427577ff6e073f0a20f90b74"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v1_rr2.wav": [
+   459646,
+   "80df42a5f496d3f41a13345239baa41ab454bf000c95272eb1690e1a2905a3a7"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v1_rr2.wav": [
+   82618,
+   "2071d0fc7be9b89ad20f646e02acfe6c8fb9aa93f105cfd224c496669adf0ebe"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v2_rr2.wav": [
+   315758,
+   "da100ff90d5c4568b9d1787627ecf2114fc08f140f2d8481e547572ff5404a42"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr2.wav": [
+   205482,
+   "aa6e4d7c84536837e6b9b19203b701a83263b2f4005fc44bd0959321e80c91a5"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v2_rr2.wav": [
+   292378,
+   "4b9b81daa260704f90fb5883263a9fdbe4cb3c74389346b0592ef85f479d5e1c"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr2.wav": [
+   126302,
+   "a316a9761252799f7d5aa64987076432e57b2b4ba31a572e390c4f294ff114f2"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr2.wav": [
+   197238,
+   "f7ca78a98e4d7dae1ad0a1e1d7f20d9696aedb22751748a3b28f5c4ec2df7de2"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v2_rr2.wav": [
+   410238,
+   "386de13448544594429d903be5603ff6b302b2582a6734ec0d754c3cbf284efd"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr2.wav": [
+   125806,
+   "cbb872a715f93bba14d7913000015e89aefd477e3c1a7535c8e864e8fa6c0583"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr2.wav": [
+   167882,
+   "7d30e264bdb4884d9d6fe1e6a36e87ada920fa9c630576208510e27f3b2cd22b"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr2.wav": [
+   176738,
+   "fef269022693eef0b318c1db1a03658f1063ee4d7e3b3bb25e29add97bad6cdc"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v2_rr2.wav": [
+   437694,
+   "85f4cdeff82491f0c6d1b881f5403aa178ac08b538498ba5179fd2c9c7004157"
+  ],
+  "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr2.wav": [
+   170178,
+   "ac6f949c0f4882274371c49aecc29cf2e91c7e8d741c559dee60107bd25829ab"
+  ],
+  "CelloEnsPizz.sfz": [
+   5637,
+   "84e586f7518b99c11da5efddb321a9ea4b9edc4149b96f3e9621f4c7e9fc3cca"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_A2_v1_RR1.wav": [
+   763418,
+   "3ef328e9c07e58797bb65831edef89b1fc946013a736826b6e380776c91b1f83"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B1_v1_RR1.wav": [
+   890366,
+   "33bbfc9664e8536e8931fba5c53ab4e06abeb6f75fc3b6186bcdb159d6000604"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B3_v1_RR1.wav": [
+   637034,
+   "ded9d0b8a7651e21883c937fc4cce2199f0d973ca683fac5d61582093b0f00fa"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C1_v1_RR1.wav": [
+   829634,
+   "9032689650e38cb7a967616d15f3434bd52865637200e785bf89c3a1a88b29ce"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C3_v1_RR1.wav": [
+   704396,
+   "63353870ad00cebe9882b96abcceae12480d37b78b62ded6228fb638871e8a81"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D2_v1_RR1.wav": [
+   723014,
+   "434925e6b7d154cfa7c17e89ccc8e4a126e01a970cabee22fe09a9fb0e462bb6"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D4_v1_RR1.wav": [
+   246806,
+   "e1950b741b2aca0a3f2f71b41bb3d5ddefe33a1d93f24a11b3962a64a0bbef06"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E1_v1_RR1.wav": [
+   842720,
+   "9fed783345f57619ccc7ac1eff282c4e5ec6ff30b7b935ee96da204efb6b6c59"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E3_v1_RR1.wav": [
+   512792,
+   "f0ef78c07d2468a5f762aae1bb23806e0439f5372d872b68fa8967943808f1da"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F2_v1_RR1.wav": [
+   662600,
+   "ff44e135372083b7c7989fc741c2ebc97bf91f11c5ba7d3c99bcf2c967f6c4e8"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F4_v1_RR1.wav": [
+   231038,
+   "0bb67ae171aa7f8a5a1caa6072ec9b5a858622881ad4efc42fb609d7f6015505"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G1_v1_RR1.wav": [
+   852008,
+   "4bfeddd80e7dd07d71f627d16b7458231c6b14118b8b8b3fe039ba8b73d88236"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G3_v1_RR1.wav": [
+   746396,
+   "e97f815fbeea50ad5dab06ac6f6f435e7df8981556a38a9a69194900ff2c2b5b"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_A2_v2_RR1.wav": [
+   748484,
+   "187df4d1d5621877d32cbfb3d174dcacb85aa59caf3359d9ce398bec4f7ccf56"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B1_v2_RR1.wav": [
+   1058144,
+   "d5898f41739b4929530aa7d4a3f1660ee2bb6096b375c1f034eb6d26cbb10623"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B3_v2_RR1.wav": [
+   528038,
+   "016e6cc084ae4e60eb52b0a60ffada2314211f1eb5bcc95c6a73b64ac0afbde8"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C1_v2_RR1.wav": [
+   981176,
+   "eb757d0688c447d609e9583c3943b9b51f5dee3c8b309ef6e03cac0c36910f15"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C3_v2_RR1.wav": [
+   762122,
+   "fbc86686ef092e92e473dce4d1ff5f1e351dcc76ed2d94b0d336c1346f314e59"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D2_v2_RR1.wav": [
+   770222,
+   "5f80f5fd2f8f3f2cc33b8e7cdba1c5984b5a8158d6d34cd03fe48ae46b335461"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D4_v2_RR1.wav": [
+   345608,
+   "286d0e59972bb575c54a7be68865874908e93ed3e928637905308f5b6d0a531f"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E1_v2_RR1.wav": [
+   826130,
+   "e5dc2a92063c0d2262336239a227e686c4977b6f8aaf65a2dda13c71ffe982df"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E3_v2_RR1.wav": [
+   613436,
+   "ad072009df18f24c4ae0b2fd4b8cbf803a1ba1d195fcae5ea8c882111e9555b3"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F2_v2_RR1.wav": [
+   479312,
+   "eb5b95b1f7b22370ad00713db544f2eb3cae6b70a29fcaf673c54d485e73c8a3"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F4_v2_RR1.wav": [
+   267632,
+   "a0d172b71a6f33890ba5212485e9a23dcc8982bf8ba78b1031c97f3cd419c2a3"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G1_v2_RR1.wav": [
+   884180,
+   "a12366cff3dd68c4a1622bd504161caa9ed18d23f9d03ed413936a0829188cf1"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G3_v2_RR1.wav": [
+   720596,
+   "6c2baf71b5fd733bc8c86e7eed625f3eefae85dedd7952f0d1e9fd812c75347a"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_A2_v1_RR2.wav": [
+   714926,
+   "819d73e9b58d28c3d3888ed566fa9802b3cb6bf5cdd314931ddeafa529ba1408"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B1_v1_RR2.wav": [
+   1005728,
+   "197600ab555da6f29b368b898a089f7b8d79f9a6b7388ff3fe86560ad9ca6186"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B3_v1_RR2.wav": [
+   462368,
+   "20cc1931f37d67a3d7dd7fbc920fff45005bacd0bb306dbeff69ce8a8dac5e0a"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C1_v1_RR2.wav": [
+   858296,
+   "894bd93d7dded6eb60788b8ebf2fc45e9b542c579995d00b518d67727c2d82e5"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C3_v1_RR2.wav": [
+   668192,
+   "87abaf14ffe66902002c378a504147861102b67af5f562bb5594835c3d647c33"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D2_v1_RR2.wav": [
+   769676,
+   "f23062710e77ca46c33fe453874f8730e80b1f7f7a769bcafdf7bcd0b6254460"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D4_v1_RR2.wav": [
+   443942,
+   "960c7551e554cf3d2d9ef1cb5f1a7150ee3cdb508ac34c8dc212d81c6e0e7078"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E1_v1_RR2.wav": [
+   688292,
+   "49103857fc6279932a03af6b09a2432be3b7f120de7a66307ad1cbd3266fa72d"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E3_v1_RR2.wav": [
+   550814,
+   "816d282efedc9dcdd67374e2ae7c92433f4dba379150962995e1ed4496eb1fcb"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F2_v1_RR2.wav": [
+   446198,
+   "f8a1804d48d1b0dfc48ec63e8f8de07834ed1efc83fa9a25584bc295235cc196"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F4_v1_RR2.wav": [
+   241640,
+   "ab8363414cd632add810a88b62f7e2d1f3a3cb1817b83212c6354e2f98c4ddca"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G1_v1_RR2.wav": [
+   718130,
+   "5adede63f128d450b1f63a5cc306a5fc8405b6cedee0de90b589df8a9830dfc6"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G3_v1_RR2.wav": [
+   719588,
+   "bf3df3868e78d086238c9cbee6721a9c92c3d311d789db863daf9540077c713a"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_A2_v2_RR2.wav": [
+   757718,
+   "b297e7396e6b5a327a069c8eaa378a2a1c7ce4dd3da7ba3fbc5f3c66c07e16d1"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B1_v2_RR2.wav": [
+   851390,
+   "675a55fce6f23a97281704024ed01e69cc8699fd3458fe76f22ba19b91c20348"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_B3_v2_RR2.wav": [
+   498176,
+   "16a123fc950e385698dac06fa3835bceee305f9038a3098f202341d51341d135"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C1_v2_RR2.wav": [
+   886544,
+   "c2485a37f8e62af3ef7b530a6e6e9892a5887b36c675072a3b201db39793da73"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_C3_v2_RR2.wav": [
+   717008,
+   "7287080f6071252812a8b88bf21c32e0985b0a584eccc4487fb282ec1211195c"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D2_v2_RR2.wav": [
+   686930,
+   "2b25fcdf1958fabbd54f1f64b620df12af5436d074da6b5030c5f0b2dad4a250"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_D4_v2_RR2.wav": [
+   264272,
+   "a2138c49ee8bbb6ec7b4b6d5fe11b7cf6dab668385c284f92969d369a4f1a03d"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E1_v2_RR2.wav": [
+   1005260,
+   "8ae271ce5c337de9996193e66de415dc8ae322eb86bcafdcc78bbe4ec4acf4db"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_E3_v2_RR2.wav": [
+   642656,
+   "4a3c3ba79d27560a86eb239a281f4cdc87687e79091b7a0c5439b635043e6a53"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F2_v2_RR2.wav": [
+   537716,
+   "2114b5d349fad4c99ae5cc12080dc0fb838490fb9f79b707446d9a5e59826859"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_F4_v2_RR2.wav": [
+   346466,
+   "1906061298d316ab7796101b089325218e9b44e8cfb7f0447b24ad85ec24616a"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G1_v2_RR2.wav": [
+   977798,
+   "0d56d33e6665fd25f7d2aa7e97cc918fe26ab81a956cfefcadd6e17a4f116193"
+  ],
+  "Strings/Cello Section/pizzT/pizzT_G3_v2_RR2.wav": [
+   762104,
+   "7d8f5c99d87f2adb23156322e0e13cbff594495c7850d041cdd2ea2b9a535d6a"
+  ]
+ },
+ "maps": {
+  "ViolinEnsSusVib.sfz": [
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_A2_v1.wav",
+    56,
+    57,
+    20.0,
+    -0.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_A3_v1.wav",
+    68,
+    70,
+    20.0,
+    -1.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_B2_v1.wav",
+    58,
+    60,
+    20.0,
+    0.7,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_B4_v1.wav",
+    81,
+    84,
+    20.0,
+    1.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_C4_v1.wav",
+    71,
+    73,
+    20.0,
+    -3.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_D3_v1.wav",
+    61,
+    63,
+    20.0,
+    0.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_D5_v1.wav",
+    85,
+    86,
+    20.0,
+    -3.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_E4_v1.wav",
+    74,
+    77,
+    20.0,
+    0.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v1.wav",
+    64,
+    67,
+    20.0,
+    0.5,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_G2_v1.wav",
+    55,
+    55,
+    20.0,
+    2.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_G4_v1.wav",
+    78,
+    80,
+    20.0,
+    -2.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_A2_v2.wav",
+    56,
+    57,
+    7.0,
+    1.7,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_A3_v2.wav",
+    68,
+    70,
+    7.0,
+    -0.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_B2_v2.wav",
+    58,
+    60,
+    7.0,
+    0.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_B4_v2.wav",
+    81,
+    84,
+    7.0,
+    -2.3,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_C4_v2.wav",
+    71,
+    73,
+    7.0,
+    -3.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_D3_v2.wav",
+    61,
+    63,
+    7.0,
+    1.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_D5_v2.wav",
+    85,
+    86,
+    7.0,
+    -1.9,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav",
+    74,
+    77,
+    7.0,
+    2.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_F#3_v2.wav",
+    64,
+    67,
+    7.0,
+    1.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_G2_v2.wav",
+    55,
+    55,
+    7.0,
+    1.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/susVib/VlnEns_susVib_G4_v2.wav",
+    78,
+    80,
+    7.0,
+    -1.7,
+    1
+   ]
+  ],
+  "SViolinVib.sfz": [
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_p.wav",
+    56,
+    58,
+    21.0,
+    4.8,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_p.wav",
+    68,
+    70,
+    21.0,
+    -2.9,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_p.wav",
+    80,
+    82,
+    21.0,
+    -1.4,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_p.wav",
+    92,
+    94,
+    21.0,
+    1.3,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_p.wav",
+    59,
+    61,
+    21.0,
+    -2.8,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_p.wav",
+    71,
+    73,
+    21.0,
+    -5.2,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_p.wav",
+    83,
+    85,
+    21.0,
+    -0.7,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_p.wav",
+    95,
+    96,
+    21.0,
+    3.4,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_p.wav",
+    62,
+    65,
+    21.0,
+    0.0,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_p.wav",
+    74,
+    77,
+    21.0,
+    3.3,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_p.wav",
+    86,
+    89,
+    21.0,
+    1.3,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_p.wav",
+    55,
+    55,
+    21.0,
+    -0.9,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_p.wav",
+    66,
+    67,
+    21.0,
+    3.2,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_p.wav",
+    78,
+    79,
+    21.0,
+    -0.6,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_p.wav",
+    90,
+    91,
+    21.0,
+    3.3,
+    0
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A3_f.wav",
+    56,
+    58,
+    6.0,
+    3.4,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A4_f.wav",
+    68,
+    70,
+    6.0,
+    0.9,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A5_f.wav",
+    80,
+    82,
+    6.0,
+    -1.9,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_A6_f.wav",
+    92,
+    94,
+    6.0,
+    -0.7,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C4_f.wav",
+    59,
+    61,
+    6.0,
+    -2.9,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C5_f.wav",
+    71,
+    73,
+    6.0,
+    -3.0,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C6_f.wav",
+    83,
+    85,
+    6.0,
+    -2.2,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_C7_f.wav",
+    95,
+    96,
+    6.0,
+    2.6,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E4_f.wav",
+    62,
+    65,
+    6.0,
+    -0.9,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E5_f.wav",
+    74,
+    77,
+    6.0,
+    1.6,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_E6_f.wav",
+    86,
+    89,
+    6.0,
+    2.8,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G3_f.wav",
+    55,
+    55,
+    6.0,
+    0.3,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G4_f.wav",
+    66,
+    67,
+    6.0,
+    1.8,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G5_f.wav",
+    78,
+    79,
+    6.0,
+    -0.5,
+    1
+   ],
+   [
+    "Strings/Solo Violin/Arco Vib/LLVln_ArcoVib_G6_f.wav",
+    90,
+    91,
+    6.0,
+    0.0,
+    1
+   ]
+  ],
+  "CelloEnsSusVib.sfz": [
+   [
+    "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+    55,
+    58,
+    16.0,
+    0.5,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_B1_v1_1.wav",
+    45,
+    48,
+    16.0,
+    -1.9,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_B3_v1_1.wav",
+    69,
+    72,
+    16.0,
+    2.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_C1_v1_1.wav",
+    36,
+    37,
+    16.0,
+    -4.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_C3_v1_1.wav",
+    59,
+    61,
+    16.0,
+    -0.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+    49,
+    51,
+    16.0,
+    -1.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_D4_v1_1.wav",
+    73,
+    75,
+    16.0,
+    1.8,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_E1_v1_1.wav",
+    38,
+    41,
+    16.0,
+    2.9,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_E1_v1_2.wav",
+    38,
+    41,
+    16.0,
+    0.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_E3_v1_1.wav",
+    62,
+    65,
+    16.0,
+    0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_F2_v1_1.wav",
+    52,
+    54,
+    16.0,
+    -0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_F4_v1_1.wav",
+    76,
+    77,
+    16.0,
+    1.2,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+    42,
+    44,
+    16.0,
+    -0.6,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_G3_v1_1.wav",
+    66,
+    68,
+    16.0,
+    -1.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_A2_v3_1.wav",
+    55,
+    58,
+    4.0,
+    0.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_B1_v3_1.wav",
+    45,
+    48,
+    4.0,
+    -1.5,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_B3_v3_1.wav",
+    69,
+    72,
+    4.0,
+    1.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_C1_v3_1.wav",
+    36,
+    37,
+    4.0,
+    -3.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_C3_v3_1.wav",
+    59,
+    61,
+    4.0,
+    0.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_D2_v3_1.wav",
+    49,
+    51,
+    4.0,
+    -2.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_D4_v3_1.wav",
+    73,
+    75,
+    4.0,
+    1.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_E1_v3_1.wav",
+    38,
+    41,
+    3.0,
+    0.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_E3_v3_1.wav",
+    62,
+    65,
+    4.0,
+    -3.5,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_F2_v3_1.wav",
+    52,
+    54,
+    4.0,
+    0.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_F4_v3_1.wav",
+    76,
+    77,
+    4.0,
+    2.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_G1_v3_1.wav",
+    42,
+    44,
+    4.0,
+    -0.6,
+    1
+   ],
+   [
+    "Strings/Cello Section/susvib/susvib_G3_v3_1.wav",
+    66,
+    68,
+    4.0,
+    -0.7,
+    1
+   ]
+  ],
+  "ViolinEnsSpic.sfz": [
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A2_v1_rr1.wav",
+    56,
+    57,
+    17.0,
+    -1.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A3_v1_rr1.wav",
+    68,
+    70,
+    17.0,
+    3.2,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B2_v1_rr1.wav",
+    58,
+    60,
+    17.0,
+    -2.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B4_v1_rr1.wav",
+    81,
+    84,
+    17.0,
+    -0.8,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_C4_v1_rr1.wav",
+    71,
+    73,
+    17.0,
+    -1.9,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D3_v1_rr1.wav",
+    61,
+    63,
+    17.0,
+    5.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D5_v1_rr1.wav",
+    85,
+    86,
+    17.0,
+    2.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_E4_v1_rr1.wav",
+    74,
+    77,
+    17.0,
+    2.9,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v1_rr1.wav",
+    64,
+    67,
+    17.0,
+    3.2,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G2_v1_rr1.wav",
+    55,
+    55,
+    17.0,
+    -0.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G4_v1_rr1.wav",
+    78,
+    80,
+    17.0,
+    -0.2,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A2_v2_rr1.wav",
+    56,
+    57,
+    6.0,
+    2.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr1.wav",
+    68,
+    70,
+    6.0,
+    2.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B2_v2_rr1.wav",
+    58,
+    60,
+    6.0,
+    -1.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B4_v2_rr1.wav",
+    81,
+    84,
+    6.0,
+    -1.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr1.wav",
+    71,
+    73,
+    6.0,
+    -3.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr1.wav",
+    61,
+    63,
+    6.0,
+    0.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D5_v2_rr1.wav",
+    85,
+    86,
+    6.0,
+    -1.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr1.wav",
+    74,
+    77,
+    6.0,
+    2.3,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr1.wav",
+    64,
+    67,
+    6.0,
+    0.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G2_v2_rr1.wav",
+    55,
+    55,
+    6.0,
+    6.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr1.wav",
+    78,
+    80,
+    6.0,
+    -2.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A2_v1_rr2.wav",
+    56,
+    57,
+    17.0,
+    0.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A3_v1_rr2.wav",
+    68,
+    70,
+    17.0,
+    3.3,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B2_v1_rr2.wav",
+    58,
+    60,
+    17.0,
+    -3.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B4_v1_rr2.wav",
+    81,
+    84,
+    17.0,
+    -1.2,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_C4_v1_rr2.wav",
+    71,
+    73,
+    17.0,
+    0.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D3_v1_rr2.wav",
+    61,
+    63,
+    17.0,
+    1.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D5_v1_rr2.wav",
+    85,
+    86,
+    17.0,
+    -1.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_E4_v1_rr2.wav",
+    74,
+    77,
+    17.0,
+    0.2,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v1_rr2.wav",
+    64,
+    67,
+    17.0,
+    2.5,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G2_v1_rr2.wav",
+    55,
+    55,
+    17.0,
+    -0.7,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G4_v1_rr2.wav",
+    78,
+    80,
+    17.0,
+    -0.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A2_v2_rr2.wav",
+    56,
+    57,
+    6.0,
+    -0.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr2.wav",
+    68,
+    70,
+    6.0,
+    1.6,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B2_v2_rr2.wav",
+    58,
+    60,
+    6.0,
+    -2.3,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_B4_v2_rr2.wav",
+    81,
+    84,
+    6.0,
+    -1.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr2.wav",
+    71,
+    73,
+    6.0,
+    -1.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr2.wav",
+    61,
+    63,
+    6.0,
+    1.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_D5_v2_rr2.wav",
+    85,
+    86,
+    6.0,
+    -2.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr2.wav",
+    74,
+    77,
+    6.0,
+    3.3,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr2.wav",
+    64,
+    67,
+    6.0,
+    0.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G2_v2_rr2.wav",
+    55,
+    55,
+    6.0,
+    5.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr2.wav",
+    78,
+    80,
+    6.0,
+    -1.1,
+    1
+   ]
+  ],
+  "CelloEnsSpic.sfz": [
+   [
+    "Strings/Cello Section/spic/spic_A2_v1_RR1.wav",
+    55,
+    58,
+    15.0,
+    0.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B1_v1_RR1.wav",
+    45,
+    48,
+    15.0,
+    -0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B3_v1_RR1.wav",
+    69,
+    72,
+    15.0,
+    -1.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C1_v1_RR1.wav",
+    36,
+    37,
+    15.0,
+    0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C3_v1_RR1.wav",
+    59,
+    61,
+    15.0,
+    -0.6,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D2_v1_RR1.wav",
+    49,
+    51,
+    15.0,
+    -0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D4_v1_RR1.wav",
+    73,
+    75,
+    15.0,
+    2.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E1_v1_RR1.wav",
+    38,
+    41,
+    15.0,
+    2.5,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E3_v1_RR1.wav",
+    62,
+    65,
+    15.0,
+    1.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F2_v1_RR1.wav",
+    52,
+    54,
+    15.0,
+    -0.8,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F4_v1_RR1.wav",
+    76,
+    77,
+    15.0,
+    0.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G1_v1_RR1.wav",
+    42,
+    44,
+    15.0,
+    0.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G3_v1_RR1.wav",
+    66,
+    68,
+    15.0,
+    -4.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_A2_v2_RR1.wav",
+    55,
+    58,
+    0.0,
+    -3.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B1_v2_RR1.wav",
+    45,
+    48,
+    0.0,
+    0.9,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B3_v2_RR1.wav",
+    69,
+    72,
+    0.0,
+    -2.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C1_v2_RR1.wav",
+    36,
+    37,
+    0.0,
+    -1.7,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C3_v2_RR1.wav",
+    59,
+    61,
+    0.0,
+    0.7,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D2_v2_RR1.wav",
+    49,
+    51,
+    0.0,
+    -1.7,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D4_v2_RR1.wav",
+    73,
+    75,
+    0.0,
+    1.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E1_v2_RR1.wav",
+    38,
+    41,
+    0.0,
+    1.6,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E3_v2_RR1.wav",
+    62,
+    65,
+    0.0,
+    -1.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F2_v2_RR1.wav",
+    52,
+    54,
+    0.0,
+    0.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F4_v2_RR1.wav",
+    76,
+    77,
+    0.0,
+    2.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G1_v2_RR1.wav",
+    42,
+    44,
+    0.0,
+    0.8,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G3_v2_RR1.wav",
+    66,
+    68,
+    0.0,
+    -4.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_A2_v1_RR2.wav",
+    55,
+    58,
+    15.0,
+    -1.8,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B1_v1_RR2.wav",
+    45,
+    48,
+    15.0,
+    -0.5,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B3_v1_RR2.wav",
+    69,
+    72,
+    15.0,
+    -1.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C1_v1_RR2.wav",
+    36,
+    37,
+    15.0,
+    -1.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C3_v1_RR2.wav",
+    59,
+    61,
+    15.0,
+    -2.7,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D2_v1_RR2.wav",
+    49,
+    51,
+    15.0,
+    -0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D4_v1_RR2.wav",
+    73,
+    75,
+    15.0,
+    0.9,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E1_v1_RR2.wav",
+    38,
+    41,
+    15.0,
+    2.2,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E3_v1_RR2.wav",
+    62,
+    65,
+    15.0,
+    0.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F2_v1_RR2.wav",
+    52,
+    54,
+    15.0,
+    0.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F4_v1_RR2.wav",
+    76,
+    77,
+    15.0,
+    1.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G1_v1_RR2.wav",
+    42,
+    44,
+    15.0,
+    0.2,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G3_v1_RR2.wav",
+    66,
+    68,
+    15.0,
+    -3.6,
+    0
+   ],
+   [
+    "Strings/Cello Section/spic/spic_A2_v2_RR2.wav",
+    55,
+    58,
+    0.0,
+    -4.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B1_v2_RR2.wav",
+    45,
+    48,
+    0.0,
+    0.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_B3_v2_RR2.wav",
+    69,
+    72,
+    0.0,
+    -0.5,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C1_v2_RR2.wav",
+    36,
+    37,
+    0.0,
+    -2.6,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_C3_v2_RR2.wav",
+    59,
+    61,
+    0.0,
+    -0.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D2_v2_RR2.wav",
+    49,
+    51,
+    0.0,
+    -0.9,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_D4_v2_RR2.wav",
+    73,
+    75,
+    0.0,
+    0.9,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E1_v2_RR2.wav",
+    38,
+    41,
+    0.0,
+    0.9,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_E3_v2_RR2.wav",
+    62,
+    65,
+    0.0,
+    -2.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F2_v2_RR2.wav",
+    52,
+    54,
+    0.0,
+    0.6,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_F4_v2_RR2.wav",
+    76,
+    77,
+    0.0,
+    0.4,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G1_v2_RR2.wav",
+    42,
+    44,
+    0.0,
+    0.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/spic/spic_G3_v2_RR2.wav",
+    66,
+    68,
+    0.0,
+    -3.4,
+    1
+   ]
+  ],
+  "ViolinEnsPizz.sfz": [
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v1_rr1.wav",
+    56,
+    57,
+    17.0,
+    3.9,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v1_rr1.wav",
+    68,
+    70,
+    17.0,
+    -0.9,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v1_rr1.wav",
+    58,
+    60,
+    17.0,
+    4.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v1_rr1.wav",
+    81,
+    84,
+    17.0,
+    1.9,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v1_rr1.wav",
+    71,
+    73,
+    17.0,
+    -10.0,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v1_rr1.wav",
+    61,
+    63,
+    17.0,
+    1.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v1_rr1.wav",
+    85,
+    86,
+    17.0,
+    -1.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v1_rr1.wav",
+    74,
+    77,
+    17.0,
+    -4.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v1_rr1.wav",
+    64,
+    67,
+    17.0,
+    -4.5,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v1_rr1.wav",
+    55,
+    55,
+    17.0,
+    4.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v1_rr1.wav",
+    78,
+    80,
+    17.0,
+    3.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v2_rr1.wav",
+    56,
+    57,
+    6.0,
+    2.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr1.wav",
+    68,
+    70,
+    6.0,
+    -3.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v2_rr1.wav",
+    58,
+    60,
+    6.0,
+    1.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr1.wav",
+    81,
+    84,
+    6.0,
+    -0.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr1.wav",
+    71,
+    73,
+    6.0,
+    -5.1,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v2_rr1.wav",
+    61,
+    63,
+    6.0,
+    1.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr1.wav",
+    85,
+    86,
+    6.0,
+    0.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr1.wav",
+    74,
+    77,
+    6.0,
+    -1.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr1.wav",
+    64,
+    67,
+    6.0,
+    -0.3,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v2_rr1.wav",
+    55,
+    55,
+    6.0,
+    3.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr1.wav",
+    78,
+    80,
+    6.0,
+    -0.0,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v1_rr2.wav",
+    56,
+    57,
+    17.0,
+    1.3,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v1_rr2.wav",
+    68,
+    70,
+    17.0,
+    -1.3,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v1_rr2.wav",
+    58,
+    60,
+    17.0,
+    -0.3,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v1_rr2.wav",
+    81,
+    84,
+    17.0,
+    3.6,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v1_rr2.wav",
+    71,
+    73,
+    17.0,
+    -8.5,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v1_rr2.wav",
+    61,
+    63,
+    17.0,
+    0.5,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v1_rr2.wav",
+    85,
+    86,
+    17.0,
+    -3.7,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v1_rr2.wav",
+    74,
+    77,
+    17.0,
+    -7.1,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v1_rr2.wav",
+    64,
+    67,
+    17.0,
+    -2.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v1_rr2.wav",
+    55,
+    55,
+    17.0,
+    4.4,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v1_rr2.wav",
+    78,
+    80,
+    17.0,
+    0.3,
+    0
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v2_rr2.wav",
+    56,
+    57,
+    6.0,
+    2.7,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr2.wav",
+    68,
+    70,
+    6.0,
+    0.5,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v2_rr2.wav",
+    58,
+    60,
+    6.0,
+    2.2,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr2.wav",
+    81,
+    84,
+    6.0,
+    -0.3,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr2.wav",
+    71,
+    73,
+    6.0,
+    -5.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v2_rr2.wav",
+    61,
+    63,
+    6.0,
+    2.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr2.wav",
+    85,
+    86,
+    6.0,
+    -0.8,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr2.wav",
+    74,
+    77,
+    6.0,
+    -1.4,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr2.wav",
+    64,
+    67,
+    6.0,
+    1.5,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v2_rr2.wav",
+    55,
+    55,
+    6.0,
+    1.5,
+    1
+   ],
+   [
+    "Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr2.wav",
+    78,
+    80,
+    6.0,
+    -0.6,
+    1
+   ]
+  ],
+  "CelloEnsPizz.sfz": [
+   [
+    "Strings/Cello Section/pizzT/pizzT_A2_v1_RR1.wav",
+    55,
+    58,
+    15.0,
+    -2.7,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B1_v1_RR1.wav",
+    45,
+    48,
+    15.0,
+    1.2,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B3_v1_RR1.wav",
+    69,
+    72,
+    15.0,
+    3.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C1_v1_RR1.wav",
+    36,
+    37,
+    15.0,
+    1.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C3_v1_RR1.wav",
+    59,
+    61,
+    15.0,
+    -1.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D2_v1_RR1.wav",
+    49,
+    51,
+    15.0,
+    5.8,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D4_v1_RR1.wav",
+    73,
+    75,
+    15.0,
+    3.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E1_v1_RR1.wav",
+    38,
+    41,
+    15.0,
+    6.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E3_v1_RR1.wav",
+    62,
+    65,
+    15.0,
+    -0.2,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F2_v1_RR1.wav",
+    52,
+    54,
+    15.0,
+    -0.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F4_v1_RR1.wav",
+    76,
+    77,
+    15.0,
+    6.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G1_v1_RR1.wav",
+    42,
+    44,
+    15.0,
+    -0.5,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G3_v1_RR1.wav",
+    66,
+    68,
+    15.0,
+    -3.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_A2_v2_RR1.wav",
+    55,
+    58,
+    4.0,
+    -0.4,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B1_v2_RR1.wav",
+    45,
+    48,
+    4.0,
+    1.8,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B3_v2_RR1.wav",
+    69,
+    72,
+    4.0,
+    4.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C1_v2_RR1.wav",
+    36,
+    37,
+    4.0,
+    -0.7,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C3_v2_RR1.wav",
+    59,
+    61,
+    4.0,
+    -2.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D2_v2_RR1.wav",
+    49,
+    51,
+    4.0,
+    -1.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D4_v2_RR1.wav",
+    73,
+    75,
+    4.0,
+    1.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E1_v2_RR1.wav",
+    38,
+    41,
+    4.0,
+    6.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E3_v2_RR1.wav",
+    62,
+    65,
+    4.0,
+    -1.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F2_v2_RR1.wav",
+    52,
+    54,
+    4.0,
+    0.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F4_v2_RR1.wav",
+    76,
+    77,
+    4.0,
+    -0.5,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G1_v2_RR1.wav",
+    42,
+    44,
+    4.0,
+    1.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G3_v2_RR1.wav",
+    66,
+    68,
+    4.0,
+    -1.4,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_A2_v1_RR2.wav",
+    55,
+    58,
+    15.0,
+    -2.7,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B1_v1_RR2.wav",
+    45,
+    48,
+    15.0,
+    1.4,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B3_v1_RR2.wav",
+    69,
+    72,
+    15.0,
+    0.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C1_v1_RR2.wav",
+    36,
+    37,
+    15.0,
+    2.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C3_v1_RR2.wav",
+    59,
+    61,
+    15.0,
+    -3.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D2_v1_RR2.wav",
+    49,
+    51,
+    15.0,
+    -1.8,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D4_v1_RR2.wav",
+    73,
+    75,
+    15.0,
+    1.5,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E1_v1_RR2.wav",
+    38,
+    41,
+    15.0,
+    4.5,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E3_v1_RR2.wav",
+    62,
+    65,
+    15.0,
+    -4.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F2_v1_RR2.wav",
+    52,
+    54,
+    15.0,
+    2.3,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F4_v1_RR2.wav",
+    76,
+    77,
+    15.0,
+    -1.0,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G1_v1_RR2.wav",
+    42,
+    44,
+    15.0,
+    -1.1,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G3_v1_RR2.wav",
+    66,
+    68,
+    15.0,
+    -6.9,
+    0
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_A2_v2_RR2.wav",
+    55,
+    58,
+    4.0,
+    -2.9,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B1_v2_RR2.wav",
+    45,
+    48,
+    4.0,
+    1.6,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_B3_v2_RR2.wav",
+    69,
+    72,
+    4.0,
+    -0.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C1_v2_RR2.wav",
+    36,
+    37,
+    4.0,
+    1.3,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_C3_v2_RR2.wav",
+    59,
+    61,
+    4.0,
+    -0.8,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D2_v2_RR2.wav",
+    49,
+    51,
+    4.0,
+    3.1,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_D4_v2_RR2.wav",
+    73,
+    75,
+    4.0,
+    0.4,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E1_v2_RR2.wav",
+    38,
+    41,
+    4.0,
+    5.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_E3_v2_RR2.wav",
+    62,
+    65,
+    4.0,
+    -2.5,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F2_v2_RR2.wav",
+    52,
+    54,
+    4.0,
+    1.2,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_F4_v2_RR2.wav",
+    76,
+    77,
+    4.0,
+    -0.0,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G1_v2_RR2.wav",
+    42,
+    44,
+    4.0,
+    4.9,
+    1
+   ],
+   [
+    "Strings/Cello Section/pizzT/pizzT_G3_v2_RR2.wav",
+    66,
+    68,
+    4.0,
+    -2.7,
+    1
+   ]
+  ]
+ },
+ "zones": {
+  "Strings_Violin_Section_susVib_VlnEns_susVib_A2_v1": {
+   "start": 30720,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 223720.27,
+   "loop_end": 412800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.74
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_A3_v1": {
+   "start": 28320,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 121298.5,
+   "loop_end": 412800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.65
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_B2_v1": {
+   "start": 33120,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 438973.61,
+   "loop_end": 568800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.75
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_B4_v1": {
+   "start": 19200,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 274722.18,
+   "loop_end": 420000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.65
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_C4_v1": {
+   "start": 12000,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 363067.21,
+   "loop_end": 511200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.73
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_D3_v1": {
+   "start": 17760,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 311263.13,
+   "loop_end": 460800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.57
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_D5_v1": {
+   "start": 24960,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 220876.19,
+   "loop_end": 508800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.48
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_E4_v1": {
+   "start": 17760,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 105237.55,
+   "loop_end": 537600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.51
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_F_3_v1": {
+   "start": 20640,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 105700.14,
+   "loop_end": 355200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.55
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_G2_v1": {
+   "start": 19680,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 114162.72,
+   "loop_end": 520800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.67
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_G4_v1": {
+   "start": 23040,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 120616.05,
+   "loop_end": 549600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.64
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_A2_v2": {
+   "start": 2400,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 183619.05,
+   "loop_end": 494400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.6
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_A3_v2": {
+   "start": 1440,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 111453.61,
+   "loop_end": 345600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.62
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_B2_v2": {
+   "start": 1920,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 295416.6,
+   "loop_end": 537600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.54
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_B4_v2": {
+   "start": 3360,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 172798.91,
+   "loop_end": 412800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.63
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_C4_v2": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 212503.95,
+   "loop_end": 494400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.82
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_D3_v2": {
+   "start": 4320,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 302660.14,
+   "loop_end": 489600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.61
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_D5_v2": {
+   "start": 6720,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 348515.92,
+   "loop_end": 472800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.37
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_E4_v2": {
+   "start": 4800,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 184178.5,
+   "loop_end": 348000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.36
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_F_3_v2": {
+   "start": 5280,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 94588.3,
+   "loop_end": 417600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.42
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_G2_v2": {
+   "start": 3840,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 100253.61,
+   "loop_end": 614400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.74
+  },
+  "Strings_Violin_Section_susVib_VlnEns_susVib_G4_v2": {
+   "start": 7200,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 241629.39,
+   "loop_end": 475200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.58
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A3_p": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 377443.27,
+   "loop_end": 648000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.84
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A4_p": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 269043.81,
+   "loop_end": 640800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.88
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A5_p": {
+   "start": 8160,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 204304.76,
+   "loop_end": 583200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.81
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A6_p": {
+   "start": 24480,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 339635.37,
+   "loop_end": 662400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.64
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C4_p": {
+   "start": 19680,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 292188.3,
+   "loop_end": 729600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.96,
+   "tune": -19
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C5_p": {
+   "start": 7680,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 210881.09,
+   "loop_end": 597600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.93
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C6_p": {
+   "start": 4800,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 268920.82,
+   "loop_end": 559200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.81,
+   "tune": 5
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C7_p": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 227916.19,
+   "loop_end": 544800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.41
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_E4_p": {
+   "start": 3840,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 281178.78,
+   "loop_end": 643200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.93
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_E5_p": {
+   "start": 12480,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 345174.42,
+   "loop_end": 636000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.85,
+   "tune": -6
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_E6_p": {
+   "start": 13440,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 262188.84,
+   "loop_end": 604800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.8,
+   "tune": -9
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G3_p": {
+   "start": 8160,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 350983.4,
+   "loop_end": 619200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.97
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G4_p": {
+   "start": 11520,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 245730.61,
+   "loop_end": 592800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.9,
+   "tune": 4
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G5_p": {
+   "start": 34080,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 348640.0,
+   "loop_end": 660000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.52,
+   "tune": -4
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G6_p": {
+   "start": 21120,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 225121.09,
+   "loop_end": 549600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.52,
+   "tune": -10
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A3_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 305421.5,
+   "loop_end": 631200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.88
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A4_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 215529.8,
+   "loop_end": 542400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.74,
+   "tune": -8
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A5_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 137515.1,
+   "loop_end": 444000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.8,
+   "tune": 5
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_A6_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 255847.62,
+   "loop_end": 480000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.58,
+   "tune": -9
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C4_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 232363.54,
+   "loop_end": 542400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.95
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C5_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 261318.1,
+   "loop_end": 602400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.96,
+   "tune": -9
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C6_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 188977.41,
+   "loop_end": 540000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.79,
+   "tune": 11
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_C7_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 235075.92,
+   "loop_end": 544800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.35,
+   "tune": -7
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_E4_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 210530.61,
+   "loop_end": 530400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.93
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_E5_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 305172.24,
+   "loop_end": 578400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.6,
+   "tune": -10
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_E6_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 288612.79,
+   "loop_end": 588000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.57,
+   "tune": -14
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G3_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 317482.45,
+   "loop_end": 698400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.88
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G4_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 187250.07,
+   "loop_end": 525600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.76,
+   "tune": -6
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G5_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 250967.07,
+   "loop_end": 511200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.65,
+   "tune": -7
+  },
+  "Strings_Solo_Violin_Arco_Vib_LLVln_ArcoVib_G6_f": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 260669.39,
+   "loop_end": 501600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.59,
+   "tune": -11
+  },
+  "Strings_Cello_Section_susvib_susvib_A2_v1_1": {
+   "start": 5280,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 79279.46,
+   "loop_end": 355200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.78
+  },
+  "Strings_Cello_Section_susvib_susvib_B1_v1_1": {
+   "start": 9600,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 237492.24,
+   "loop_end": 367200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.91
+  },
+  "Strings_Cello_Section_susvib_susvib_B3_v1_1": {
+   "start": 1920,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 101187.48,
+   "loop_end": 244800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.53
+  },
+  "Strings_Cello_Section_susvib_susvib_C1_v1_1": {
+   "start": 26400,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 112887.07,
+   "loop_end": 285600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.84
+  },
+  "Strings_Cello_Section_susvib_susvib_C3_v1_1": {
+   "start": 3360,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 220697.69,
+   "loop_end": 343200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.88
+  },
+  "Strings_Cello_Section_susvib_susvib_D2_v1_1": {
+   "start": 9120,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 163771.43,
+   "loop_end": 328800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.93
+  },
+  "Strings_Cello_Section_susvib_susvib_D4_v1_1": {
+   "start": 7200,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 130844.08,
+   "loop_end": 292800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.65
+  },
+  "Strings_Cello_Section_susvib_susvib_E1_v1_1": {
+   "start": 1920,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 74213.88,
+   "loop_end": 352800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.75
+  },
+  "Strings_Cello_Section_susvib_susvib_E1_v1_2": {
+   "start": 10080,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 201369.25,
+   "loop_end": 321600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.84
+  },
+  "Strings_Cello_Section_susvib_susvib_E3_v1_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 88801.09,
+   "loop_end": 364800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.69
+  },
+  "Strings_Cello_Section_susvib_susvib_F2_v1_1": {
+   "start": 8160,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 120853.33,
+   "loop_end": 285600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.73
+  },
+  "Strings_Cello_Section_susvib_susvib_F4_v1_1": {
+   "start": 7680,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 110384.76,
+   "loop_end": 230400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.47
+  },
+  "Strings_Cello_Section_susvib_susvib_G1_v1_1": {
+   "start": 7200,
+   "attack_ms": 30,
+   "loop": true,
+   "loop_start": 128909.93,
+   "loop_end": 280800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.9
+  },
+  "Strings_Cello_Section_susvib_susvib_G3_v1_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 85222.31,
+   "loop_end": 307200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.83
+  },
+  "Strings_Cello_Section_susvib_susvib_A2_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 161648.98,
+   "loop_end": 436800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.76
+  },
+  "Strings_Cello_Section_susvib_susvib_B1_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 148515.92,
+   "loop_end": 499200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.76
+  },
+  "Strings_Cello_Section_susvib_susvib_B3_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 316174.15,
+   "loop_end": 439200.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.43
+  },
+  "Strings_Cello_Section_susvib_susvib_C1_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 129451.97,
+   "loop_end": 420000.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.75
+  },
+  "Strings_Cello_Section_susvib_susvib_C3_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 316072.93,
+   "loop_end": 465600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.66
+  },
+  "Strings_Cello_Section_susvib_susvib_D2_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 340845.71,
+   "loop_end": 494400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.79
+  },
+  "Strings_Cello_Section_susvib_susvib_D4_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 122954.01,
+   "loop_end": 410400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.45
+  },
+  "Strings_Cello_Section_susvib_susvib_E1_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 352268.84,
+   "loop_end": 472800.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.56
+  },
+  "Strings_Cello_Section_susvib_susvib_E3_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 238992.11,
+   "loop_end": 429600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.75
+  },
+  "Strings_Cello_Section_susvib_susvib_F2_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 277036.19,
+   "loop_end": 458400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.68
+  },
+  "Strings_Cello_Section_susvib_susvib_F4_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 209260.41,
+   "loop_end": 381600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.43
+  },
+  "Strings_Cello_Section_susvib_susvib_G1_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 102254.15,
+   "loop_end": 477600.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.78
+  },
+  "Strings_Cello_Section_susvib_susvib_G3_v3_1": {
+   "start": 0,
+   "attack_ms": 1,
+   "loop": true,
+   "loop_start": 198270.48,
+   "loop_end": 458400.0,
+   "loop_xfade": 24000,
+   "loop_corr": 0.67
+  }
+ }
+}

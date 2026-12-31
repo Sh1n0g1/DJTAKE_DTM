@@ -35,7 +35,7 @@ def render(client, pid, **kw):
 
 # ---- 一覧と検索 ----
 def test_list_and_search(client):
-    al = ok(client.get(f"{A}/instruments"))["instruments"]; assert len(SYNTH) == 14 and {x["id"] for x in al} >= set(I.PACKS)
+    al = ok(client.get(f"{A}/instruments"))["instruments"]; assert len(SYNTH) == 16 and {x["id"] for x in al} >= set(I.PACKS)
     assert all(x["status"] == "ready" for x in al if x["id"] in SYNTH)
     q = lambda s, **k: {x["id"] for x in ok(client.get(f"{A}/instruments", params={"query": s, **k}))["instruments"]}
     assert "chip.pico" in q("ピコピコ") and q("ぴこぴこ") == q("ピコピコ"); assert {"kawaii.bell", "chip.sparkle"} <= q("キラキラ"); assert {"future.saw", "future.pad"} <= q("ふわふわ"); assert q("", category="hyperpop") == {"hyper.lead", "hyper.bass", "hyper.glitch"}
@@ -193,16 +193,16 @@ def test_sfz_envelope_and_empty_region(tmp_path):
 
 def test_optional_packs_are_not_auto_installed(client, monkeypatch):
     seen = []; monkeypatch.setattr(I, "install", lambda i: seen.append(i) or {"reused": True, "report": {"regions": 0, "files": 0}}); I.main(["install-all"]); assert seen == list(REAL)
-    for i in OPTIONAL: d = ok(client.get(f"{A}/instruments/{i}")); assert d["license"]["name"] == "CC0 1.0" and d["range"][0] < d["range"][1]
+    for i in [i for i in OPTIONAL if I.PACKS[i]["playable"] == "keys"]: d = ok(client.get(f"{A}/instruments/{i}")); assert (d["license"]["name"], d["license"]["attribution_required"]) == (("CC BY 4.0", True) if i == "wind.shakuhachi" else ("Unlicense", False) if i == "mallet.steel_drum" else ("CC0 1.0", False)) and d["range"][0] < d["range"][1]
     ids = {x["id"] for x in ok(client.get(f"{A}/instruments", params={"query": "エレキ"}))["instruments"]}; assert {"guitar.clean", "guitar.dist", "bass.finger"} <= ids
 
 
-@pytest.mark.parametrize("iid", OPTIONAL)
+@pytest.mark.parametrize("iid", [i for i in OPTIONAL if I.PACKS[i]["playable"] == "keys"])
 def test_real_optional(client, iid):
     """全鍵盤で音が出て、音程が合い、割れない。"""
     d = I.PACKS[iid]; f = d["manifest"]["filename"]
-    if not (IMPORT_DIR / f).is_file() or not shutil.which("bsdtar"): pytest.skip("配布アーカイブなし")
-    r = I.install(iid, f); assert r["report"]["ok"]; z = I.definition(iid)["zones"]; lo, hi = d["range"]
+    if not (IMPORT_DIR / f).exists() or not shutil.which("bsdtar"): pytest.skip("配布アーカイブなし")
+    r = I.install(iid, f); assert r["report"]["ok"] and r["report"]["unsupported"] == {}; z = I.definition(iid)["zones"]; lo, hi = d["range"]
     for n in range(lo, hi + 1):
         for v in (1, 64, 127): assert any(x["key_low"] <= n <= x["key_high"] and x["vel_low"] <= v <= x["vel_high"] for x in z), (n, v)
     out = []
@@ -213,3 +213,90 @@ def test_real_optional(client, iid):
         best = max(((F[(b := slice(int(hz * h * .945 / w), int(hz * h * 1.058 / w)))].max(), h, int(hz * h * .945 / w) + int(F[b].argmax())) for h in (1, 2, 3, 4)), key=lambda t: t[0]); cents = 1200 * np.log2(best[2] * w / (hz * best[1]))
         out.append((n, round(20 * np.log10(np.abs(x).max()), 1), round(float(cents)), best[1], bool(np.abs(x[:, 0]).max() > 1e-3), bool(np.abs(x[:, -1]).max() > 1e-3)))
     print("MEASURE", iid, out); assert all(l and r for *_, l, r in out)
+
+
+# ---- ファイル単位で取得する音源 (弦楽器) ----
+STRINGS = [i for i, d in I.PACKS.items() if d["category"] == "strings" and i != "strings.contrabass"]
+
+
+def test_strings_listing(client):
+    al = {x["id"]: x for x in ok(client.get(f"{A}/instruments", params={"category": "strings"}))["instruments"]}; assert set(al) == {*STRINGS, "strings.contrabass"} and len(STRINGS) == 5
+    ids = lambda q: {x["id"] for x in ok(client.get(f"{A}/instruments", params={"query": q}))["instruments"]}; assert ids("ストリングス") >= set(STRINGS) and "strings.violin" in ids("バイオリン") and "strings.cello" in ids("cello")
+    for i in STRINGS:
+        m = I.PACKS[i]["manifest"]; assert m["size"] == sum(n for _, n, _ in m["files"]) < 100 * 1024 ** 2 and all(len(h) == 64 and ".." not in p for p, _, h in m["files"]) and "/6dd651d55dde97fd4028699be9d4481f26917891/" in m["url"]
+        assert "files" not in ok(client.get(f"{A}/instruments/{i}"))["manifest"]
+
+
+def test_real_percussion(client):
+    """すべてのパッドが、弱くも強くも鳴り、割れない。"""
+    d = I.PACKS["drums.percussion"]
+    if not (IMPORT_DIR / "VCSL").is_dir(): pytest.skip("配布ファイルなし")
+    assert I.install("drums.percussion", "VCSL")["report"]["ok"]; got = []
+    for p in d["pads"]:
+        for s in (.2, 1): q = I.preview("drums.percussion", pad_id=p["id"], strength=s, dry=True); x = audio(client, q["url"])[0]; a = float(np.abs(x).max()); got.append((p["id"], s, round(20 * np.log10(a), 1))); assert .003 < a < .9, got[-1]
+    print("MEASURE", got)
+
+
+def test_generated_sfz(client, tmp_path, monkeypatch):
+    """配布物にSFZが無い音源は、定義に入れた割り当てで導入する。鍵盤と強さに抜けと重なりが無い。"""
+    import hashlib
+    d = I.PACKS["strings.dan_tranh"]; monkeypatch.setattr(I, "IMPORT_DIR", tmp_path); m = {**d["manifest"], "files": []}
+    for f, _, _ in d["manifest"]["files"]:
+        p = tmp_path / "lib" / f; p.parent.mkdir(parents=True, exist_ok=True); sf.write(p, np.zeros(4410), 44100); m["files"].append([f, p.stat().st_size, hashlib.sha256(p.read_bytes()).hexdigest()])
+    monkeypatch.setitem(I.PACKS, "strings.test", {**d, "id": "strings.test", "manifest": m}); r = I.install("strings.test", "lib"); z = I.definition("strings.test")["zones"]; assert r["report"]["ok"] and len(z) == 48 and all(q["veltrack"] == 70 and abs(q["tune"]) < 60 for q in z)
+    for n in range(0, 128):
+        for v in range(1, 128): assert sum(q["key_low"] <= n <= q["key_high"] and q["vel_low"] <= v <= q["vel_high"] for q in z) == (d["range"][0] <= n <= d["range"][1]), (n, v)
+    x = ok(client.get(f"{A}/instruments/strings.dan_tranh")); assert "sfz_text" not in x["manifest"] and x["id"] in {q["id"] for q in ok(client.get(f"{A}/instruments", params={"query": "琴"}))["instruments"]}
+
+
+def test_male_choir_pairs():
+    """男声合唱は、どの鍵盤でも、高さの違う2人ぶんの録音が左右に1組ずつある。"""
+    q = sfz.parse(I.PACKS["choir.male"]["manifest"]["sfz_text"]); lo, hi = I.PACKS["choir.male"]["range"]
+    for n in range(lo, hi + 1): a, b = [r for r in q if int(r["key"]) == n]; assert float(a["pan"]) == -float(b["pan"]) < 0 and a["sample"] != b["sample"]
+
+
+def test_cut_install(client, tmp_path, monkeypatch):
+    """1本の演奏から、決めた範囲・片側だけを切り出して音源にする。"""
+    import copy
+    import hashlib
+    d = copy.deepcopy(I.PACKS["wind.shakuhachi"]); monkeypatch.setattr(I, "IMPORT_DIR", tmp_path); (tmp_path / "lib").mkdir(); p = tmp_path / "lib/a.wav"; n = max(c[2] for c in d["manifest"]["cuts"].values()); x = np.zeros((n, 2), "float32"); x[:, 0] = .25; x[:, 1] = -.5; sf.write(p, x, 44100, subtype="FLOAT")
+    m = d["manifest"]; m["files"] = [["a.wav", p.stat().st_size, hashlib.sha256(p.read_bytes()).hexdigest()]]; m["cuts"] = {k: ["a.wav", *v[1:]] for k, v in m["cuts"].items()}; monkeypatch.setitem(I.PACKS, "wind.test", {**d, "id": "wind.test"})
+    r = I.install("wind.test", "lib"); z = I.definition("wind.test")["zones"]; assert r["report"]["ok"] and len(z) == 10 and all(q["loop"] and q["loop_xfade"] <= q["loop_start"] < q["loop_end"] <= I.definition("wind.test")["files"][q["file"]]["frames"] for q in z)
+    assert all(sum(q["key_low"] <= k <= q["key_high"] for q in z) == (d["range"][0] <= k <= d["range"][1]) for k in range(128))
+    a, b, ch = m["cuts"]["note_64.wav"][1:]; y, sr = sf.read(I.home("wind.test") / "src/note_64.wav"); assert (len(y), sr) == (b - a, 44100) and np.allclose(y, [.25, -.5][ch])
+    m["cuts"]["note_64.wav"][2] = n + 9
+    with pytest.raises(AppError, match="長さ"): I.install("wind.test", "lib")
+    assert "cuts" not in ok(client.get(f"{A}/instruments/wind.shakuhachi"))["manifest"]
+
+
+def test_file_list_install(client, tmp_path, monkeypatch):
+    """フォルダから導入する。2つのSFZを鍵盤で分けてまとめ、範囲外の録音は無くてもよい。中身が違うファイル・外を指すパスは拒否する。"""
+    import copy
+    import hashlib
+    monkeypatch.setattr(I, "IMPORT_DIR", tmp_path); src = tmp_path / "lib"; (src / "Low A").mkdir(parents=True); d = copy.deepcopy(I.PACKS["strings.ensemble"]); d["fix"] = {}
+    sf.write(src / "Low A/F#1.wav", np.zeros(4800), 48000); sf.write(src / "hi.wav", np.zeros(4800), 48000)
+    (src / "a.sfz").write_text("<control> default_path=Low A\\\n<region> lokey=30 hikey=62 pitch_keycenter=42 sample=F#1.wav\n<region> lokey=63 hikey=70 sample=none.wav\n"); (src / "b.sfz").write_text("<region> lokey=50 hikey=80 pitch_keycenter=72 sample=hi.wav\n")
+    row = lambda p: [p, (src / p).stat().st_size, hashlib.sha256((src / p).read_bytes()).hexdigest()]; fl = [row(p) for p in ("a.sfz", "b.sfz", "Low A/F#1.wav", "hi.wav")]
+    d["manifest"].update(files=fl, size=sum(n for _, n, _ in fl), sha256="x", sources=[dict(sfz="a.sfz", key_low=0, key_high=58), dict(sfz="b.sfz", key_low=59, key_high=127)]); d["range"] = [28, 82]
+    monkeypatch.setitem(I.PACKS, "strings.test", {**d, "id": "strings.test"})
+    r = I.install("strings.test", "lib"); assert r["report"]["ok"] and r["report"]["files"] == 2; z = I.definition("strings.test")["zones"]; assert [(q["key_low"], q["key_high"]) for q in z] == [(28, 58), (59, 82)]
+    assert I.sample_path("strings.test", z[0]["file"]).is_file()
+    with pytest.raises(AppError): I.install("strings.test", "../lib")
+    (src / "hi.wav").write_bytes((src / "hi.wav").read_bytes()[:-1] + b"\x01")
+    with pytest.raises(AppError, match="SHA-256"): I.install("strings.test", "lib")
+    assert I.status("strings.test")["status"] == "ready"  # 失敗しても、前に導入したものは残る
+    d["manifest"]["files"] = [["../evil", 1, "0" * 64]]
+    with pytest.raises(AppError, match="パス"): I.install("strings.test", "lib")
+
+
+@pytest.mark.parametrize("iid", [i for i in I.PACKS if any("loop" in z for z in I.PACKS[i].get("fix", {}).values())])
+def test_real_strings_sustain(client, iid):
+    """録音より長く伸ばしても音量が保たれ、継ぎ目でクリックせず、離鍵で止まる。"""
+    d = I.PACKS[iid]; f = d["manifest"]["filename"]
+    if not (IMPORT_DIR / f).exists() or not shutil.which("bsdtar"): pytest.skip("配布ファイルなし")
+    I.install(iid, f); zs = I.definition(iid)["zones"]; assert all(z["loop"] and z.get("loop_xfade", 0) <= z["loop_start"] - z["start"] for z in zs); lo, hi = d["range"]
+    for n, s in ((lo + 5, .4), ((lo + hi) // 2, 1), (hi - 8, 1)):
+        q = I.preview(iid, note=n, strength=s, duration_ms=30000, dry=True); x = audio(client, q["url"])[0]; e = np.sqrt((x[:1440000] ** 2).mean(1).reshape(-1, 24000).mean(1)); db = 20 * np.log10(e[4:] / np.median(e[4:]) + 1e-9)
+        assert db.min() > -10 and db.max() < 8, (n, db.min(), db.max())
+        h = np.abs(np.diff(x[:1440002], 2, axis=0)).max(1).reshape(-1, 480).max(1); assert h[100:].max() < 8 * np.median(h[100:]), (n, h[100:].max() / np.median(h[100:]))  # 10msごとの急な変化
+        t = 20 * np.log10(np.abs(x[1440000 + 72000:]).max() / np.abs(x[1400000:1440000]).max() + 1e-9); assert t < -40, (n, t)

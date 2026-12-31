@@ -2,7 +2,7 @@ import { clipEndTick, type AudioClip } from '@engine';
 import { useEffect, useState, type ReactNode } from 'react';
 import { audio } from '../audio/engine.ts';
 import { Knob, Num, Text } from '../components/controls.tsx';
-import { EffectRack } from '../editors/EffectRack.tsx';
+import { clipFx, EffectRack } from '../editors/EffectRack.tsx';
 import { useT } from '../i18n.ts';
 import { cmd, exec, orderedTracks, tempo, useProject } from '../stores/project.ts';
 import { run, setUI, useUI } from '../stores/ui.ts';
@@ -41,6 +41,7 @@ export function Inspector() {
       {clips.length === 1 && <Row l={t('長さ')}><span className="num text-right">{(tempo().toSec(clipEndTick(c, tempo())) - tempo().toSec(c.start)).toFixed(3)} s</span></Row>}
       {c.type === 'audio' && <ClipAudio c={c} t={t} />}
     </Sec>}
+    {c && clips.length === 1 && <div data-tour="insp:clipfx"><Sec title={t('クリップのエフェクト')}><p className="lbl !whitespace-normal leading-4">{t('このクリップだけにかかります。トラックのエフェクトより先に通ります。')}</p><EffectRack key={clips[0]} trackId={clipFx(clips[0])} /></Sec></div>}
     {k.type !== 'midi' && <Sec title={t('インサート / EQ')}><EffectRack trackId={id} /></Sec>}
     {!master && k.type !== 'midi' && <Sec title={t('センド')} open={Object.keys(k.sends).length > 0}>{Object.entries(k.sends).map(([s, x]) => <div key={s} className="flex items-center gap-1"><span className="flex-1 truncate">{doc.tracks[x.target]?.name}</span><Num className="w-16" label={t('センド量')} value={x.level_db} min={-96} max={12} digits={1} onChange={v => void exec(cmd('update_send', { track_id: id, send_id: s, level_db: v }), t('センド'))} /><button className={'btn !px-1 ' + (x.pre ? 'on' : '')} title={t('プリフェーダー')} onClick={() => void exec(cmd('update_send', { track_id: id, send_id: s, pre: !x.pre }))}>PRE</button><button className="btn !px-1" aria-label={t('センドを削除')} onClick={() => void exec(cmd('remove_send', { track_id: id, send_id: s }))}>✕</button></div>)}
       <select aria-label={t('センドを追加')} value="" onChange={e => { const v = e.target.value; void (v === '+' ? exec([cmd('create_track', { type: 'fx', name: 'Reverb' }), cmd('add_effect', { track_id: '$0.track_id', type: 'reverb', mix: 1 }), cmd('add_send', { track_id: id, target: '$0.track_id' })], t('リバーブのFXトラックを追加')) : exec(cmd('add_send', { track_id: id, target: v }), t('センドを追加'))); }}><option value="">＋ {t('センドを追加')}</option>{targets.map(([i, x]) => <option key={i} value={i}>{x.name}</option>)}<option value="+">{t('新しいリバーブFXトラック')}</option></select></Sec>}

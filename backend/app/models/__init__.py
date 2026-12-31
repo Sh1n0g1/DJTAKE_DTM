@@ -2,7 +2,7 @@
 import time
 import uuid
 
-from sqlalchemy import JSON, Boolean, Float, Integer, LargeBinary, String, Text, create_engine, event, text
+from sqlalchemy import JSON, Boolean, Float, Integer, LargeBinary, String, Text, UniqueConstraint, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 from .. import who
@@ -51,6 +51,46 @@ class KeyRow(Base):
     user_id: Mapped[str] = mapped_column(String, primary_key=True)
     secret: Mapped[bytes] = mapped_column(LargeBinary)
     hint: Mapped[str] = mapped_column(String)
+
+
+class AiChoiceRow(Base):
+    """AIチャットで選んだモデル。行が無ければ初期値を使う。"""
+    __tablename__ = "ai_choices"
+    user_id: Mapped[str] = mapped_column(String, primary_key=True)
+    model: Mapped[str] = mapped_column(String)
+
+
+class AiUsageRow(Owned, Base):
+    """AIチャットで使ったトークン数の、利用者・月・モデルごとの合計。料金は、使った時の単価で足していく。"""
+    __tablename__ = "ai_usage"
+    __table_args__ = (UniqueConstraint("owner", "month", "model"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    month: Mapped[str] = mapped_column(String)
+    model: Mapped[str] = mapped_column(String)
+    requests: Mapped[int] = mapped_column(Integer, default=0)
+    input: Mapped[int] = mapped_column(Integer, default=0)
+    output: Mapped[int] = mapped_column(Integer, default=0)
+    cache_read: Mapped[int] = mapped_column(Integer, default=0)
+    cache_write: Mapped[int] = mapped_column(Integer, default=0)
+    usd: Mapped[float] = mapped_column(Float, default=0)
+    unpriced: Mapped[int] = mapped_column(Integer, default=0)   # 単価が分からない呼び出しの数
+
+
+class AiSharedRow(Owned, Base):
+    """サーバーのキーで使った料金の目安。利用者・月ごと。上限の判定に使う。"""
+    __tablename__ = "ai_shared"
+    __table_args__ = (UniqueConstraint("owner", "month"),)
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    month: Mapped[str] = mapped_column(String)
+    usd: Mapped[float] = mapped_column(Float, default=0)
+
+
+class WaitRow(Base):
+    """待機リスト。招待を待つ人のメールアドレスだけを持つ。登録した時、管理者が消した時、1年たった時に消す。"""
+    __tablename__ = "waitlist"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    email: Mapped[str] = mapped_column(String, unique=True)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
 
 
 class AuthRow(Base):

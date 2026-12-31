@@ -8,6 +8,7 @@ import { cmd, exec, masterId, tempo, useProject } from '../stores/project.ts';
 import { setUI, useUI } from '../stores/ui.ts';
 import { formatBar, formatTime, playStop, step, stopAll, toStart } from './actions.ts';
 import { recorder, useRec } from './recorder.ts';
+import { Spinner } from '../components/Spinner.tsx';
 
 export const useAudioState = () => { const [, f] = useReducer((x: number) => x + 1, 0); useEffect(() => { const a = audio.on('state', f), b = audio.on('assets', f); return () => { a(); b(); }; }, []); };
 const Ico = ({ d, fill = true }: { d: string; fill?: boolean }) => <svg width="14" height="14" viewBox="0 0 16 16" fill={fill ? 'currentColor' : 'none'} stroke={fill ? 'none' : 'currentColor'} strokeWidth="1.6"><path d={d} /></svg>;
@@ -30,11 +31,11 @@ export function Transport() {
       <select className="!h-7" title={t('録音前のカウントイン')} aria-label={t('カウントイン')} value={countIn} onChange={e => setUI({ countIn: +e.target.value })}>{[0, 1, 2].map(n => <option key={n} value={n}>{n ? t('{n}小節', { n }) : t('即時')}</option>)}</select>
     </div>
     <div className="num bg-app rounded px-3 h-7 flex items-center gap-4 text-[15px]" data-testid="position"><span ref={bar} className="w-[92px]" title={t('小節.拍.Tick')} /><span ref={time} className="w-[112px] text-dim text-[13px]" title={t('時:分:秒.ミリ秒')} /></div>
-    <Num label="BPM" className="w-[92px]" value={bpm} min={20} max={400} digits={3} unit="BPM" onChange={v => void exec(cmd('set_tempo', { bpm: v }), 'BPM')} />
+    <Num label="BPM" className="w-[92px]" value={bpm} min={3} max={400} digits={3} unit="BPM" onChange={v => void exec(cmd('set_tempo', { bpm: v }), 'BPM')} />
     <span className="flex items-center gap-1"><Num label={t('拍子(分子)')} className="w-8" digits={0} min={1} max={32} value={sig.num} onChange={v => void exec(cmd('set_time_signature', { numerator: Math.round(v), denominator: sig.den }))} />/<select aria-label={t('拍子(分母)')} value={sig.den} onChange={e => void exec(cmd('set_time_signature', { numerator: sig.num, denominator: +e.target.value }))}>{[1, 2, 4, 8, 16, 32].map(n => <option key={n}>{n}</option>)}</select></span>
     <span className="num text-dim whitespace-nowrap">{barPosition(doc.time_signatures, 0).num && `${doc.key} ${doc.scale}`}</span>
     <div className="flex-1" />
-    {audio.loading > 0 && <span className="text-dim whitespace-nowrap">{t('素材を読み込み中 {n}', { n: audio.loading })}</span>}
+    {audio.loading > 0 && <span className="text-dim whitespace-nowrap inline-flex items-center gap-1.5"><Spinner size={12} />{t('素材を読み込み中 {n}', { n: audio.loading })}</span>}
     {rec === 'saving' && <span className="text-warn whitespace-nowrap">{t('録音を保存中…')}{pend > 0 && ` (${pend})`}</span>}
     {!online && <span className="text-rec whitespace-nowrap">{t('サーバーと切断。再接続中…')}</span>}
     {!audio.enabled && <button className="btn !text-warn" onClick={() => void audio.enable()}>{t('音声を有効にする')}</button>}

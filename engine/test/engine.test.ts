@@ -171,3 +171,86 @@ describe('ピッチベンド', () => {
   it('途中から再生してもベンドが効く', () => { const e = make({ a: midi(0, [0, 960], up, 1920) }); e.play(N); expect(hz(run(e, N)[0], 0)).toBeCloseTo(880, 0); });
   it('外部鍵盤のベンドは再生開始で消えない', () => { const e = make({ a: midi(0, [0]) }); e.liveCC('S', 'bend', 12); e.play(0); expect(hz(run(e, N)[0], 0)).toBeCloseTo(880, 0); });
 });
+
+describe('クリップのエフェクト', () => {
+  const E = (type: string, params: any = {}, o: any = {}): any => ({ type, order: 0, bypass: false, mix: 1, params, ...o });
+  const M = track({ type: 'master', output: '' });
+  const play = (tracks: any, clips: any, n: number, assets: Record<string, Float32Array> = {}, from = 0) => { const e = new Engine(SR); for (const k in assets) e.addAsset(assetKey(k, 1, 0), asset(assets[k])); e.setProject(project({ tracks: { M, ...tracks }, clips })); e.play(from); return { e, x: run(e, n)[0] }; };
+  const cut = { x: E('lowpass', { freq: 200 }) };
+  it('挿したクリップだけにかかり、隣のクリップは変わらない', () => {
+    const m = { m: sine(4000, 0.5) }, T = { A: track({}) }, a = clip({ length: SR / 2 }), b = clip({ length: SR / 2, start: 960 });
+    const dry = play(T, { a, b }, SR, m).x, wet = play(T, { a: { ...a, effects: cut }, b }, SR, m).x;
+    expect(rms(wet.subarray(2000, 22000))).toBeLessThan(rms(dry.subarray(2000, 22000)) * 0.05);
+    let d = 0; for (let i = SR / 2 + 2400; i < SR; i++) d = Math.max(d, Math.abs(wet[i] - dry[i])); expect(d).toBeLessThan(1e-3);
+  });
+  it('バイパスしたエフェクトは音を変えず、トラックのミュートとソロにも従う', () => {
+    const m = { m: sine(300, 1) }, a = clip({ effects: { x: E('chorus', { }, { bypass: true }) } }), dry = play({ A: track({}) }, { a: clip() }, SR, m).x;
+    const x = play({ A: track({}) }, { a }, SR, m).x; let d = 0; x.forEach((v, i) => { d = Math.max(d, Math.abs(v - dry[i])); }); expect(d).toBeLessThan(1e-5);
+    expect(rms(play({ A: track({ mute: true }) }, { a }, SR / 2, m).x)).toBe(0); expect(rms(play({ A: track({}), B: track({ solo: true }) }, { a }, SR / 2, m).x)).toBe(0); expect(rms(play({ A: track({ solo: true }) }, { a }, SR / 2, m).x)).toBeGreaterThan(0.1);
+  });
+  it('遅延のあるエフェクトを挿しても、同じトラックの他のクリップと揃う', () => {
+    const imp = new Float32Array(SR / 2); imp[1000] = 0.5; const a = clip({ length: SR / 2, effects: { x: E('limiter', { ceiling: 0 }) } }), b = clip({ length: SR / 2 });
+    const { e, x } = play({ A: track({}) }, { a, b }, SR / 2, { m: imp }), hot = [...x.keys()].filter(i => Math.abs(x[i]) > 0.05);
+    expect(hot).toEqual([1000 + e.latency]); expect(e.latency).toBeGreaterThan(0); expect(x[hot[0]]).toBeCloseTo(1, 2);
+  });
+  it('MIDIクリップでも、そのクリップの音だけにかかる。編集の途中でも切り替わる', () => {
+    const n = (o = {}): any => ({ type: 'midi', track_id: 'A', name: '', start: 0, length: 960, notes: { n: { pitch: 84, start: 0, duration: 900, velocity: 100 } }, cc: {}, muted: false, ...o }), T = { A: track({ type: 'instrument', instrument: { type: 'synth', params: {} } as any }) };
+    const dry = play(T, { a: n(), b: n({ start: 960 }) }, SR).x, clips = { a: n({ effects: { x: E('lowpass', { freq: 60 }) } }), b: n({ start: 960 }) }, wet = play(T, clips, SR).x;
+    expect(rms(wet.subarray(0, 22000))).toBeLessThan(rms(dry.subarray(0, 22000)) * 0.3); expect(rms(wet.subarray(SR / 2))).toBeGreaterThan(rms(dry.subarray(SR / 2)) * 0.8);
+    const e = new Engine(SR); e.setProject(project({ tracks: { M, ...T } as any, clips: { a: n() } as any })); e.play(0); expect(Object.keys(e.readMeters()).sort()).toEqual(['A', 'M']);
+    e.patch([[['clips', 'a', 'effects'], { $absent: true }, clips.a.effects]]); expect(rms(run(e, 22000)[0])).toBeLessThan(rms(dry.subarray(0, 22000)) * 0.3); expect(Object.keys(e.readMeters()).sort()).toEqual(['A', 'M']);
+    e.patch([[['clips', 'a', 'effects'], clips.a.effects, { $absent: true }]]); e.play(0); expect(rms(run(e, 22000)[0])).toBeGreaterThan(rms(dry.subarray(0, 22000)) * 0.8);
+  });
+  it('余韻はクリップの後ろへ伸び、長い無音の後に処理を休んでも次の再生は同じ', () => {
+    const m = { m: sine(300, 0.25) }, a = clip({ length: SR / 4, effects: { x: E('delay', { sync: '1/4', feedback: 0.3 }) } });
+    const { e, x } = play({ A: track({}) }, { a }, SR * 2, m); expect(rms(x.subarray(SR / 2, SR * 0.7))).toBeGreaterThan(0.05);
+    run(e, SR * 20); e.play(0); const y = run(e, SR * 2)[0]; let d = 0; y.forEach((v, i) => { d = Math.max(d, Math.abs(v - x[i])); }); expect(d).toBeLessThan(1e-3);
+  });
+});
+describe('テープストップ', () => {
+  const E = (params: any): any => ({ x: { type: 'tape_stop', order: 0, bypass: false, mix: 1, params } }), M = track({ type: 'master', output: '' });
+  const go = (o: any, clips: any, n: number, from = 0) => { const e = new Engine(SR); e.addAsset(assetKey('m', 1, 0), asset(sine(800, 2))); e.setProject(project({ tracks: { M, A: track(o) }, clips })); e.play(from); return run(e, n)[0]; };
+  it('クリップの終わりの1拍で音程が下がり、終わりで止まる。その前は変わらない', () => {
+    const dry = go({}, { a: clip() }, SR * 1.5), x = go({}, { a: clip({ effects: E({ length: '1/4' }) }) }, SR * 1.5);
+    for (let i = 0; i < SR / 2; i += 7) expect(x[i]).toBeCloseTo(dry[i], 5);
+    expect(freq(x.subarray(SR * 0.6, SR * 0.65))).toBeCloseTo(800 * 0.75, -1.5); expect(freq(x.subarray(SR * 0.85, SR * 0.9))).toBeLessThan(260); expect(rms(x.subarray(SR))).toBe(0);
+    let j = 0; for (let i = 1; i < SR; i++) j = Math.max(j, Math.abs(x[i] - x[i - 1])); expect(j).toBeLessThan(0.06); // 元の正弦波の傾き以内=プチ音が無い
+  });
+  it('途中から再生しても、同じ位置で同じ音になる', () => { const c = { a: clip({ effects: E({ length: '1/8' }) }) }, x = go({}, c, SR), y = go({}, c, SR / 2, SR / 2); for (let i = 0; i < SR / 2; i += 11) expect(Math.abs(y[i] - x[i + SR / 2])).toBeLessThan(1e-3); expect(freq(y.subarray(18000, 20000))).toBeLessThan(700); });
+  it('トラックでは、オートメーションで止めて戻せる', () => {
+    const a = clip({ length: SR * 2 }), x = go({ effects: E({ length: '1/8' }), automation: { 'fx:x:stop': [{ tick: 959, value: 0 }, { tick: 960, value: 1 }, { tick: 1919, value: 1 }, { tick: 1920, value: 0 }] } }, { a }, SR * 1.5);
+    expect(freq(x.subarray(1000, 20000))).toBeCloseTo(800, 0); expect(freq(x.subarray(27000, 30000))).toBeLessThan(700); expect(rms(x.subarray(SR * 0.8, SR * 0.98))).toBe(0); expect(freq(x.subarray(SR + 3000, SR * 1.4))).toBeCloseTo(800, 0);
+    let j = 0; for (let i = 1; i < x.length; i++) j = Math.max(j, Math.abs(x[i] - x[i - 1])); expect(j).toBeLessThan(0.06);
+  });
+});
+describe('クリップのエフェクトの境目', () => {
+  const E = (type: string, params: any = {}, o: any = {}): any => ({ x: { type, order: 0, bypass: false, mix: 1, params, ...o } }), M = track({ type: 'master', output: '' }), off = E('eq', {}, { bypass: true });
+  const mk = (tracks: any, clips: any, assets: Record<string, Float32Array> = {}, o: any = {}) => { const e = new Engine(SR); for (const k in assets) e.addAsset(assetKey(k, 1, 0), asset(assets[k])); e.setProject(project({ tracks: { M, ...tracks }, clips, ...o })); return e; };
+  const jump = (x: Float32Array) => { let j = 0; for (let i = 1; i < x.length; i++) j = Math.max(j, Math.abs(x[i] - x[i - 1])); return j; };
+  const midi = (o: any = {}): any => ({ type: 'midi', track_id: 'A', name: '', start: 0, length: 1920, notes: { n: { pitch: 60, start: 0, duration: 1900, velocity: 100 } }, cc: {}, muted: false, ...o }), S = (params: any = {}) => track({ type: 'instrument', instrument: { type: 'synth', params: { sustain: 1, ...params } } as any });
+  it('ミュート・ソロの外でも、サイドチェーンの合図は届く', () => {
+    const T = (k: any, a: any) => ({ K: track(k), A: track({ ...a, effects: { c: { type: 'compressor', order: 0, bypass: false, mix: 1, params: { sidechain: 'K', threshold: -50, ratio: 30, attack: 0.1 } } } }) }), m = { k: sine(60, 1, 0.9), m: sine(400, 1) };
+    for (const t of [T({ mute: true }, {}), T({}, { solo: true })]) { const go = (fx: any) => { const e = mk(t, { k: clip({ track_id: 'K', media_id: 'k', ...fx }), a: clip() }, m); e.play(0); return rms(run(e, SR)[0].subarray(4800)); }; expect(go({ effects: off })).toBeCloseTo(go({}), 3); }
+  });
+  it('止まった後に再生を止めても、余韻は戻ってこない', () => {
+    const e = mk({ A: S({ release: 2000 }) }, { a: midi({ effects: E('tape_stop') }) }); e.play(0); run(e, SR); e.stop(); expect(rms(run(e, SR / 2)[0])).toBeLessThan(1e-4);
+    const f = mk({ A: S({ release: 2000 }) }, { a: midi({ effects: E('tape_stop') }) }); f.play(0); run(f, SR * 0.7); f.stop(); const y = run(f, SR / 2)[0]; expect(rms(y.subarray(1000))).toBeLessThan(1e-4);
+    f.play(0); expect(rms(run(f, SR * 0.4)[0])).toBeGreaterThan(0.05);
+  });
+  it.each([[120, 60], [60, 120], [120, 100]])('減速の途中でテンポが%i→%iに変わっても、途切れない', (a, b) => {
+    const f = mk({ A: track({}) }, { a: clip({ length: SR * 2, effects: E('tape_stop', { length: '1/2' }) }) }, { m: sine(200, 3) }, { tempo_map: [{ tick: 0, bpm: a }, { tick: Math.round(1.6 * a / 60 * 960), bpm: b }] }); f.play(0); const x = run(f, SR * 2.2)[0];
+    expect(jump(x)).toBeLessThan(0.02); expect(rms(x.subarray(SR * 1.6, SR * 1.65))).toBeGreaterThan(0.1); expect(rms(x.subarray(SR * 2))).toBe(0);
+  });
+  it('他のクリップのCCは、エフェクトの有無に関係なく後ろへ続く', () => {
+    const cs = (x: any, y: any) => ({ a: midi({ length: 960, cc: { 11: [{ tick: 0, value: 20 }] }, ...x }), b: midi({ start: 960, length: 960, ...y }) }), go = (x: any, y: any) => { const e = mk({ A: S() }, cs(x, y)); e.play(0); return rms(run(e, SR)[0].subarray(SR * 0.6)); };
+    const want = go({}, {}); expect(go({}, { effects: off })).toBeCloseTo(want, 3); expect(go({ effects: off }, {})).toBeCloseTo(want, 3);
+  });
+  it('再生中に最後のエフェクトを外しても、鳴っている音は終わりまで続く', () => {
+    const e = mk({ A: S() }, { a: midi({ effects: off }) }); e.play(0); run(e, SR / 4); e.patch([[['clips', 'a', 'effects'], off, { $absent: true }]]); const x = run(e, SR)[0]; expect(rms(x.subarray(SR * 0.3, SR * 0.6))).toBeGreaterThan(0.05); expect(rms(x.subarray(SR * 0.95))).toBeLessThan(0.02);
+    e.play(0); const y = run(e, SR)[0], f = mk({ A: S() }, { a: midi() }); f.play(0); expect(rms(y)).toBeCloseTo(rms(run(f, SR)[0]), 2);
+  });
+  it('離れたクリップのエフェクトは、近づくまで作らない', () => {
+    const cs = Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['c' + i, clip({ start: i * 38400, length: SR / 2, effects: E('delay') })])), e = mk({ A: track({}) }, cs, { m: sine(300, 1) }), awake = () => [...(e as any).ch.values()].filter((c: any) => c.lane && c.fx.some((f: any) => f.u.fx)).length;
+    expect(awake()).toBe(0); e.play(0); run(e, SR); expect(awake()).toBe(1); expect(rms(run(e, SR)[0])).toBeGreaterThan(1e-4);
+  });
+});

@@ -50,7 +50,7 @@ def automation(tid: str, r: Request, b: J = B): return edit(r, own("tracks", tid
 @router.patch("/effects/{eid}", tags=["mixer"])
 def update_effect(eid: str, r: Request, b: J = B): return edit(r, own("effects", eid), ("update_effect", {**b, "effect_id": eid}))
 @router.get("/effects/{eid}", tags=["mixer"])
-def effect(eid: str): t, _, e = find_effect(P.load(own("effects", eid))[1], eid); return {"id": eid, "track_id": t, **e}
+def effect(eid: str): i, x, e = find_effect(P.load(own("effects", eid))[1], eid); return {"id": eid, **({"track_id": i} if "automation" in x else {"track_id": x["track_id"], "clip_id": i}), **e}
 @router.delete("/effects/{eid}", tags=["mixer"])
 def remove_effect(eid: str, r: Request): return edit(r, own("effects", eid), ("remove_effect", {"effect_id": eid}))
 @router.get("/projects/{pid}/mixer", tags=["mixer"])
@@ -71,6 +71,8 @@ def clip(cid: str): pid, rev, _, c = ent("clips", cid); return {"project_id": pi
 def update_clip(cid: str, r: Request, b: J = B): return edit(r, own("clips", cid), ("update_clip", {**b, "clip_id": cid}))
 @router.delete("/clips/{cid}", tags=["clip"])
 def delete_clip(cid: str, r: Request): return edit(r, own("clips", cid), ("delete_clips", {"clip_ids": [cid]}))
+@router.post("/clips/{cid}/effects", tags=["clip"], status_code=201)
+def add_clip_effect(cid: str, r: Request, b: J = B): return edit(r, own("clips", cid), ("add_effect", {**b, "clip_id": cid}))
 @router.post("/clips/{cid}/split", tags=["clip"])
 def split(cid: str, r: Request, b: J = B): return edit(r, own("clips", cid), ("split_clip", {"clip_id": cid, "ticks": b.get("ticks") or ([b["tick"]] if "tick" in b else [])}))
 @router.post("/clips/{cid}/duplicate", tags=["clip"])
@@ -173,5 +175,5 @@ def preview(sid: str, b: SPreview):
     run_command(base, {"type": "create_track", "parameters": {"type": "sampler", "id": "S", "sampler_id": sid}}, []); end = max(n.start + n.duration for n in b.notes)
     run_command(base, {"type": "create_midi_clip", "parameters": {"track_id": "S", "length": T(end) + 1, "notes": [{"pitch": n.pitch, "start": T(n.start), "duration": T(n.duration), "velocity": n.velocity} for n in b.notes]}}, [])
     def run(_p, _c):
-        x = new_id("exp"); path = DATA / "exports" / f"{x}.wav"; r = render.render_doc(base, path, 0, None, min(10, float(s["params"].get("release", 60)) / 1000 + .1)); return {**render.add_export(path, f"{s['name']} preview.wav", pid), **r, "duration_sec": r["frames"] / SR}
+        x = new_id("exp"); path = DATA / "exports" / f"{x}.wav"; r = render.render_doc(base, path, 0, None, min(10, float(s["params"].get("release", 60)) / 1000 + .1)); return {**render.add_export(path, f"{s['name']} preview.wav", pid, {"preview": True}), **r, "duration_sec": r["frames"] / SR}
     return jobs.submit("sampler-preview", run, pid)

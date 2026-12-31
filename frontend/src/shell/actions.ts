@@ -47,6 +47,7 @@ export function pasteCommands(clips: Clip[], shift: number, trackOf: (c: Clip) =
       if (c.muted || c.color) out.push(cmd('update_clip', { clip_id: ref, muted: c.muted, ...(c.color ? { color: c.color } : {}) }));
       for (const [controller, points] of Object.entries(c.cc)) out.push(cmd('set_cc', { clip_id: ref, controller, points }));
     }
+    for (const e of Object.values(c.effects ?? {}).sort((a, b) => a.order - b.order)) { const sc = String(e.params.sidechain ?? ''); out.push(cmd('add_effect', { clip_id: ref, type: e.type, mix: e.mix, bypass: e.bypass, params: sc && !doc().tracks[sc] ? { ...e.params, sidechain: '' } : e.params })); }
   }
   return out;
 }

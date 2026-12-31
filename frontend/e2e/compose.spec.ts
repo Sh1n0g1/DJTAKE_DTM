@@ -1,3 +1,4 @@
+import { dropProject } from './util.ts';
 import { expect, test as base, type Page } from '@playwright/test';
 /** 作曲講座(PROMPT 33章)。元の曲が変わらないことと、画面のエラーが無いことを毎回確かめ、作った物だけを消す。 */
 interface Kit { page: Page; pid: string; api: (m: string, p: string, b?: unknown) => Promise<any>; run: () => Promise<any>; doc: () => Promise<any>; notes: (ref: string, draft?: boolean) => Promise<[number, number, number][]>; home: () => Promise<void>; move: (id: string) => Promise<void>; done: (id: string) => Promise<void>; level: (sec?: number) => Promise<number>; next: () => Promise<void>; keep: () => Promise<void>; shot: (n: string) => Promise<void> }
@@ -19,7 +20,7 @@ const test = base.extend<{ c: Kit }>({
       next: async () => { await page.getByTestId('compose-next').click(); }, keep: async () => { await page.getByTestId('compose-keep').click(); await expect(page.getByTestId('compose-keep')).toBeHidden(); },
       level: (sec = 1) => page.evaluate(async s => { const n = (window as any).__out as AnalyserNode; if (!n) return -200; const b = new Float32Array(n.fftSize); let m = 0; for (const end = performance.now() + s * 1000; performance.now() < end;) { n.getFloatTimeDomainData(b); m = Math.max(m, Math.sqrt(b.reduce((a, x) => a + x * x, 0) / b.length)); await new Promise(r => setTimeout(r, 60)); } return m ? 20 * Math.log10(m) : -200; }, sec),
       shot: async n => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/w_${n}.png` }); } };
-    await use(k); await page.goto('about:blank'); expect(JSON.stringify((await api('GET', `/projects/${pid}`)).document)).toBe(before); for (const id of [...made, pid]) await page.request.fetch('/api/v1/projects/' + id, { method: 'DELETE' }); expect(errors).toEqual([]);
+    await use(k); await page.goto('about:blank'); expect(JSON.stringify((await api('GET', `/projects/${pid}`)).document)).toBe(before); for (const id of [...made, pid]) await dropProject(page, id); expect(errors).toEqual([]);
   },
 });
 test.describe.configure({ timeout: 110000 });

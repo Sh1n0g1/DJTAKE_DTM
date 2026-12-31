@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useSession } from '../account/session.ts';
 import { closeMenu } from '../components/controls.tsx';
 import { redo, save, undo } from '../stores/project.ts';
 import { setUI, ui } from '../stores/ui.ts';
@@ -9,6 +10,7 @@ import { recorder } from './recorder.ts';
 export function useShortcuts() {
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      const who = useSession.getState().info; if (who?.mode === 'public' && !who.user) return; // ログイン前のページでは、Enterやスペースを普通に使えるようにする
       const el = e.target as HTMLElement, c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
       if (e.defaultPrevented || e.isComposing || el.closest?.('[data-guide]') && !(c && (k === 'z' || k === 'y'))) return;
       if (c && k === 's') { e.preventDefault(); void save(); return; }

@@ -21,11 +21,11 @@ export interface Note { pitch: number; start: number; duration: number; velocity
 export interface AudioClip {
   type: 'audio'; track_id: ID; name: string; color?: string; media_id: ID; start: number; offset: number; length: number;
   gain_db: number; fade_in: number; fade_out: number; reverse: boolean; stretch: number; pitch: number;
-  timebase: 'position' | 'linear' | 'stretch'; muted: boolean;
+  timebase: 'position' | 'linear' | 'stretch'; muted: boolean; effects?: Record<ID, Effect>;
 }
 export interface MidiClip {
   type: 'midi'; track_id: ID; name: string; color?: string; start: number; length: number;
-  notes: Record<ID, Note>; cc: Record<string, AutoPoint[]>; muted: boolean;
+  notes: Record<ID, Note>; cc: Record<string, AutoPoint[]>; muted: boolean; effects?: Record<ID, Effect>;
 }
 export type Clip = AudioClip | MidiClip;
 export interface Zone {

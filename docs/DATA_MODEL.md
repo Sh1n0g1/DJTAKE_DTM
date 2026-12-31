@@ -10,7 +10,7 @@
               effects:{id:{type,order,bypass,mix,params}},
               sends:{id:{target,level_db,pre}},
               automation:{param:[{tick,value}]}}},
-  clips:{id:{type:"audio", track_id, media_id, start, offset, length, gain_db, fade_in, fade_out, reverse, stretch, pitch, timebase, muted}
+  clips:{id:{type:"audio", track_id, media_id, start, offset, length, gain_db, fade_in, fade_out, reverse, stretch, pitch, timebase, muted, effects?:{…トラックと同じ形}}
         |{type:"midi", track_id, start, length, notes:{id:{pitch,start,duration,velocity,lyric?}}, cc:{"64":[{tick,value}],"bend":[…]}}},
   samplers:{id:{name,params,zones:{id:{media_id,start,end,root_note,fine_tune,key_low,key_high,vel_low,vel_high,…}}}} }
 ```
@@ -26,7 +26,7 @@
 ## SQLiteテーブル
 `projects`(現在の文書とrevision) / `transactions`(commands, patch, actor, undone) / `snapshots` / `media` / `jobs` / `presets` / `chat_messages` / `tutorial_projects`(練習プロジェクトの印、レッスン、版、参照ID) / `practice_media`(練習素材と版)。
 
-公開モードの表: `users`(Googleの `sub`、メール、名前、停止、規約の版と同意日時) / `auth`(ログインとトークン。SHA-256のハッシュだけを持つ) / `user_keys`(AnthropicのAPIキー。`/data/secret_key` で暗号化)。
+公開モードの表: `users`(Googleの `sub`、メール、名前、停止、規約の版と同意日時) / `auth`(ログインとトークン。SHA-256のハッシュだけを持つ) / `waitlist`(招待待ちのメールアドレスと日時) / `user_keys`(AnthropicのAPIキー。`/data/secret_key` で暗号化)。
 `projects` `media` `jobs` `exports` `presets` `slice_sessions` `recordings` には持ち主の `owner` がある。ローカルモードと公開モードの管理者は `usr_local`、講座の教材など全員で使うものは空文字。古いデータベースには起動時に列を足す。
 
 チュートリアルの進み具合は、サーバーではなくブラウザの `localStorage: waveforge-tutorial` に置く: `{seen, active, demo, results:{レッスン:{version,status,notes,at}}, runs:{レッスン:{version,projectId,refs,step,vars,marks,snaps,base,origin,layout}}}`。`marks` は手順ごとの `self`(自分で操作) / `demo`(見学) / `skip` / `na`(未実施)、`snaps` は手順を始めた時のスナップショットID。
