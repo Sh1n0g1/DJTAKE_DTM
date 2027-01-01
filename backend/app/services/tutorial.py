@@ -42,13 +42,13 @@ def materials() -> dict:
         man, d, out = manifest(), folder(), {}
         for k, m in man["materials"].items():
             with Session() as s: row = s.get(PracticeMediaRow, k)
-            ok = row and row.version == VERSION
+            v = m.get("version", 1); ok = row and row.version == v
             if ok:
                 try: media.get(row.media_id)
                 except AppError: ok = False
             if not ok:
-                x, _ = sf.read(d / f"{k}.wav", dtype="float32", always_2d=True); r = media.from_array(x, m["name"], "sample", {"practice": k}, owner=who.SHARED)
-                with Session() as s: s.merge(PracticeMediaRow(key=k, media_id=r.id, version=VERSION)); s.commit()
+                x, _ = sf.read(d / f"{k}.wav", dtype="float32", always_2d=True); r = media.from_array(x, m["name"], "sample", {"practice": k, **({"credit": m["credit"]} if "credit" in m else {})}, owner=who.SHARED)
+                with Session() as s: s.merge(PracticeMediaRow(key=k, media_id=r.id, version=v)); s.commit()
                 mid = r.id
             else: mid = row.media_id
             out[k] = {**m, "media_id": mid}
@@ -90,6 +90,14 @@ def place(ref, track, m, start, **kw): return ("create_audio_clip", {"track_id":
 def loop(a, b, on=False): return ("set_loop", {"start": a * BAR, "end": b * BAR, "enabled": on}, {})
 
 
+def sing(m, key=None, vocal=True):
+    """歌のレッスンの土台。曲のキーは歌に合わせる(14だけは、わざと外す)"""
+    return [("set_project", {"key": key or m["key"], "scale": m["scale"]}, {}), audio("track", "ボーカル", -6), *([("set_vocal_mode", {"track_id": "@track", "enabled": True}, {})] if vocal else [])]
+def song(m):
+    """1拍目が小節の頭に来るように、歌を置く"""
+    a = m["first_beat"]; return ("create_audio_clip", {"track_id": "@track", "media_id": m["media_id"], "start": 0, "offset": a, "length": min(m["frames"], m["voice"][1] + 4800) - a, "name": "練習用の歌"}, {"voice": "clip_id"})
+
+
 def recipe(lesson: str, m: dict) -> tuple[str, float, list]:
     if lesson == "01": return "はじめてのピコピコ音", 120, [("create_track", {"type": "instrument", "name": "練習トラック", "volume_db": -9}, {"track": "track_id"}), ("create_track", {"type": "instrument", "name": "別のトラック", "volume_db": -9}, {"other": "track_id"}), ("create_midi_clip", {"track_id": "@track", "start": 0, "length": BAR, "name": "練習クリップ"}, {"clip": "clip_id"}), loop(0, 1)]
     if lesson == "02": return "録音と波形編集", 120, [audio("track", "マイク録音", -6), loop(0, 4)]
@@ -105,6 +113,13 @@ def recipe(lesson: str, m: dict) -> tuple[str, float, list]:
     if lesson == "10": return "Claude Codeと共同編集", 120, [*inst("piko", "chip.pico", "Piko Piko", -8, twice(RIFF), 2), loop(0, 2, True)]
     if lesson == "11": return "WAVで書き出す", 120, [*inst("piko", "chip.pico", "Piko Piko", -9, twice(RIFF, 4), 4), *inst("drums", "drums.pop", "ドラム", -8, twice(BEAT, 4), 4), loop(0, 2)]
     if lesson == "12": return "オートメーションで音を動かす", 120, [*inst("chords", "future.saw", "コード", -12, [{**n, "start": n["start"] + b * 2 * BAR} for b in range(2) for n in CHORDS()], 4), *inst("piko", "chip.pico", "Piko Piko", -14, twice(RIFF, 4), 4), *inst("drums", "drums.pop", "ドラム", -14, twice(BEAT, 4), 4), loop(0, 4, True)]
+    v = m["voice_female"]; bpm = v["bpm"]
+    if lesson == "13": return "自分の声を録音してみよう", bpm, [*sing(v, vocal=False), *inst("chords", "future.saw", "コード", -20, twice([N(p, 0, BAR - 120, 90) for p in (60, 64, 67)], 8), 8), *inst("drums", "drums.pop", "ドラム", -14, twice(BEAT, 8), 8), loop(0, 4)]
+    if lesson == "14": return "音程を自動補正してみよう", bpm, [*sing(v, "F#"), song(v), loop(0, 4)]
+    if lesson == "15": return "声質を自由に変えてみよう", bpm, [*sing(v), song(v), loop(0, 4)]
+    if lesson == "16": return "Hyperpopボーカルを作ろう", bpm, [*sing(v), song(v), loop(0, 4)]
+    if lesson == "17": return "ハモリとダブリングを作ろう", bpm, [*sing(v), song(v), loop(0, 4)]
+    if lesson == "18": return "自分の声を楽器にしよう", bpm, [*sing(v), *inst("chords", "future.saw", "コード", -20, [N(p, b * BAR, BAR - 120, 90) for b, c in enumerate(((60, 64, 67, 71), (57, 60, 64, 67), (65, 69, 72, 76), (67, 71, 74, 77))) for p in c], 4), *inst("drums", "drums.pop", "ドラム", -14, twice(BEAT, 4), 4), loop(0, 4)]
     raise not_found("レッスン", lesson)
 
 

@@ -7,9 +7,12 @@ import { audio } from '../audio/engine.ts';
 import { setVelocity, usePlay } from '../sampler/play.ts';
 import { t as L } from '../i18n.ts';
 import { recorder } from '../shell/recorder.ts';
-import { doc, newProject, onServer, openProject, trackTree, useProject } from '../stores/project.ts';
+import { doc, exec, newProject, onServer, openProject, trackTree, useProject } from '../stores/project.ts';
 import { onSignal, useMapMode, useMarks, type Signals } from '../stores/signals.ts';
 import { fail, setUI, toast, ui, useUI } from '../stores/ui.ts';
+import { hear } from '../audio/hear.ts';
+import { findFx } from '../vocal/knobs.ts';
+import { setVocal, useVocal } from '../vocal/store.ts';
 import { ACTS, checkWav, preload, toFive, type Act } from './acts.ts';
 import { CHECKS } from './checks.ts';
 import { lessonOf, promptFor } from './lessons.ts';
@@ -56,7 +59,9 @@ export const getMaterials = () => materials;
 const loadMaterials = async () => materials ??= (await api.get('/tutorial/materials')).materials as Materials;
 /** 判定してよい状態か(練習プロジェクトを開いていて、お手本の最中ではない) */
 export const here = () => { const r = run(); return !!r && !S().demoing && useProject.getState().id === r.projectId; };
-const context = (r: Run, d: Project): Ctx => ({ doc: d, refs: r.refs, vars: r.vars, base: r.base, materials: materials!, p: probe, slice, mapMode: useMapMode.getState()[r.refs.session] ?? slice?.params.auto_mapping ?? null, ui: ui(), audio: { enabled: audio.enabled, playing: audio.playing, inputOpen: audio.inputOpen, inputLabel: audio.inputInfo?.label ?? '' }, rec: recorder.state, recMade: recorder.made, panel: isOpen, set: setVar });
+/** 要素が画面に出ているか(案内の枠と同じ探し方) */
+const seenEl = (id: string, on = false) => [...document.querySelectorAll<HTMLElement>(`[data-tour="${id}"],[data-testid="${id}"]`)].some(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !(on && (e as HTMLButtonElement).disabled); });
+const context = (r: Run, d: Project): Ctx => ({ micCheck: useVocal.getState().check, seen: seenEl, doc: d, refs: r.refs, vars: r.vars, base: r.base, materials: materials!, p: probe, slice, mapMode: useMapMode.getState()[r.refs.session ?? r.vars.session] ?? slice?.params.auto_mapping ?? null, ui: ui(), audio: { enabled: audio.enabled, playing: audio.playing, inputOpen: audio.inputOpen, inputLabel: audio.inputInfo?.label ?? '' }, rec: recorder.state, recMade: recorder.made, panel: isOpen, set: setVar });
 /** 手順が使うトラックやクリップのうち、消えているもの */
 export function lost(r: Run, s: Step, d: Project): boolean {
   const names = new Set([...Object.values(s.pick ?? {}), ...Object.values(s.check.args ?? {}).filter((v): v is string => typeof v === 'string'), ...s.target.flatMap(t => [...t.matchAll(/\{(\w+)\}/g)].map(m => m[1]))]);
@@ -84,12 +89,15 @@ onSignal('slicePlay', v => { if (here()) probe.previews.push({ key: v.media, sta
 
 // ---- 自動スライスの状態 ----
 let sliceTimer = 0;
+/** 見るセッション。レッスン04は用意したもの、歌のチョップでは、いま開いているものか前に作ったもの */
+const sessionId = (): string | undefined => { const r = run(); return r?.refs.session ?? (r && chopping(r) ? ui().slicerSession ?? r.vars.session : undefined); };
+const chopping = (r: Run) => lessonOf(r.lesson).steps.some(s => s.check.fn === 'voiceSliced');
 /** 練習用のセッションを取り直す。検出された直後の開始位置(cuts)も覚えて、手で動かした分を後で見分ける */
 async function getSlice() {
-  const i = run()?.refs.session; if (!i || !here()) return; try { const s = await api.get<SliceSession>(`/slice-sessions/${i}`); if (here() && run()!.refs.session === i) seen(s); } catch { /* 消えたセッションは無視する */ }
+  const i = sessionId(); if (!i || !here()) return; try { const s = await api.get<SliceSession>(`/slice-sessions/${i}`); if (here() && sessionId() === i) seen(s); } catch { /* 消えたセッションは無視する */ }
 }
 function seen(s: SliceSession) {
-  if (slice?.id === s.id && s.revision < slice.revision) return; slice = s; const old: Record<string, number> = run()!.vars.cuts ?? {}, add = s.slices.filter(x => !(x.id in old));
+  if (slice?.id === s.id && s.revision < slice.revision) return; slice = s; if (run()!.lesson !== '04') return; const old: Record<string, number> = run()!.vars.cuts ?? {}, add = s.slices.filter(x => !(x.id in old));
   if (add.length) setVar('cuts', Object.fromEntries([...Object.entries(old), ...add.map(x => [x.id, x.start_frame] as const)].slice(-120)));
 }
 const loadSlice = () => { clearTimeout(sliceTimer); sliceTimer = window.setTimeout(() => void getSlice(), 120); };
@@ -100,9 +108,9 @@ async function restoreSlice(r: Run) {
   if (s.count) await api.patch(p, { op: 'remove', ids: s.slices.map(x => x.id) }); for (const [, a, e] of w) await api.patch(p, { op: 'add', start_frame: a, end_frame: e });
 }
 const cuts = (): [string, number, number][] | null => slice?.slices.map(s => [s.id, s.start_frame, s.end_frame] as [string, number, number]) ?? null;
-useProject.subscribe((s, p) => { if (s.doc !== p.doc && here()) { if (['09', '12'].includes(run()!.lesson)) { probe.cover.clear(); probe.peak = {}; probe.level = {}; } probe.ab.A = [0, 0]; if (rest(s.doc) !== rest(p.doc)) probe.ab.B = [0, 0]; if (S().ab === 'B') setAb('A'); } });
+useProject.subscribe((s, p) => { if (s.doc !== p.doc && here()) { if (['09', '12'].includes(run()!.lesson) || lessonOf(run()!.lesson).voice) { probe.cover.clear(); probe.peak = {}; probe.level = {}; } probe.ab.A = [0, 0]; if (rest(s.doc) !== rest(p.doc)) probe.ab.B = [0, 0]; if (S().ab === 'B') setAb('A'); } });
 /** 聴き比べで切り替える値を除いた文書。ここが変わると「加工前」の音も変わるので、測り直す */
-const rest = (d: Project | null) => { const a = stepOf(run()!).ab, t = a && run()!.refs[a.track]; return a && d ? JSON.stringify(d, function (k, v) { return a.keys.includes(k) && this === d.tracks[t!]?.instrument?.params ? undefined : v; }) : ''; };
+const rest = (d: Project | null) => { const a = stepOf(run()!).ab, t = a && run()!.refs[a.track]; return a && d ? JSON.stringify(d, function (k, v) { return a.keys.includes(k) && this === d.tracks[t!]?.instrument?.params || a.fx && k === 'effects' && this === d.tracks[t!] ? undefined : v; }) : ''; };
 /** つまみを動かしている間の音は測定に混ぜない。「加工前」を聴いている時に動かしたら「調整後」に戻す */
 audio.on('live', e => { const a = here() ? stepOf(run()!).ab : null; if (switching || !a || e.track !== run()!.refs[a.track]) return; probe.ab.A = [0, 0]; if (!a.keys.some(k => e.param === 'inst:' + k)) probe.ab.B = [0, 0]; if (S().ab === 'B') setAb('A'); });
 onServer(m => { if (m.type === 'slices' && run()) loadSlice(); if (m.type === 'instruments' && run()?.lesson === '06') void ready(); });
@@ -151,7 +159,7 @@ const pick = (r: Run, s: Step) => { const p: NonNullable<Step['pick']> = { ...le
 const marks = (s: Step | null) => { const m = materials?.five, a = s?.mark && m?.[s.mark]; useMarks.setState(a ? { media: m!.media_id, items: [{ start: a[0], end: a[1], label: s!.mark === 'rest' ? '60 msの休み' : '小さな雑音', color: s!.mark === 'rest' ? '#E57AA8' : '#E8B04B' }] } : { media: null, items: [] }); };
 /** keepBase: 同じ手順を続きから行う時は、始めた時の状態と比べ続ける */
 async function enter(id: string, keepBase = false) {
-  if (run()!.lesson === '04') await getSlice(); const r = run()!, { exportOptions } = probe.signals; probe = newProbe(); unmet = false; if (exportOptions) probe.signals.exportOptions = exportOptions; /* 開いたままの書き出し画面の設定は、次の手順でも見る */ setAb('A'); if (r.lesson === '06') void ready();
+  if (run()!.lesson === '04' || chopping(run()!)) await getSlice(); if (lessonOf(run()!.lesson).voice) setVocal({ scope: 'track', ...(stepOf({ ...run()!, step: id }).check.fn === 'micLevel' ? { check: null } : {}) }); /* 加工は、いつもトラック全体にかける。前のマイクチェックの結果は使わない */ const r = run()!, { exportOptions } = probe.signals; probe = newProbe(); unmet = false; if (exportOptions) probe.signals.exportOptions = exportOptions; /* 開いたままの書き出し画面の設定は、次の手順でも見る */ setAb('A'); if (r.lesson === '06') void ready();
   const vars = { ...r.vars }, mk = { ...r.marks }; if (id === 'copy') delete vars.copied; if (r.lesson === '10' && (id === 'edit' || id === 'demo')) { for (const k of ['tx', 'txUndone', 'txLabel', 'before']) delete vars[k]; delete mk[id]; } // 履歴から探し直す
   set({ result: { ok: false }, confirmed: false, missing: false, notice: null }); update({ step: id, vars, marks: mk, ...(keepBase ? {} : { base: { doc: doc(), slices: r.lesson === '04' ? cuts() : null, ...(r.lesson === '04' && slice ? { params: slice.params } : {}) } }) }); const s = stepOf(run()!); pick(run()!, s); marks(s);
   if (s.check.fn === 'layer') void preload(run()!.refs[s.check.args!.track], Array.from({ length: 36 }, (_, i) => 48 + i)).catch(fail); // C3〜B5
@@ -191,7 +199,7 @@ const remap = (v: any, ids: Record<string, string>): any => typeof v === 'string
 export async function demo() {
   const r = run(); if (!r || S().busy || S().demoing || stepOf(r).noDemo || !stepOf(r).act) return; const s = stepOf(r), my = ++token; set({ busy: 'お手本を準備しています' });
   try {
-    audio.stop(); audio.stopPreview(); await audio.enable(); const x = await api.post(`/projects/${r.projectId}/duplicate`, { demo: true }), refs = { ...x.refs }; save({ demo: x.id, look: layout() });
+    audio.stop(); audio.stopPreview(); await audio.enable(); const x = await api.post(`/projects/${r.projectId}/duplicate`, { demo: true }), refs = { ...remap(r.refs, x.ids), ...x.refs }; save({ demo: x.id, look: layout() });
     if (r.refs.session) { await getSlice(); if (!slice) throw new Error('練習用のスライスが見つかりません。「このレッスンをやり直す」を使ってください'); const p = Object.fromEntries(Object.entries(slice.params).filter(([, v]) => v !== null)); refs.session = (await api.post(`/media/${slice.media_id}/auto-slice`, p)).id; }
     swap = { refs, vars: remap(r.vars, x.ids) }; set({ demoing: { step: s.id, projectId: x.id, status: 'run' }, busy: null }); setUI({ dialog: null, slicerSession: null }); const c = actor(true, x.id), show = async () => { await openProject(x.id); pick({ ...r, refs, vars: c.vars }, s); await c.wait(600); await ACTS[s.act!.fn](c, s.act!.args ?? {}); };
     acting = show(); await acting; if (my === token) set({ demoing: { ...S().demoing!, status: 'done' } });
@@ -206,18 +214,25 @@ export async function endDemo(watched = false) {
 }
 
 // ---- 聴き比べ ----
-let switching = false;
+let switching = false, dry = false;
+/** エフェクトの聴き比べの、Bの曲。保存はせず、鳴らすだけ */
+const plain = (r: Run, ab: NonNullable<Step['ab']>) => (d: Project): Project => {
+  const id = r.refs[ab.track], k = d.tracks[id], fx = ab.fx!; if (!k) return d; const f = fx === 'off' ? null : findFx(k.effects, fx.type), quiet: string[] = ab.mute ? r.vars[ab.mute] ?? [] : [];
+  const effects = fx === 'off' ? Object.fromEntries(Object.entries(k.effects).map(([i, e]) => [i, { ...e, bypass: true }])) : f ? { ...k.effects, [f[0]]: { ...f[1], params: { ...f[1].params, ...fx.params } } } : k.effects;
+  return { ...d, tracks: { ...d.tracks, ...Object.fromEntries(quiet.filter(i => d.tracks[i]).map(i => [i, { ...d.tracks[i], mute: true }])), [id]: { ...k, effects } } };
+};
 export function setAb(m: 'A' | 'B') {
-  const r = run(); switching = true; if (r && here() && doc()) { const s = stepOf(r), t = s.ab && r.refs[s.ab.track], i = t ? doc().tracks[t]?.instrument : null; if (s.ab && t && i?.type === 'pack') for (const k of s.ab.keys) audio.live(t, 'inst:' + k, Number(m === 'A' ? i.params[k] : s.ab.bypass?.[k] ?? r.vars.orig?.[t]?.[k] ?? i.params[k])); }
+  const r = run(); switching = true; if (dry) { dry = false; hear(null); } if (m === 'B' && r && here() && doc() && stepOf(r).ab?.fx) { dry = true; hear(plain(r, stepOf(r).ab!), () => { dry = false; if (!switching) setAb('A'); }); }
+  if (r && here() && doc()) { const s = stepOf(r), t = s.ab && r.refs[s.ab.track], i = t ? doc().tracks[t]?.instrument : null; if (s.ab && t && i?.type === 'pack') for (const k of s.ab.keys) audio.live(t, 'inst:' + k, Number(m === 'A' ? i.params[k] : s.ab.bypass?.[k] ?? r.vars.orig?.[t]?.[k] ?? i.params[k])); }
   switching = false; probe.ab.mode = m; skipAb = performance.now() + 500; if (S().ab !== m) set({ ab: m });
 }
 export const abLevels = () => probe.ab;
 
 // ---- 開始・中断・完了 ----
-const LAYOUT = ['showLeft', 'showRight', 'showLower', 'showKeyboard', 'showLyrics', 'lowerTab', 'rightTab', 'metronome', 'countIn'] as const;
+const LAYOUT = ['showLeft', 'showRight', 'showLower', 'showKeyboard', 'showLyrics', 'lowerTab', 'rightTab', 'metronome', 'countIn', 'grid', 'vocalView'] as const;
 const layout = () => ({ ...Object.fromEntries(LAYOUT.map(k => [k, ui()[k]])), velocity: usePlay.getState().velocity });
 const relook = (l: Record<string, unknown>) => { const { velocity, ...x } = l as any; setUI({ showLyrics: true, ...x }); audio.metronome(!!x.metronome); if (velocity) setVelocity(velocity); };
-const tidy = () => { halt(); audio.stop(); audio.stopPreview(); audio.watch(false); audio.closeInput(); marks(null); setUI({ dialog: null, slicerSession: null }); };
+const tidy = () => { halt(); if (dry) setAb('A'); audio.stop(); audio.stopPreview(); audio.watch(false); audio.closeInput(); marks(null); setUI({ dialog: null, slicerSession: null }); };
 async function activate(r: Run, phase: State['phase']) {
   await loadMaterials(); if (useProject.getState().id !== r.projectId) await openProject(r.projectId); slice = null; probe = newProbe(); audio.watch(true); save({ active: r.lesson, seen: true, runs: { ...S().runs, [r.lesson]: r } }); set({ phase, view: null });
 }
@@ -227,9 +242,12 @@ export const start = (lesson: string, fresh = false) => begin('練習プロジ�
   if (recorder.state !== 'idle') await recorder.stop(); const origin = inside ? cur!.origin : useProject.getState().practice ? null : pid, lay = cur ? cur.layout : layout(); tidy(); if (d0) await acting.catch(() => {}); swap = null; set({ demoing: null });
   const drop = async () => { if (d0) { save({ demo: null, look: null }); await api.del(`/projects/${d0.projectId}`).catch(() => {}); } };
   await loadMaterials(); if (old && !fresh && old.version === def.version && await exists(old.projectId)) { await activate({ ...old, origin, layout: lay }, 'play'); await drop(); return resume(); }
-  const x = await api.post('/tutorial/projects', { lesson, version: def.version }), refs: Refs = x.refs; materials = x.materials; await openProject(x.id); const d = doc();
+  if (def.voice && !materials![def.voice]?.credit) throw new Error(L('歌の素材か、その出典がサーバーにありません')); // 出典を出せない歌は使わない
+  const x = await api.post('/tutorial/projects', { lesson, version: def.version }); materials = x.materials; await openProject(x.id); const refs: Refs = x.refs;
+  if (def.voice) { setVocal({ scope: 'track', source: 'processed', rangeOnly: false, punchOn: false, check: null }); audio.setDryMonitor(false); } // 自分の声の返しは、いつも切から始める
+  const d = doc();
   const orig = Object.fromEntries(Object.entries(d.tracks).flatMap(([i, t]) => t.instrument?.type === 'pack' ? [[i, t.instrument.params]] : []));
-  setUI({ showLeft: true, showRight: true, showLower: true, showKeyboard: true, showLyrics: false, lowerTab: lesson === '10' ? 'sampler' : 'mixer', rightTab: 'media', metronome: false, countIn: 1 }); audio.metronome(false);
+  setUI({ showLeft: true, showRight: true, showLower: true, showKeyboard: true, showLyrics: false, lowerTab: lesson === '10' ? 'sampler' : 'mixer', rightTab: 'media', metronome: false, countIn: 1, ...(def.voice ? { vocalView: 'full' as const, grid: '1/8' } : {}) }); audio.metronome(false);
   await activate({ lesson, version: def.version, projectId: x.id, refs, step: def.steps[0].id, vars: { orig, ...(lesson === '04' ? { five: materials!.five.media_id } : {}) }, marks: {}, snaps: {}, base: { doc: d, slices: null }, origin, layout: lay, startedAt: Date.now() }, 'play'); audio.seek(0); await enter(def.steps[0].id); await drop();
   if (old) await api.del(`/projects/${old.projectId}`).catch(() => {});
 });
@@ -276,7 +294,7 @@ export async function resumeOnBoot(): Promise<boolean> {
 }
 /** レッスン04では、「5つの音」をどこから開いても練習用のスライスを使う。別の素材はそのまま開く */
 useUI.subscribe((u, p) => {
-  const r = run(), s = u.slicerSession; if (s === p.slicerSession || !s || !r || r.lesson !== '04' || S().phase !== 'play' || !here()) return; if (s === r.refs.session) return loadSlice();
+  const r = run(), s = u.slicerSession; if (r && s && s !== p.slicerSession && r.lesson !== '04' && here() && chopping(r)) return loadSlice(); if (s === p.slicerSession || !s || !r || r.lesson !== '04' || S().phase !== 'play' || !here()) return; if (s === r.refs.session) return loadSlice();
   void api.get<SliceSession>(`/slice-sessions/${s}`).then(x => { if (x.media_id === materials?.five.media_id && ui().slicerSession === s && here() && run()!.refs.session === r.refs.session) setUI({ slicerSession: r.refs.session }); }).catch(() => {});
 });
 
@@ -287,12 +305,14 @@ export const BUTTONS: Record<string, (c: Call) => Promise<void>> = {
   micOpen: async () => { setVar('micError', undefined); try { await audio.openInput(); setVar('mic', true); } catch (e: any) { setVar('micError', e?.name === 'NotAllowedError' ? 'マイクが許可されませんでした。「練習素材で続ける」を選べます。許可し直すには、ブラウザのサイト設定を開きます。' : e?.name === 'NotFoundError' ? 'マイクが見つかりません。「練習素材で続ける」を選べます。' : `マイクを開けません: ${e.message}`); } },
   micSkip: async () => { audio.closeInput(); setVar('mic', false); },
   placeTake: async () => ACTS.placeTake(actor(false, run()!.projectId), {}),
+  placeVoice: async () => ACTS.placeVoice(actor(false, run()!.projectId), {}),
+  phrase: async b => ACTS.phrase(actor(false, run()!.projectId), b.args!),
   trim: async () => ACTS.trim(actor(false, run()!.projectId), {}),
   autoSet: async b => ACTS.auto(actor(false, run()!.projectId), b.args!),
   videoLoad: async () => { if (ui().dialog) setUI({ dialog: null }); await ACTS.videoLoad(actor(false, run()!.projectId), {}); },
   openVideo: async () => { const v = run()!.vars, media = await api.get(`/media/${v.video}`); setUI({ slicerSession: null, dialog: { type: 'video', media, ...(v.range?.media === v.video ? { range: [v.range.start, v.range.end] } : {}) } }); },
   five: async () => { await toFive(run()!.refs.session, materials!.five); await getSlice(); },
-  openSlicer: async () => { setUI({ slicerSession: run()!.refs.session }); },
+  openSlicer: async () => { const r = run()!, s = r.refs.session ?? r.vars.session; if (!s) throw new Error(L('まだ自動スライスをしていません。前の手順に戻りましょう')); setUI({ slicerSession: s }); },
   mcpTest: async () => { setVar('mcpError', undefined); setVar('ai', undefined); try { const x = await api.post('/tutorial/mcp-test'); if (x.ok) { setVar('mcpTools', x.tools); setVar('ai', true); } else setVar('mcpError', x.message); } catch (e: any) { setVar('mcpError', `接続テストを実行できません: ${e.message}`); } },
   aiOff: async () => { setVar('ai', false); },
   copyId: async () => { await copy(run()!.projectId); toast('練習プロジェクトIDをコピーしました', 'ok'); },

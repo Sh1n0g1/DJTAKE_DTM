@@ -1,11 +1,14 @@
 import type { MidiClip, Project } from '@engine';
 import type { SliceSession } from '../api/types.ts';
+import type { MicReport } from '../vocal/live.ts';
 import type { Probe } from './probe.ts';
 
 /** self=自分で操作した / demo=お手本を見た / skip=飛ばした / na=条件がそろわず実施していない */
 export type Mark = 'self' | 'demo' | 'skip' | 'na';
 export interface Sound { n: number; start: number; end: number; peak_dbfs: number }
-export interface Material { name: string; media_id: string; frames: number; sounds?: Sound[]; rest?: [number, number]; noise?: [number, number]; voice?: [number, number]; threshold_range?: [number, number] | null }
+export interface Material { name: string; media_id: string; frames: number; sounds?: Sound[]; rest?: [number, number]; noise?: [number, number]; voice?: [number, number]; threshold_range?: [number, number] | null;
+  /** 人の歌だけが持つ。credit は、使うレッスンの画面に必ず出す(CC BY 4.0) */ bpm?: number; key?: string; scale?: string; first_beat?: number; bars?: number; credit?: Credit }
+export interface Credit { title: string; author: string; license: string; license_url: string; url: string; changes: string }
 export type Materials = Record<string, Material>;
 export type Refs = Record<string, string>;
 /** 手順を始めた時点の状態。「変えたか」を比べるために使う */
@@ -15,6 +18,8 @@ export interface Ctx {
   doc: Project; refs: Refs; vars: Record<string, any>; base: Base; materials: Materials; p: Probe; slice: SliceSession | null; /** スライサーで選んだ割り当て方 */ mapMode: string | null;
   ui: { trackId: string | null; clipIds: string[]; dialog: any; slicerSession: string | null; showAutomation: Record<string, string> };
   audio: { enabled: boolean; playing: boolean; inputOpen: boolean; inputLabel: string }; rec: string; /** この画面で録音した素材 */ recMade: string[];
+  /** ボーカル画面のマイクチェックの状態 */ micCheck: null | 'quiet' | 'voice' | MicReport;
+  /** その要素が画面に出ているか。onなら、押せる状態かも見る */ seen: (id: string, on?: boolean) => boolean;
   panel: (id: string) => boolean; set: (k: string, v: unknown) => void;
 }
 export interface Result { ok: boolean; /** いまの状況。何が足りないかを言葉で伝える */ msg?: string; /** 前の手順の結果が崩れている時に出す、直すためのボタン */ fix?: Button }
@@ -53,7 +58,9 @@ export interface Step {
   go?: string;
   info?: 'mcp' | 'prompt';
   /** 「調整後」と「加工前」を切り替えて聴く。文書は変えず、音にだけ反映する。bypassが無い項目はレッスン開始時の値に戻す */
-  ab?: { track: string; keys: string[]; bypass?: Record<string, number> };
+  ab?: { track: string; keys: string[]; bypass?: Record<string, number>;
+    /** エフェクトを比べる時の、Bの音。'off'=全部のエフェクトを通さない / {type,params}=その種類の設定だけを差し替える。keysは空にする */ fx?: 'off' | { type: string; params: Record<string, string | number | boolean> };
+    /** Bの時に一緒に止めるトラックの並び(varsの名前) */ mute?: string; /** AとBの名前 */ names?: [string, string] };
   /** 波形に印を付ける練習素材の場所 */
   mark?: 'rest' | 'noise';
 }
@@ -65,6 +72,8 @@ export interface Lesson {
   needs: string[];
   /** 始めた時に選んでおくもの(練習プロジェクトの参照名) */
   init: { track?: string; clip?: string };
+  /** 歌のレッスン。使う練習素材の名前。画面に出典を出し、練習の準備はサーバーの recipe() が行う */
+  voice?: string;
   steps: Step[]; learned: string[]; next: string;
 }
 export interface Run {

@@ -8,6 +8,8 @@ from . import media, quota
 
 
 def clip_audio(c: dict) -> np.ndarray:
+    from .vocal_mode import clip_sound, edited
+    if edited(c): return clip_sound(c)
     a, n = round(c["offset"] * c["stretch"]), round(c["length"] * c["stretch"])
     x, _ = sf.read(media.derived(c["media_id"], c["stretch"], c["pitch"]), start=a, stop=a + n, dtype="float32", always_2d=True)
     if c["reverse"]: x = x[::-1].copy()

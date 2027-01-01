@@ -4,7 +4,8 @@ import { expect, shot, test as base, type Tour } from './tutorial-util.ts';
 /** 案内カードと枠の位置関係を、全レッスンの全手順で実測する。このテストが読み込んだ素材は、作ったIDだけを最後に消す。 */
 const test = base.extend({
   page: async ({ page }, use) => {
-    const ids = new Set<string>(), jobs: Promise<unknown>[] = []; page.on('response', r => { if (r.request().method() === 'POST' && r.ok() && /\/media\/import$|\/media\/[^/]+\/slice$/.test(r.url())) jobs.push(r.json().then(x => x?.id && ids.add(x.id)).catch(() => {})); });
+    const ids = new Set<string>(), jobs: Promise<unknown>[] = []; page.on('response', r => { if (r.request().method() === 'POST' && r.ok() && /\/media\/import$|\/media\/[^/]+\/slice$|\/recordings\/[^/]+\/finish$/.test(r.url())) jobs.push(r.json().then(x => x?.id && ids.add(x.id)).catch(() => {})); });
+    page.on('response', r => { if (r.ok() && /\/api\/v1\/jobs\//.test(r.url())) jobs.push(r.json().then(x => x?.kind === 'vocal-render' && x.result?.media_id && ids.add(x.result.media_id)).catch(() => {})); }); // 歌から作った素材
     await use(page); await Promise.all(jobs); for (const id of ids) await page.request.fetch('/api/v1/media/' + id, { method: 'DELETE' });
   },
 });
@@ -41,7 +42,7 @@ async function walk(t: Tour, lesson: string, f: (at: string, avoid: string[]) =>
     for (let k = 0; k < 4 && await page.getByTestId('guide-way').or(t.guide.getByRole('button', { name: /^(ここから開く|閉じる)$/ })).first().isVisible(); k++) { await f(`${lesson}/${id}(開き方)`, []); await t.guide.getByRole('button', { name: /^(ここから開く|閉じる|スライサーを開く|動画の画面を開く)$/ }).first().click(); await page.waitForTimeout(250); }
     await f(`${lesson}/${id}`, s.avoid ?? []); if (fold) await more.click(); await idle();
     // 自分で行わないと現れない手順のために、選ぶ側だけは操作する
-    const own = ({ mic: 'マイクを使う', connect: '接続テスト', copy: '指示文をコピー' } as Record<string, string>)[id], ok = page.getByTestId('guide-status').filter({ hasText: '✓' }); if (own) await t.guide.getByRole('button', { name: own, exact: true }).click(); if (id === 'rec' && lesson === '02') await t.tour('tp:record').click();
+    const own = ({ mic: 'マイクを使う', connect: '接続テスト', copy: '指示文をコピー' } as Record<string, string>)[id], ok = page.getByTestId('guide-status').filter({ hasText: '✓' }); if (own) await t.guide.getByRole('button', { name: own, exact: true }).click(); if (id === 'rec') await t.tour(lesson === '02' ? 'tp:record' : 'vocal-rec').click();
     if (own || s.skipSet && (id === 'ready' || id === 'rec')) await expect(ok, `${lesson}/${id}`).toBeVisible({ timeout: 15000 }); await (own || s.skipSet && await ok.isVisible() ? page.getByTestId('guide-next') : t.guide.getByRole('button', { name: 'スキップ' })).click();
     await page.waitForFunction(x => { const g = document.querySelector('[data-testid=guide-step]'); return !!document.querySelector('[data-testid=guide-done]') || !!g && g.getAttribute('data-step') !== x && !document.querySelector('[data-testid=guide-next][aria-disabled=true] ~ [role=status]'); }, id, { timeout: 25000 });
   }

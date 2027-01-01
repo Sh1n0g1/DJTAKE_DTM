@@ -1,7 +1,7 @@
 import { expect, importWav, sine, test } from './util.ts';
 test.use({ timezoneId: 'America/New_York' });
 test('書き出したファイルを、後からもう一度ダウンロードして消す', async ({ app }) => {
-  test.setTimeout(90_000); const { page, pid, api } = app; await importWav(page, 'a.wav', sine(440, 1));
+  test.setTimeout(90_000); const { page, pid, api } = app; await importWav(page, 'e2e-a.wav', sine(440, 1));
   await expect.poll(async () => Object.keys((await app.doc()).clips).length).toBe(1);
   const j = await api('POST', `/projects/${pid}/render`, { format: 'mp3', wait: true }); await expect.poll(async () => (await api('GET', `/jobs/${j.id}`)).status, { timeout: 60_000 }).toBe('done');
   const all = (await api('GET', `/exports?project_id=${pid}`)).exports; expect(all).toHaveLength(2); const mp3 = all.find((e: any) => e.filename.endsWith('.mp3'));

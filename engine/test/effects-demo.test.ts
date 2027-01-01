@@ -1,11 +1,12 @@
 /** エフェクト講座の曲で、教えたい変化が本当に音に出ているかを測る(前半: 明るさ・大きさ)。後半は effects-demo2.test.ts */
 import { expect, it } from 'vitest';
 import { DEMOS, at, band, db, levels, lufs, mean, mono, peak, report, rms, spread, takes, type Take } from './effects-demo.ts';
+import { spec } from '../src/index.ts';
 import { common } from './effects-demo-common.ts';
 
 const three = (x: Take, f: (s: Take['dry']) => number) => [f(x.dry), f(x.good), f(x.much)];
 const T = 60000;
-it('全19種の曲がある', () => expect(Object.keys(DEMOS).length).toBe(19));
+it('全てのエフェクトに曲がある', () => { expect(Object.keys(DEMOS).sort()).toEqual(Object.keys(spec.effects).sort()); expect(Object.keys(DEMOS).length).toBe(36); });
 it('eq: こもりが減り、空気感が増える。やりすぎると低音が消える', () => {
   common('eq'); const x = takes('eq', ['keys']), mud = three(x, s => band(mono(s), 200, 450)), air = three(x, s => band(mono(s), 5000, 12000)), low = three(x, s => band(mono(s), 80, 500)); report('eq', { mud, air, low });
   expect(mud[1]).toBeLessThan(mud[0] - 5); expect(air[1]).toBeGreaterThan(air[0] + 5); expect(low[2]).toBeLessThan(low[1] - 8);
@@ -36,6 +37,10 @@ it('ott: 強弱の差が縮み、高音が前に出る', () => {
   common('ott'); const x = takes('ott', ['saw']), sd = three(x, s => spread(levels('ott', 'saw', s))), hi = three(x, s => band(mono(s), 2500, 16000) - band(mono(s), 120, 2500)); report('ott', { sd, hi, lufs: three(x, lufs) });
   expect(sd[1]).toBeLessThan(sd[0] * .7); expect(sd[2]).toBeLessThan(sd[1] * .8); expect(hi[1]).toBeGreaterThan(hi[0] + 2); expect(hi[2]).toBeGreaterThan(hi[1] + 3);
 }, T);
+it('trance_gate: 休みのステップで無音になり、鳴るステップでは元の音が残る', () => {
+  common('trance_gate'); const x = takes('trance_gate', ['saw']), lev = (s: ReturnType<typeof at>, o: number[]) => mean(o.map(k => db(rms(at('trance_gate', s, 1 + (k >> 4), (k & 15) + .1, .3)[0])))), on = three(x, s => lev(s, [0, 3, 8, 14, 16, 19])), off = three(x, s => lev(s, [2, 5, 10, 13, 15, 18])); report('trance_gate', { on, off });
+  expect(off[1]).toBeLessThan(-60); expect(off[0]).toBeGreaterThan(-40); expect(Math.abs(on[1] - on[0])).toBeLessThan(2);
+});
 it('pump: キックの所でへこみ、裏で戻る', () => {
   common('pump'); const x = takes('pump', ['saw']), dip = three(x, s => mean(Array.from({ length: 15 }, (_, i) => db(rms(at('pump', s, 0, (i + 1) * 4 + 2.8, .8)[0])) - db(rms(at('pump', s, 0, (i + 1) * 4 + .2, .4)[0]))))); report('pump', { dip });
   expect(Math.abs(dip[0])).toBeLessThan(2); expect(dip[1]).toBeGreaterThan(8); expect(dip[2]).toBeGreaterThan(dip[1] + 8);

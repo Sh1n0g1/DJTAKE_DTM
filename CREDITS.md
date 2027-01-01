@@ -1,6 +1,6 @@
 # クレジット
 
-録音音源はリポジトリに含めず、利用者の環境で配布元から取得する。
+録音音源はリポジトリに含めず、利用者の環境で配布元から取得する。例外は、同梱している「練習用の歌2本」。
 
 ## MuldjordKit (FreePats版, 2020-10-18)
 - 録音・制作: Lars Muldjord / FreePats版の編集: roberto@zenvoid.org
@@ -65,6 +65,14 @@
 - アコギ: Karoryfer Samples (演奏 D. Smolken)「Shinyguitar」/ https://github.com/sfzinstruments/karoryfer.shinyguitar (コミット 57243cc) / CC0 1.0
 - 男声合唱: Karoryfer Samples「Hadzi-Fia」の母音「a」/ https://github.com/sfzinstruments/legato_vocal_tutorial (コミット fac6461) / CC0 1.0
 - 加えた変更: 48kHz/32bit floatへの変換、使う録音の選別、割り当ての作り直し、音程と音量の補正。男声は、1人の録音を高さの違う2本ずつ左右に重ね、ループを追加した。
+
+## 練習用の歌2本 (CC BY 4.0、表記が必要)
+- 録音: Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo「VocalSet: A Singing Voice Dataset (1.2)」(2018)
+- 配布元: https://zenodo.org/records/1442513 (DOI 10.5281/zenodo.1442513)。ファイルは複製 https://huggingface.co/datasets/Bill13579/vocalset-mirror から取得した。
+- ライセンス: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。この歌を使った曲を公開する時は、上の名前・配布元・ライセンスと、切り出したことを表記する。
+- 使った録音: `f5_row_straight.wav`(女声 `voice_female`、0.50〜8.90秒)、`m1_row_straight.wav`(男声 `voice_male`、0.12〜7.50秒)
+- 曲: 「Row, Row, Row Your Boat」の前半。19世紀のアメリカの歌で、Public Domain。
+- 加えた変更: 冒頭の2フレーズの切り出し、44.1kHzから48kHzへの変換、全体の音量の調整(女声 +24.1dB、男声 +19.3dB)、16bit FLACへの変換。音程・音色・雑音は加工していない。
 
 ## 電子音源16種
 DJTK17-DTMのための独自合成。録音素材は使っていない。

@@ -7,6 +7,7 @@ import base64
 import functools
 import hmac
 import json
+import math
 import os
 import re
 import sys
@@ -46,8 +47,15 @@ Future Bass / Hyperpop の要点:
 - 音色は list_instruments で選ぶ(future.saw, chip.pico, kawaii.bell, hyper.bass, drums.pop など)。load_instrument で読み込み、add_performance_events で音名と強さを書き込む。各音源のマクロは get_instrument で確認する。
 - コード: future.saw、または create_track の "Kawaii Supersaw" を4〜6音の add9/maj7 で。"ott"(depth 0.4〜0.8)、"width"、サイドチェーンでうねらせる。wobbleは "Future Bass Wobble"。
 - ダッキング: "pump" (1/4, depth 0.8) が手軽。キックに追従させるなら compressor の sidechain にキックのトラックIDを入れる(検出はミュート前なのでゴーストキックも可)。
-- ボーカル: "autotune" はキー/スケールを合わせ speed=0 でケロケロ。transpose +3〜+12 でカワイイ声。auto_slice_media の "Vocal Chop" からサンプラー化してメロディにする。
+- ボーカル: 下の「歌声の加工」を使う。auto_slice_media の "Vocal Chop" からサンプラー化してメロディにするなら create_vocal_chops が早い。
 - 意図的な音割れ: "distortion"(hard/fuzz/fold)、"bitcrusher"。割るのは狙ったトラックやグループだけにし、Masterの limiter は ceiling -1 dB 前後を保つ。808やベースは mono で中央に置く。
+
+歌声の加工(ボーカルモード。録音した素材は変わらず、いつでも戻せる):
+- 先に get_vocal_settings で今の値、list_vocal_presets で選択肢を見る。音程・キーは analyze_vocal / detect_vocal_key で測り、null なら「分からない」と伝えて推測しない。
+- 自然に補正=apply_auto_tune(mode natural, amount 0.6)。ケロケロ=mode hard, speed_ms 0, amount 1。1音ずつ直すなら method="notes" の後に edit_vocal_pitch。
+- 音程を変えずに声をかわいく/太く=set_vocal_formant(+3 / -3 前後)。音割れ=set_vocal_distortion。雰囲気ごと変えるなら apply_vocal_preset。
+- サビだけ=そのクリップ(必要なら execute_commands の split_clip で分ける)の clip_id を指定する。最後の1拍だけ細切れ=add_effect でクリップに stutter(at_end=true, length="1/4")。
+- 何種類かを比べる=duplicate_track で複製して別々のプリセットをかけ、1つ以外をミュートする。前後の聴き比べ=render_vocal の source を dry と processed で作る。
 """
 
 
@@ -230,6 +238,11 @@ class Point(Strict):
     value: float
 
 
+class AutoPoint(Strict):
+    tick: float = F(ge=0)
+    value: float | str = F(description="数値。trance_gateのrateは \"1/8\" のような選択肢の名前でもよい")
+
+
 class Command(Strict):
     type: str = F(description="コマンド名")
     parameters: dict[str, Any] = F(default_factory=dict)
@@ -294,6 +307,12 @@ async def get_project_state(project_id: Pid, section: Annotated[Literal["project
             v["notes"] = {"count": len(v["notes"])}
         out[i] = slim(v)
     return {"revision": r["revision"], "total": len(d[section]), section: out}
+
+
+@tool("read")
+async def get_tempo(project_id: Pid):
+    """テンポと拍子の一覧(tick・小節・拍・秒と、BPM)を返す。2つ目からが曲の途中の変更。消す時は execute_commands の remove_tempo に、その tick を渡す。"""
+    return await get(f"/projects/{ident(project_id)}/tempo")
 
 
 @tool(idempotent=True)
@@ -779,13 +798,14 @@ async def set_track_pan(project_id: Pid, track_id: Tid, pan: Pan, base_revision:
     return await run(project_id, "set_track_pan", base_revision, track_id=track_id, pan=pan)
 
 
-FxType = Annotated[Literal["eq", "compressor", "limiter", "gate", "reverb", "delay", "chorus", "flanger", "phaser", "distortion", "saturation", "bitcrusher", "highpass", "lowpass", "width", "autotune", "ott", "pump", "tape_stop"], F(description="エフェクトの種類")]
+FxType = Annotated[Literal["eq", "compressor", "limiter", "gate", "reverb", "delay", "chorus", "flanger", "phaser", "distortion", "saturation", "bitcrusher", "highpass", "lowpass", "width", "autotune", "ott", "pump", "tape_stop", "trance_gate",
+                           "vocal_tune", "voice", "vocal_dist", "deesser", "breath", "plosive", "leveler", "harmony", "vocoder", "speaker", "reverse", "stutter", "glitch", "pitch_bend", "granular", "rhythm_gate"], F(description="エフェクトの種類。2行目はボーカル向け(音程補正は vocal_tune、声質は voice)")]
 Fx = Annotated[str, F(description="エフェクトID")]
 
 
 @tool()
 async def add_effect(project_id: Pid, type: FxType, track_id: Annotated[str | None, F(description="トラック全体(マスターも可)に挿す時のトラックID")] = None, clip_id: Annotated[str | None, F(description="1つのクリップだけに挿す時のクリップID。track_idとどちらか一方")] = None, preset: Annotated[str | None, F(description="内蔵プリセット名")] = None, params: Params = None, mix: Annotated[float, F(description="Wet/Dry", ge=0, le=1)] = 1, index: Annotated[int | None, F(description="挿入位置。省略時は末尾", ge=0)] = None, base_revision: Rev = None):
-    """インサートエフェクトをトラックまたはクリップに追加する。tape_stopをクリップに挿すと、その終わりでテープが止まるように減速する。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。"""
+    """インサートエフェクトをトラックまたはクリップに追加する。tape_stopをクリップに挿すと、その終わりでテープが止まるように減速する。trance_gateは、拍に合わせて音を刻む(paramsの pattern は [1,0.5,0,1] や "1101 1011" の形)。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。"""
     return await run(project_id, "add_effect", base_revision, track_id=track_id, clip_id=clip_id, type=type, preset=preset, params=params or {}, mix=mix, index=index)
 
 
@@ -808,7 +828,7 @@ async def add_send(project_id: Pid, track_id: Tid, target: Annotated[str, F(desc
 
 
 @tool(idempotent=True)
-async def set_automation(project_id: Pid, track_id: Tid, param: Annotated[str, F(description="volume(dB) / pan / send:<id> / fx:<effect_id>:<param|mix> / inst:<param>")], points: Annotated[list[Point], F(description="カーブ全体を置き換える。空配列で削除。点の間は直線")], base_revision: Rev = None):
+async def set_automation(project_id: Pid, track_id: Tid, param: Annotated[str, F(description="volume(dB) / pan / send:<id> / fx:<effect_id>:<param|mix|enabled> / inst:<param>。enabled はエフェクトのオン(1)・オフ(0)")], points: Annotated[list[AutoPoint], F(description="カーブ全体を置き換える。空配列で削除。点の間は直線。enabled と、trance_gateのrateは、つながずに点の位置で切り替わる")], base_revision: Rev = None):
     """オートメーションカーブを設定する。"""
     return await run(project_id, "set_automation", base_revision, track_id=track_id, param=param, points=[p.model_dump() for p in points])
 
@@ -961,8 +981,8 @@ def session(r: dict, limit=50, offset=0) -> dict:
             "next_offset": offset + len(s) if offset + len(s) < len(r["slices"]) else None, **{k: r[k] for k in ("can_undo", "can_redo", "warnings") if k in r}}
 
 
-Mode = Annotated[Literal["silence", "transient", "peak", "pitch", "grid", "hybrid", "manual"] | None, F(description="分割方式")]
-SlicePreset = Annotated[str | None, F(description="Human Voice / Animal Voice / Sound Effects / Drum Loop / Percussion / Piano / Guitar / Vocal Chop / Field Recording")]
+Mode = Annotated[Literal["silence", "transient", "peak", "pitch", "phrase", "syllable", "grid", "hybrid", "manual"] | None, F(description="分割方式。phrase=歌を息継ぎや休みで分ける / syllable=歌を音節ごとに分ける")]
+SlicePreset = Annotated[str | None, F(description="Human Voice / Animal Voice / Sound Effects / Drum Loop / Percussion / Piano / Guitar / Vocal Chop / Vocal Syllables / Vocal Phrases / Field Recording")]
 Num = Annotated[float | None, F()]
 More = Annotated[dict[str, Any] | None, F(description="その他の分割パラメータ(get_parameter_spec kind=slicer)")]
 
@@ -970,7 +990,7 @@ More = Annotated[dict[str, Any] | None, F(description="その他の分割パラ�
 @tool()
 async def auto_slice_media(media_id: Mid, mode: Mode = None, preset: SlicePreset = None, threshold_db: Annotated[float | None, F(description="開始判定(dBFS)", ge=-90, le=0)] = None, release_threshold_db: Annotated[float | None, F(description="終了判定(dBFS)", ge=-96, le=0)] = None,
                            min_silence_ms: Annotated[float | None, F(gt=0)] = None, min_duration_ms: Annotated[float | None, F(gt=0)] = None, max_duration_ms: Annotated[float | None, F(gt=0)] = None, pre_roll_ms: Annotated[float | None, F(ge=0)] = None, post_roll_ms: Annotated[float | None, F(ge=0)] = None,
-                           sensitivity: Annotated[float | None, F(description="transient/hybridの感度", ge=0, le=1)] = None, bpm: Annotated[float | None, F(description="gridで使う", ge=20, le=400)] = None, grid: Annotated[Literal["bar", "1/2", "1/4", "1/8", "1/16", "1/32"] | None, F(description="gridの間隔")] = None,
+                           sensitivity: Annotated[float | None, F(description="transient/hybrid/syllableの感度", ge=0, le=1)] = None, bpm: Annotated[float | None, F(description="gridで使う", ge=20, le=400)] = None, grid: Annotated[Literal["bar", "1/2", "1/4", "1/8", "1/16", "1/32"] | None, F(description="gridの間隔")] = None,
                            zero_crossing: bool | None = None, detect_pitch: bool | None = None, normalize: bool | None = None, start_frame: Annotated[int | None, F(ge=0)] = None, end_frame: Annotated[int | None, F(gt=0)] = None, params: More = None, limit: Limit = 50):
     """素材を自動で複数のスライスに分け、編集用セッションを作る(元ファイルは変わらず、WAVも作らない)。音量が不明なら先に estimate_threshold。続けて auto_map_slices で楽器にする。"""
     b = {**(params or {}), **none_free(mode=mode, preset=preset, threshold_db=threshold_db, release_threshold_db=release_threshold_db, min_silence_ms=min_silence_ms, min_duration_ms=min_duration_ms, max_duration_ms=max_duration_ms, pre_roll_ms=pre_roll_ms, post_roll_ms=post_roll_ms,
@@ -1097,6 +1117,172 @@ async def apply_slices(session_id: Ses, project_id: Pid, target: Annotated[Liter
 async def export_slices(session_id: Ses, slice_ids: SliceIds = None, format: Annotated[Literal["wav16", "wav24", "wav32f"], F(description="形式")] = "wav24"):
     """スライスを個別のWAVにしてZIPで書き出し、URLを返す。"""
     return {**urls(await post(f"/slice-sessions/{ident(session_id)}/export", none_free(slice_ids=slice_ids, format=format), timeout=600)), "how_to_download": HINT}
+
+
+# ---- Vocal mode (歌声の加工) ----
+VT = Annotated[str | None, F(description="トラック全体にかける時のトラックID")]
+VC = Annotated[str | None, F(description="1つのクリップ(サビだけ等)にかける時のクリップID。track_idとどちらか一方")]
+Key = Annotated[Literal["project", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"] | None, F(description="project=曲のキー。省略時は今の設定")]
+Scale = Annotated[str | None, F(description="project=曲のスケール。major, minor, chromatic など。省略時は今の設定", max_length=40)]
+
+
+class VocalNote(Strict):
+    """書いた項目だけを変える。項目をnullにすると元に戻す。"""
+    start: int | None = F(None, ge=0, description="元の位置(素材の48kHzフレーム)。新しいIDの時だけ必要")
+    end: int | None = F(None, gt=0)
+    source: float | None = F(None, ge=0, le=127, description="元の中心の音程(MIDI、小数)。新しいIDの時だけ必要")
+    shift: float | None = F(None, ge=-48, le=48, description="半音。0.01が1セント")
+    to_start: int | None = F(None, ge=0, description="発音の位置の変更後(素材のフレーム)")
+    to_end: int | None = F(None, gt=0)
+    vibrato: float | None = F(None, ge=0, le=2, description="ビブラートの倍率。1で元のまま")
+    drift: float | None = F(None, ge=0, le=1, description="ゆっくりした音程のずれを直す量")
+    curve: list[tuple[int, float]] | None = F(None, max_length=2000, description="音程の曲線 [[素材のフレーム, MIDI]]。shiftより優先")
+    formant: float | None = F(None, ge=-12, le=12, description="声質の移動(半音)")
+
+
+class HarmonyVoice(Strict):
+    interval: Literal["unison", "octave_up", "octave_down", "third_up", "third_down", "fifth_up", "fifth_down", "custom", "midi"] = F(description="3度と5度は曲のキーとスケールに沿う。customはpitchの半音、midiはmidi_track_idの音")
+    pitch: float | None = F(None, ge=-24, le=24, description="半音。customで必須")
+    formant: float | None = F(None, ge=-12, le=12)
+    level_db: float = F(-8, ge=-48, le=12, description="元の声に対する音量")
+    pan: float = F(0, ge=-1, le=1)
+    delay_ms: float | None = F(None, ge=0, le=100)
+    detune: float | None = F(None, ge=-100, le=100, description="セント")
+    humanize: float | None = F(None, ge=0, le=1)
+    midi_track_id: str | None = F(None, description="interval=midi の時に音程を取るトラック")
+    name: str | None = F(None, max_length=100)
+
+
+async def analysis(clip_id: str, wait: float) -> dict:
+    return await wait_job(await post(f"/clips/{ident(clip_id)}/vocal/analyze", {}), wait)
+
+
+@tool(idempotent=True)
+async def enable_vocal_mode(project_id: Pid, track_id: Tid, enabled: bool = True, base_revision: Rev = None):
+    """オーディオトラックの画面をボーカルモードに切り替える。音は変わらない(加工は他のツールで足す)。"""
+    return await run(project_id, "set_vocal_mode", base_revision, track_id=track_id, enabled=enabled)
+
+
+@tool("read")
+async def get_vocal_settings(track_id: Tid):
+    """歌声の加工の今の設定。つまみ(0〜1)、エフェクトの並びと値、音程補正・声質・歪みの要点を返す。クリップだけの加工は get_project_state の clips で見る。"""
+    return await get(f"/tracks/{ident(track_id)}/vocal")
+
+
+@tool(idempotent=True)
+async def analyze_vocal(clip_id: Cid, wait_sec: Annotated[int, F(description="完了を待つ秒数", ge=1, le=600)] = 240):
+    """歌声の音程を測る。音域、推定キー、音符ごとの音名・ずれ(cent)・自信・ビブラートを返す。素材ごとに1回だけ計算し、2回目からはすぐ返る。測れない値はnull。"""
+    return await analysis(clip_id, wait_sec)
+
+
+@tool(idempotent=True)
+async def detect_vocal_key(clip_id: Cid, wait_sec: Annotated[int, F(ge=1, le=600)] = 240):
+    """歌声からキーを推定する。決められない時は key が null で reason に理由。曲のキーは変えない(変えるなら update_project)。"""
+    out = await analysis(clip_id, wait_sec)
+    if out["status"] == "done": out["result"] = {k: out["result"].get(k) for k in ("key", "reason", "range", "note_count")}
+    return out
+
+
+@tool("read")
+async def get_vocal_pitch_curve(clip_id: Cid, start_frame: Annotated[int | None, F(description="素材のフレーム。省略時はクリップで使っている範囲の頭", ge=0)] = None, end_frame: Annotated[int | None, F(gt=0)] = None, points: Annotated[int, F(description="返す点の最大数。細かく見る時は範囲を狭める", ge=2, le=1000)] = 200):
+    """歌声の音程の曲線(MIDI、小数)と、音程の編集を返す。midi[i] は start_frame + i×step_frames からの区間の中央値で、声の無い所はnull。編集を反映する前の、元の音程。先に analyze_vocal が必要。"""
+    r = await get(f"/clips/{ident(clip_id)}/vocal/pitch"); a = r["analysis"]
+    if not a: raise ApiError("not_analyzed", "この歌声はまだ解析していません。先に analyze_vocal を呼んでください")
+    hop, f0 = a["hop"], a["f0"]
+    s = (r["offset"] if start_frame is None else start_frame) // hop; e = min(len(f0), -(-(r["offset"] + r["length"] if end_frame is None else end_frame) // hop))
+    if e <= s: raise ApiError("invalid", "範囲が空か、素材の外です", {"frames": len(f0) * hop})
+    step, curve = -(-(e - s) // points), []
+    for i in range(s, e, step):
+        v = sorted(x for x in f0[i:min(e, i + step)] if x); curve.append(round(69 + 12 * math.log2(v[len(v) // 2] / 440), 2) if v else None)
+    return {"clip_id": clip_id, "media_id": r["media_id"], "start_frame": s * hop, "end_frame": e * hop, "step_frames": step * hop, "midi": curve, "notes": slim([n for n in a["notes"] if n["start"] < e * hop and n["end"] > s * hop], 200), "edit": slim(r["edit"]) if r["edit"] else None, "reason": r["reason"]}
+
+
+@tool(idempotent=True)
+async def edit_vocal_pitch(project_id: Pid, clip_id: Cid, notes: Annotated[dict[str, VocalNote | None] | None, F(description="{音符のID: 変える項目}。IDは analyze_vocal の notes。nullならその音符の編集を消して元に戻す")] = None, bypass: Annotated[bool | None, F(description="trueなら編集を残したまま、元の音で鳴らす(聴き比べ用)")] = None, base_revision: Rev = None):
+    """歌声を音符ごとに直す(音程・位置・長さ・ビブラート・声質)。元の素材は変わらない。分割と結合は execute_commands の split_vocal_note / join_vocal_notes。"""
+    n = None if notes is None else {k: v and v.model_dump(exclude_unset=True) for k, v in notes.items()}
+    return await run(project_id, "edit_vocal_pitch", base_revision, clip_id=clip_id, notes=n, bypass=bypass)
+
+
+@tool(idempotent=True)
+async def apply_auto_tune(project_id: Pid, track_id: VT = None, clip_id: VC = None, method: Annotated[Literal["live", "notes"], F(description="live=鳴らしながら補正するエフェクト(vocal_tune)。notes=解析した音符を音階に寄せ、後から1音ずつ直せる(clip_idが必要)")] = "live",
+                          key: Key = None, scale: Scale = None, amount: Annotated[float | None, F(description="補正の量。自然=0.6、ぴったり=1", ge=0, le=1)] = None,
+                          mode: Annotated[Literal["natural", "smooth", "hard", "robot"] | None, F(description="liveだけ。hardがケロケロ")] = None, speed_ms: Annotated[float | None, F(description="liveだけ。音程が移る速さ。0でケロケロ、80で自然", ge=0, le=400)] = None, humanize: Annotated[float | None, F(description="liveだけ", ge=0, le=1)] = None,
+                          vibrato: Annotated[float | None, F(description="ビブラートの倍率", ge=0, le=2)] = None, base_revision: Rev = None):
+    """歌声の音程を音階に合わせる。live で省略した値は今の設定のまま。notes では、amount の省略は1で、自信の無い音符は変えずに skipped で返す。"""
+    if method == "live": return await run(project_id, "set_vocal_effect", base_revision, track_id=track_id, clip_id=clip_id, type="vocal_tune", bypass=False, params=none_free(key=key, scale=scale, amount=amount, mode=mode, speed=speed_ms, humanize=humanize, vibrato=vibrato))
+    if not clip_id or track_id: raise ApiError("invalid", "method=notes には clip_id だけを指定してください")
+    if x := none_free(mode=mode, speed_ms=speed_ms, humanize=humanize): raise ApiError("invalid", f"{', '.join(x)} は method=live だけで使えます")
+    j = await analysis(clip_id, 600)
+    if j["status"] != "done": raise ApiError("timeout", "解析がまだ終わっていません。get_job_status で完了を確かめてから、もう一度呼んでください", {"job_id": j["job_id"]})
+    r = await run(project_id, "auto_tune_clip", base_revision, clip_id=clip_id, key=key, scale=scale, amount=amount, vibrato=vibrato); return slim(r, 50)
+
+
+@tool(idempotent=True)
+async def set_vocal_formant(project_id: Pid, semitones: Annotated[float, F(description="+でかわいく・幼く、-で太く・大人っぽく。±3前後が自然", ge=-12, le=12)], track_id: VT = None, clip_id: VC = None, base_revision: Rev = None):
+    """音程を変えずに、声質(フォルマント)だけを変える。"""
+    return await run(project_id, "set_vocal_effect", base_revision, track_id=track_id, clip_id=clip_id, type="voice", params={"formant": semitones}, bypass=False)
+
+
+@tool(idempotent=True)
+async def set_vocal_distortion(project_id: Pid, track_id: VT = None, clip_id: VC = None, drive_db: Annotated[float | None, F(description="歪みの深さ。軽く=6、バキバキ=24以上", ge=0, le=48)] = None, type: Annotated[Literal["soft_clip", "hard_clip", "overdrive", "tube", "wavefold", "digital"] | None, F(description="歪みの種類")] = None,
+                               bits: Annotated[float | None, F(description="ビットの粗さ。24で効果なし、8前後でザラザラ", ge=1, le=24)] = None, mix: Annotated[float | None, F(description="元の声と混ぜる量", ge=0, le=1)] = None, enabled: bool = True, base_revision: Rev = None):
+    """歌声を意図的に音割れさせる(vocal_dist)。enabled=false で切る。省略した値は今の設定のまま。"""
+    return await run(project_id, "set_vocal_effect", base_revision, track_id=track_id, clip_id=clip_id, type="vocal_dist", params=none_free(drive=drive_db, type=type, bits=bits), mix=mix, bypass=not enabled, add=enabled)
+
+
+@tool()
+async def generate_vocal_harmony(project_id: Pid, track_id: Tid, voices: Annotated[list[HarmonyVoice], F(description="例: [{\"interval\":\"third_up\",\"pan\":-0.4}]", min_length=1, max_length=8)], clip_ids: Annotated[list[str] | None, F(description="省略時は、トラックの鳴っているオーディオクリップ全部")] = None,
+                                 group: Annotated[bool, F(description="作ったトラックを1つのグループにまとめる")] = False, copy_effects: Annotated[bool, F(description="元のトラックの加工も写す")] = False, base_revision: Rev = None):
+    """歌声からハモリを作る。声ごとに独立したオーディオトラックができる。3度・5度は曲のキーを使うので、先に合っているか確かめる。"""
+    return await run(project_id, "create_harmony", base_revision, track_id=track_id, voices=[v.model_dump(exclude_none=True) for v in voices], clip_ids=clip_ids, group=group, copy_effects=copy_effects)
+
+
+@tool()
+async def generate_vocal_double(project_id: Pid, track_id: Tid, spread: Annotated[float, F(description="左右の広がり", ge=0, le=1)] = 1, detune: Annotated[float, F(description="左右の音程のずれ(セント)", ge=0, le=100)] = 8, delay_ms: Annotated[float, F(description="左の遅れ。右は約1.6倍", ge=0, le=60)] = 14,
+                                level_db: Annotated[float, F(ge=-48, le=12)] = -3, clip_ids: Annotated[list[str] | None, F(description="省略時は全部")] = None, group: bool = False, copy_effects: bool = False, base_revision: Rev = None):
+    """歌声を左右に1本ずつ重ねる(ダブリング)。2本の独立したオーディオトラックになる。"""
+    return await run(project_id, "create_double", base_revision, track_id=track_id, spread=spread, detune=detune, delay_ms=delay_ms, level_db=level_db, clip_ids=clip_ids, group=group, copy_effects=copy_effects)
+
+
+@tool("read")
+async def list_vocal_presets(details: Annotated[bool, F(description="trueなら、エフェクトの値も返す")] = False):
+    """歌声のプリセット(内蔵と自作)のIDと説明を返す。"""
+    r = await get("/vocal/presets"); return {"presets": [p if details else {**{k: p[k] for k in ("id", "name", "name_ja", "description_ja", "builtin")}, "effects": [e["type"] for e in p["chain"]]} for p in r["presets"]]}
+
+
+@tool(idempotent=True)
+async def apply_vocal_preset(project_id: Pid, preset: Annotated[str, F(description="list_vocal_presets の id。例: hyperpop, kawaii_vocal, robot_voice", max_length=100)], track_id: VT = None, clip_id: VC = None, base_revision: Rev = None):
+    """歌声のプリセットをかける。ボーカル系のエフェクトの並びだけを置き換え、ほかのエフェクトは残す。"""
+    return await run(project_id, "apply_vocal_preset", base_revision, track_id=track_id, clip_id=clip_id, preset=preset)
+
+
+@tool()
+async def save_vocal_preset(name: Annotated[str, F(min_length=1, max_length=100)], track_id: VT = None, clip_id: VC = None, description: Annotated[str, F(max_length=300)] = ""):
+    """トラックかクリップの、いまの歌声の加工を自作のプリセットとして保存する。バイパス中のものと、ボーカル系でないもの(skipped)は入らない。"""
+    if (track_id is None) == (clip_id is None): raise ApiError("invalid", "track_id と clip_id のどちらか一方を指定してください")
+    return await post("/vocal/presets", none_free(name=name, track_id=track_id, clip_id=clip_id, description=description))
+
+
+@tool()
+async def render_vocal(clip_id: Cid, source: Annotated[Literal["dry", "tuned", "processed"], F(description="dry=加工前、tuned=音程の補正だけ、processed=クリップとトラックの加工全部")] = "processed", start_tick: OptTick = None, end_tick: OptTick = None,
+                       new_track: Annotated[bool, F(description="trueなら、新しいトラックの同じ位置に置く")] = False, wait_sec: Annotated[int, F(ge=1, le=600)] = 240):
+    """歌声のクリップを新しい素材にする。音量・パン・センド・マスターは通さない。dry と processed を作れば聴き比べられる。"""
+    out = await wait_job(await post(f"/clips/{ident(clip_id)}/vocal/render", none_free(source=source, start_tick=start_tick, end_tick=end_tick, new_track=new_track)), wait_sec)
+    if m := (out.get("result") or {}).get("media_id"): out["result"]["url"] = f"{PUBLIC_URL}/api/v1/media/{m}/audio"
+    return out
+
+
+@tool()
+async def create_vocal_chops(project_id: Pid, clip_id: Cid, source: Annotated[Literal["dry", "tuned", "processed"], F(description="どの音を切るか。processedなら今の加工ごと")] = "processed", by: Annotated[Literal["chop", "syllable", "phrase"], F(description="chop=短い断片、syllable=音節ごと、phrase=フレーズごと")] = "chop",
+                             mapping: Annotated[Mapping | None, F(description="省略時はC2(36)からのchromatic")] = None, name: Name = None, create_midi: Annotated[bool, F(description="元のタイミングを再現するMIDIクリップも作る")] = False, start: Tick = 0):
+    """歌声を自動で切り分け、鍵盤で弾けるサンプラーのトラックを作る。切り方を直すなら、返り値の session_id で update_slice などを使い、auto_map_slices で割り当て直す。"""
+    r = await wait_job(await post(f"/clips/{ident(clip_id)}/vocal/render", {"source": source}), 600)
+    if r["status"] != "done": raise ApiError("timeout", "歌声の書き出しがまだ終わっていません。get_job_status で完了を確かめ、結果の media_id を auto_slice_media に渡してください", {"job_id": r["job_id"]})
+    m = r["result"]["media_id"]; s = await post(f"/media/{ident(m)}/auto-slice", {"preset": {"chop": "Vocal Chop", "syllable": "Vocal Syllables", "phrase": "Vocal Phrases"}[by]}, timeout=600)
+    if not s["count"]: raise ApiError("no_slices", "切り分けられる所が見つかりませんでした。auto_slice_media で、しきい値を変えて試してください", {"media_id": m, "session_id": s["id"]})
+    out = await post(f"/slice-sessions/{ident(s['id'])}/auto-map", none_free(project_id=project_id, mapping=mapping or Mapping(), sampler_name=name, create_track=True, create_midi=create_midi, start=start), timeout=300)
+    return {**slim(out, 128), "media_id": m, "session_id": s["id"], "slice_count": s["count"]}
 
 
 mcp = MCPServer("waveforge", title="DJTK17-DTM DAW", instructions=INSTRUCTIONS, version="1.0.0", tools=TOOLS, log_level="WARNING")

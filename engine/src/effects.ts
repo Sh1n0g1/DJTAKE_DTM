@@ -2,18 +2,12 @@ import { Biquad, DelayLine, Rand, coef } from './dsp.ts';
 import { dbToGain } from './music.ts';
 import { spec, withDefaults } from './spec.ts';
 import { divisionTicks } from './time.ts';
-import type { Params } from './types.ts';
-
-/** clip はクリップに挿した時だけ付く。left=終わりまでの残りサンプル(過ぎると負)、len=クリップの長さ、back=終わりから数えた拍(tick)の長さ(サンプル) */
-export interface FxContext { bpm: number; tick: number; ticksPerSample: number; playing: boolean; clip?: { left: number; len: number; back: (ticks: number) => number } }
-type Buf = Float32Array;
-
-abstract class Fx {
-  latency = 0;
-  constructor(protected sr: number) {}
-  abstract set(p: any): void;
-  abstract process(L: Buf, R: Buf, n: number, c: FxContext, scL?: Buf, scR?: Buf): void;
-}
+import { Fx, type Buf, type FxContext } from './fxbase.ts';
+import { colorFx } from './vocal/colorfx.ts';
+import { pitchFx } from './vocal/pitchfx.ts';
+import { TranceGate } from './trancegate.ts';
+import type { Params, ParamValue } from './types.ts';
+export type { FxContext } from './fxbase.ts';
 
 class EQ extends Fx {
   f = Array.from({ length: 6 }, () => new Biquad()); hp = false; lp = false;
@@ -441,27 +435,46 @@ const make: Record<string, (sr: number) => Fx> = {
   delay: s => new Delay(s), chorus: s => new ModDelay(s, false), flanger: s => new ModDelay(s, true), phaser: s => new Phaser(s),
   distortion: s => new Distortion(s), saturation: s => new Saturation(s), bitcrusher: s => new Bitcrusher(s),
   highpass: s => new Filter(s, 'hp'), lowpass: s => new Filter(s, 'lp'), width: s => new Width(s),
-  autotune: s => new AutoTune(s), ott: s => new OTT(s), pump: s => new Pump(s), tape_stop: s => new TapeStop(s),
+  autotune: s => new AutoTune(s), ott: s => new OTT(s), pump: s => new Pump(s), tape_stop: s => new TapeStop(s), trance_gate: s => new TranceGate(s), ...pitchFx, ...colorFx,
 };
 
 /** バイパスとWet/Dryを共通処理するラッパ。Dry側はエフェクトの遅延に揃える。 */
 export class FxUnit {
-  private fx: Fx | null = null; readonly latency: number; bypass = false; mix = 1; params: Params = {}; /** いまのWet量。負は未開始で、最初から設定値で鳴らす */ private m = -1;
+  private fx: Fx | null = null; latency = 0; bypass = false; mix = 1; params: Params = {}; /** いまのWet量。負は未開始で、最初から設定値で鳴らす */ private m = -1;
   private dl?: DelayLine; private dr?: DelayLine; private tl = new Float32Array(128); private tr = new Float32Array(128);
   private static lat = new Map<string, number>();
   /** lazy: 鳴る時まで中身を作らない(クリップのエフェクト用。ディレイ1つで数MB使うため) */
   constructor(public type: string, private sr: number, lazy = false) {
     if (!make[type]) throw new Error('unknown effect: ' + type);
-    const k = type + sr; if (!lazy || !FxUnit.lat.has(k)) { this.fx = make[type](sr); FxUnit.lat.set(k, this.fx.latency); }
-    this.latency = FxUnit.lat.get(k)!; if (lazy) this.fx = null; else this.wake();
+    if (lazy) { this.params = withDefaults(spec.effects[type].params); this.measure(); } else { this.fx = make[type](sr); this.latency = this.fx.latency; this.wake(); }
+  }
+  /** 遅延は品質などの設定で変わる。中身がまだ無い時は、一度だけ作って調べる */
+  private measure() {
+    if (this.fx) this.latency = this.fx.latency;
+    else {
+      let k = this.type + this.sr; for (const p in this.params) if (typeof this.params[p] !== 'number' && spec.effects[this.type].params[p]?.type !== 'pattern') k += '|' + this.params[p];
+      if (!FxUnit.lat.has(k)) { const f = make[this.type](this.sr); f.set(this.params); FxUnit.lat.set(k, f.latency); } this.latency = FxUnit.lat.get(k)!;
+    }
+    if (this.dl && this.dlat !== this.latency) this.lines();
+  }
+  private dlat = 0;
+  /** 元の音を遅らせる列。長さが変わる時は、たまっている音を引き継ぐ */
+  private lines() {
+    const n = this.latency + 2, mk = (o?: DelayLine) => { const d = new DelayLine(n); if (o) for (let i = Math.min(o.mask, d.mask); i > 0; i--) d.write(o.read(i)); return d; };
+    this.dlat = this.latency; if (this.latency) { this.dl = mk(this.dl); this.dr = mk(this.dr); } else this.dl = this.dr = undefined;
   }
   /** 鳴らす準備をする */
-  wake(): Fx { this.fx ??= make[this.type](this.sr); if (this.latency && !this.dl) { this.dl = new DelayLine(this.latency + 2); this.dr = new DelayLine(this.latency + 2); } if (this.ready) this.fx.set(this.params); return this.fx; }
+  wake(): Fx { this.fx ??= make[this.type](this.sr); if (this.ready) this.fx.set(this.params); if (this.latency && !this.dl) this.lines(); return this.fx; }
   /** 中身を捨てる。次に鳴る時は、まっさらな状態から始まる */
   sleep() { if (this.fx) { this.fx = null; this.dl = this.dr = undefined; this.m = -1; } }
   private ready = false;
-  setParams(p: Params) { this.params = withDefaults(spec.effects[this.type].params, p); this.ready = true; this.fx?.set(this.params); }
-  setParam(k: string, v: number) { if (k === 'mix') this.mix = v; else if (this.params[k] !== v) { this.params[k] = v; this.fx?.set(this.params); } }
+  setParams(p: Params) { this.params = withDefaults(spec.effects[this.type].params, p); this.ready = true; this.fx?.set(this.params); this.measure(); }
+  /** オートメーションとドラッグ中の値。選択肢は番号、オン・オフは0/1でも受ける */
+  setParam(k: string, v: ParamValue) {
+    if (k === 'mix') { this.mix = Number(v); return; } if (k === 'enabled') { this.bypass = Number(v) < 0.5; return; }
+    const d = spec.effects[this.type].params[k]; if (typeof v === 'number' && d?.step) v = d.type === 'bool' ? v >= 0.5 : d.options![Math.min(d.options!.length - 1, Math.max(0, Math.round(v)))];
+    if (this.params[k] !== v) { this.params[k] = v; this.fx?.set(this.params); }
+  }
   process(L: Buf, R: Buf, n: number, c: FxContext, sL?: Buf, sR?: Buf) {
     const fx = this.fx ?? this.wake(), { tl, tr } = this, lat = this.latency;
     for (let i = 0; i < n; i++) {

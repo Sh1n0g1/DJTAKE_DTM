@@ -343,3 +343,19 @@ def test_midi_import_sounds(client, pid, monkeypatch):
     assert [(p["tick"], p["bpm"]) for p in d["tempo_map"]][-2:] == [(960, 10), (2880, 120)] and d["time_signatures"][-1] == {"tick": 960, "num": 3, "den": 4} and [m["name"] for m in d["markers"].values()] == ["A"] and r["import"]["tempo_limited"] == 0
     r = client.post(f"{V}/projects/{pid}/import-midi", files={"file": ("a.mid", _mid([M("control_change", control=7, value=127), M("note_on", note=60, velocity=90), M("control_change", control=7, value=0, time=960), M("control_change", control=10, value=0), M("note_off", note=60, time=960)]))}).json()
     au = client.get(f"{V}/projects/{pid}").json()["document"]["tracks"][r["import"]["tracks"][0]["track_id"]]["automation"]; assert [(p["tick"], p["value"]) for p in au["volume"]] == [(0, 0), (1919, 0), (1920, -96)] and au["pan"][-1]["value"] == -1
+
+
+def test_trance_gate(client, pid, upload):
+    """パターンはどの書き方でも同じ形で残り、レートとオン・オフは選択肢の名前でもオートメーションできる。"""
+    fx = lambda: doc(client, pid)["document"]["tracks"]["A"]["effects"]["g"]["params"]; auto = lambda k: doc(client, pid)["document"]["tracks"]["A"]["automation"].get("fx:g:" + k); m = upload(tone(440, 2, .5))
+    r = run(client, pid, ("create_track", {"type": "audio", "id": "A"}), ("create_audio_clip", {"id": "c", "track_id": "A", "media_id": m["id"]}), ("add_effect", {"track_id": "A", "type": "trance_gate", "id": "g", "preset": "Classic Trance", "params": {"pattern": [1, 0.5, 0, 1]}})); assert r.status_code == 200, r.text
+    assert fx()["pattern"] == "1,0.5,0,1" and fx()["shape"] == "hard"
+    for v, want in (("1101 1011", "1,1,0,1,1,0,1,1"), ("1, 0.25,0", "1,0.25,0"), ("0", "0")): assert client.patch(f"{V}/effects/g", json={"params": {"pattern": v}}).status_code == 200 and fx()["pattern"] == want
+    for v in ("", "1,2", "abc", "1,,0", "nan,1", [], [1] * 65, [True], [-.1], ["1"], 1, None, "1" * 65): assert client.patch(f"{V}/effects/g", json={"params": {"pattern": v}}).status_code == 422, v
+    client.post(f"{V}/projects/{pid}/undo"); assert fx()["pattern"] == "1,0.25,0"
+    a = lambda k, *pts: run(client, pid, ("set_automation", {"track_id": "A", "param": "fx:g:" + k, "points": [{"tick": t, "value": v} for t, v in pts]})).status_code
+    assert a("rate", (0, "1/4"), (960, "1/8"), (1920, 13)) == 200 and [p["value"] for p in auto("rate")] == [7, 10, 13]; assert a("enabled", (0, 1), (1920, "off")) == 200 and [p["value"] for p in auto("enabled")] == [1, 0]
+    assert [a("rate", (0, "1/5")), a("rate", (0, 1.5)), a("rate", (0, 99)), a("shape", (0, 1)), a("pattern", (0, 1)), a("depth", (0, "1/4")), a("enabled", (0, 2))] == [422] * 7
+    run(client, pid, ("update_effect", {"effect_id": "g", "params": {"pattern": "1"}})); x = dl(client, client.post(f"{V}/projects/{pid}/render", json={"wait": True, "format": "wav32f", "include_tail": False}).json())[0]; lev = lambda a, b: np.abs(x[a:b]).max()
+    assert lev(300, 5000) > .4 and lev(12100, 23900) == 0 and lev(24300, 29000) > .4 and lev(30100, 35900) == 0 and lev(60000, 70000) > .4   # 1/4で12000、1/8で6000サンプルの発音。1920からはオフ
+    run(client, pid, ("remove_effect", {"effect_id": "g"})); assert auto("rate") is None and auto("enabled") is None

@@ -7,7 +7,7 @@ import { useAt, useFrame } from '../course/views.tsx';
 import { fxLabel } from '../editors/EffectRack.tsx';
 import { useT } from '../i18n.ts';
 import { useUI } from '../stores/ui.ts';
-import { BAR, DEMOS } from './data.ts';
+import { BAR, DEMOS, voicesOf } from './data.ts';
 import { full, homeOf, mainOf, type Take } from './demo.ts';
 import './en.ts';
 import { GROUPS, LESSONS, type Lesson } from './lessons.ts';
@@ -41,7 +41,7 @@ function Flow({ at }: { at?: Place }) {
 }
 const PlacePick = () => { const t = useT(), place = E.useFx(s => s.place), take = E.useFx(s => s.take); return <div role="radiogroup" aria-label={t('挿す場所')} className="flex gap-1 flex-wrap">{PLACES.map(p => { const on = place === p.id && take !== 'dry'; return <button key={p.id} role="radio" aria-checked={on} data-testid={'fx-place-' + p.id} className={'btn !h-9 !px-3 text-[13px] ' + (on ? 'on' : '')} onClick={() => E.setPlace(p.id)}>{on ? '● ' : '○ '}{t(p.name)}</button>; })}</div>; };
 /** いま挿している場所を、曲の中身で言い表す */
-const spot = (type: string, p: Place) => { const d = DEMOS[type], n = d.tracks[mainOf(d)].name; return p === 'mix' ? '全部のトラック' : p === 'track' ? `「${n}」のトラック` : d.split ? `前半${d.split}小節の全クリップ` : `「${n}」の前半${d.bars / 2}小節のクリップ1つ`; };
+const spot = (type: string, p: Place) => { const d = DEMOS[type], n = d.tracks[mainOf(d)].name; return p === 'mix' ? '全部のトラック' : p === 'track' ? `「${n}」のトラック` : d.tracks[mainOf(d)].clips ? `「${n}」の前半${d.bars / 2}小節のクリップ${d.tracks[mainOf(d)].clips!.filter(c => c.start < d.bars * BAR / 2).length}つ` : d.split ? `前半${d.split}小節の全クリップ` : `「${n}」の前半${d.bars / 2}小節のクリップ1つ`; };
 
 /** 「どこに挿す？」の回 */
 function WherePage() {
@@ -82,28 +82,37 @@ function Picture({ type }: { type: string }) {
     <p className="lbl">{t(place !== 'mix' && !(d.split && place === 'clip') ? '図は、エフェクトを挿した音だけを実際に鳴らして測ったものです。' : '図は、曲全体を実際に鳴らして測ったものです。')}</p></div>;
 }
 
+/** 歌の素材の出典(CC BY 4.0)。歌を使うページでは、いつも出しておく */
+function VoiceCredit() {
+  const t = useT(), c = E.useFx(s => s.credit), v = E.useFx(s => s.voice);
+  if (v === 'failed') return <p role="alert" className="border-l-2 border-rec pl-2">{t('歌の素材を読み込めませんでした。通信を確かめて、もう一度読み込んでください。')} <button className="btn ml-1" data-testid="fx-voice-retry" onClick={() => void E.retryVoice()}>{t('もう一度読み込む')}</button></p>;
+  if (!c) return <p role="status" className="lbl">{t('歌の素材を読み込んでいます…')}</p>;
+  const link = 'text-accent underline';
+  return <p className="lbl !whitespace-normal leading-4" data-testid="fx-credit">{t('歌の素材')}: <a className={link} href={c.url} target="_blank" rel="noreferrer">{c.title}</a> / {c.author} / <a className={link} href={c.license_url} target="_blank" rel="noreferrer">{c.license}</a> / {t('変更点')}: {c.changes}</p>;
+}
+
 function Page({ l }: { l: Lesson }) {
   const t = useT(), s = E.useFx(), on = useAt(() => audio.playing), d = DEMOS[l.type], at = LESSONS.indexOf(l), prev = LESSONS[at - 1], next = LESSONS[at + 1], defs = spec.effects[l.type].params, p = full(l.type, s.mine.params), done = s.done[l.type] ?? {}, box = useRef<HTMLDivElement>(null), e = s.ear;
   useEffect(() => { box.current?.scrollTo(0, 0); }, []);
-  const one = s.place !== 'mix' && !(d.split && s.place === 'clip') && Object.keys(d.tracks).length > 1, fit = WHERE[l.type];
+  const one = s.place !== 'mix' && !(d.split && s.place === 'clip') && Object.keys(d.tracks).length > 1, fit = WHERE[l.type], wait = E.waiting(s);
   return <><header className="flex items-center gap-2 px-4 h-10 bg-bar shrink-0"><button className="btn" onClick={() => E.show(null)}>← {t('一覧')}</button><b className="text-[14px] truncate">{fxLabel(l.type)}</b><span className="lbl hidden sm:inline">{at + 1} / {LESSONS.length}</span><span className="ml-auto flex gap-1"><button className="btn" disabled={!prev} onClick={() => E.show(prev.type)}>{t('前へ')}</button><button className="btn" disabled={!next} onClick={() => E.show(next.type)}>{t('次へ')}</button><button className="btn" onClick={E.close}>{t('閉じる')}</button></span></header>
-    <div className="shrink-0 border-b border-line px-4 py-2 flex items-center gap-2 flex-wrap bg-panel"><button className="btn primary !h-9 !px-4 text-[14px]" data-testid="fx-play" aria-pressed={on} onClick={E.toggle}>{on ? '■ ' + t('停止') : '▶ ' + t('再生')}</button>
+    <div className="shrink-0 border-b border-line px-4 py-2 flex items-center gap-2 flex-wrap bg-panel"><button className="btn primary !h-9 !px-4 text-[14px]" data-testid="fx-play" disabled={wait} title={wait ? t('歌の素材を読み込むまで再生できません') : undefined} aria-pressed={on} onClick={E.toggle}>{on ? '■ ' + t('停止') : '▶ ' + t('再生')}</button>
       {e ? <span className="text-warn">{t('聴き当て中です。どちらが鳴っているか、下で答えてください')}</span> : <div role="radiogroup" aria-label={t('聴く版')} className="flex gap-1 flex-wrap">{(['dry', 'good', 'much', 'mine'] as Take[]).map(k => <button key={k} role="radio" aria-checked={s.take === k} data-testid={'fx-take-' + k} className={'btn !h-9 !px-3 text-[13px] ' + (s.take === k ? 'on' : '')} onClick={() => E.choose(k)}>{s.take === k ? '● ' : '○ '}{t(NAME[k])}</button>)}</div>}
       {one && <label className="flex gap-1 items-center"><input type="checkbox" checked={s.solo} onChange={x => E.setSolo(x.target.checked)} />{t('「{n}」だけ聴く', { n: d.tracks[mainOf(d)].name })}</label>}
       <span className="lbl">{l.raw ? t('この回は、音量の違いも聴けるように、そろえていません') : t('大きさの違いに惑わされないよう、音量をそろえて鳴らします')}</span></div>
     <div ref={box} className="flex-1 overflow-auto"><div className="max-w-[980px] mx-auto p-4 flex flex-col gap-3">
       <div><h1 className="text-[22px] font-bold leading-8" data-testid="fx-role">{l.role}</h1>{l.explain.map((x, i) => <p key={i} className="mt-1 text-[14px] leading-6">{x}</p>)}</div>
-      <Box n={1} id="listen" title={t('聴き比べる')}><p className="lbl">{t('曲')}: {d.title}({d.genre}、{d.bpm} BPM)　{t('挿した場所')}: {spot(l.type, s.place)}</p>{!e && <p className="rounded bg-sel/20 border border-accent px-3 py-2 text-[14px]" data-testid="fx-point"><b>{t('聴くポイント')}</b>　{s.take === 'mine' ? t('つまみを動かした時に、どこが変わるかを聴きましょう。') : l.listen[s.take]}</p>}<Picture type={l.type} /></Box>
+      <Box n={1} id="listen" title={t('聴き比べる')}><p className="lbl">{t('曲')}: {d.title}({d.genre}、{d.bpm} BPM)　{t('挿した場所')}: {spot(l.type, s.place)}</p>{voicesOf(d).length > 0 && <VoiceCredit />}{!e && <p className="rounded bg-sel/20 border border-accent px-3 py-2 text-[14px]" data-testid="fx-point"><b>{t('聴くポイント')}</b>　{s.take === 'mine' ? t('つまみを動かした時に、どこが変わるかを聴きましょう。') : l.listen[s.take]}</p>}<Picture type={l.type} /></Box>
       <Box n={2} id="task" title={t('つまみを動かす')} done={done.task}><p><b>{t('やってみよう')}</b>　{l.task.text}</p>
         <div className="flex gap-4 flex-wrap">{l.knobs.map(k => <div key={k.key} className="flex gap-2 items-center max-w-[300px]" data-testid={'fx-knob-' + k.key}><Param def={k.key === 'mix' ? MIX as any : defs[k.key]} value={k.key === 'mix' ? s.mine.mix ?? 1 : p[k.key]} onLive={v => E.setParam(k.key, v, true)} onChange={v => E.setParam(k.key, v)} /><span className="text-[12px] leading-4 text-dim">{k.what}</span></div>)}</div>
         <p className="lbl">{t('つまみは上下にドラッグします。下の数字を押すと、値を直接入力できます。')} <button className="btn ml-1" onClick={E.resetMine}>{t('ちょうどよい設定に戻す')}</button></p>{done.task && <p className="border-l-2 border-play pl-2" data-testid="fx-result">{l.task.result}</p>}</Box>
       <Box n={3} id="place" title={t('どこに挿す？')}><p>{t('ボタンを押すと、挿す場所を替えて聴けます。この曲は、最初は「{n}」に挿しています。', { n: t(PLACES.find(x => x.id === homeOf(d))!.name) })}</p><PlacePick /><Flow at={s.take === 'dry' ? undefined : s.place} />
         <ul className="flex flex-col gap-1.5">{PLACES.map(x => <li key={x.id} className={'rounded border px-2.5 py-1.5 grid grid-cols-[72px_120px_1fr] gap-2 items-baseline bg-app ' + (s.place === x.id && s.take !== 'dry' ? 'border-accent' : 'border-grid')}><b>{t(x.name)}</b><span className={'text-[12px] ' + ['text-dim', 'text-ink', 'text-play'][fit[x.id][0]]}>{['△', '○', '◎'][fit[x.id][0]]} {t(FIT[fit[x.id][0]])}</span><span>{fit[x.id][1]}</span></li>)}</ul></Box>
-      <Box n={4} id="ear" title={t('耳で当てる')} done={done.ear}>{!e ? <div className="flex gap-2 items-center flex-wrap"><button className="btn primary" data-testid="fx-ear-start" onClick={E.startEar}>{t('始める')}</button><span>{t('「なし」か「ちょうどよい」のどちらかが鳴ります。3問続けて当てましょう。')}</span></div>
+      <Box n={4} id="ear" title={t('耳で当てる')} done={done.ear}>{!e ? <div className="flex gap-2 items-center flex-wrap"><button className="btn primary" data-testid="fx-ear-start" disabled={wait} onClick={E.startEar}>{t('始める')}</button><span>{t('「なし」か「ちょうどよい」のどちらかが鳴ります。3問続けて当てましょう。')}</span></div>
         : <><p>{t('{n}問目', { n: e.round })}: {t('いま鳴っているのは？')}</p><div className="flex gap-2">{([[false, 'エフェクトなし'], [true, 'エフェクトあり']] as const).map(([v, n]) => <button key={n} data-testid={'fx-ear-' + (v ? 'on' : 'off')} disabled={e.said !== null} className={'btn !h-9 !px-4 ' + (e.said === v ? 'on' : '')} onClick={() => E.answer(v)}>{t(n)}</button>)}</div>
           {e.said !== null && <div className="flex gap-2 items-center flex-wrap" role="status"><span className={e.said === e.x ? 'text-play' : 'text-warn'}>{e.said === e.x ? '✓ ' + t('当たりです。') : '△ ' + t('いま鳴っているのは「{n}」です。', { n: t(e.x ? 'エフェクトあり' : 'エフェクトなし') })}</span>{e.said !== e.x && <span>{e.x ? l.listen.good : l.listen.dry}</span>}<button className="btn" data-testid="fx-ear-next" onClick={E.nextEar}>{e.round === E.ROUNDS ? t('終わる({a}問中{b}問)', { a: E.ROUNDS, b: e.right }) : t('次の問題')}</button></div>}</>}</Box>
       <Box n={5} id="quiz" title={t('確かめる')} done={done.quiz}><p>{l.quiz.q}</p><div className="flex flex-col gap-1 items-start">{l.quiz.choices.map((c, i) => <button key={i} data-testid={'fx-quiz-' + i} aria-pressed={s.pick === i} className={'btn !h-auto min-h-8 !px-3 !py-1 text-left !whitespace-normal ' + (s.pick === i ? 'on' : '')} onClick={() => E.pick(i)}>{c.t}</button>)}</div>{s.pick !== null && <p role="status" className={'border-l-2 pl-2 ' + (s.pick === l.quiz.answer ? 'border-play' : 'border-warn')}>{s.pick === l.quiz.answer ? '✓ ' : '△ '}{l.quiz.choices[s.pick].why}</p>}</Box>
       <Box n={6} id="use" title={t('自分の曲で使う')}><ul className="list-disc pl-5">{l.use.map(x => <li key={x}>{x}</li>)}</ul><p className="border-l-2 border-warn pl-2"><b>{t('よくある失敗')}</b>　{l.care}</p>
-        <div className="flex gap-2 items-center flex-wrap"><button className="btn" data-testid="fx-studio" disabled={s.busy} onClick={() => void E.toStudio()}>{t('この曲をスタジオで開く')}</button><span className="lbl">{t('いまの場所に「自分の設定」で挿した、新しいプロジェクトを作ります。開いていた曲は変わりません。')}</span>{next && <button className="btn primary ml-auto" onClick={() => E.show(next.type)}>{t('次')}: {fxLabel(next.type)} →</button>}</div></Box>
+        <div className="flex gap-2 items-center flex-wrap"><button className="btn" data-testid="fx-studio" disabled={s.busy || wait} onClick={() => void E.toStudio()}>{t('この曲をスタジオで開く')}</button><span className="lbl">{t('いまの場所に「自分の設定」で挿した、新しいプロジェクトを作ります。開いていた曲は変わりません。')}</span>{next && <button className="btn primary ml-auto" onClick={() => E.show(next.type)}>{t('次')}: {fxLabel(next.type)} →</button>}</div></Box>
     </div></div></>;
 }

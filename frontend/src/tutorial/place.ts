@@ -16,7 +16,7 @@ export function place(target: Rect | null, avoid: Rect[], card: { w: number; h: 
 }
 /** 狭い画面で、横幅いっぱいのカードを置く高さ。普段は下端、対象が下にある時は対象のすぐ上、それも無理なら上端 */
 export function dock(target: Rect | null, avoid: Rect[], h: number, view: { w: number; h: number }): number {
-  const B = Math.max(0, view.h - h); if (!target) return B; const cost = (y: number) => { const r = { x: 0, y, w: view.w, h }; return overlap(r, target) * 1e2 + avoid.reduce((s, q) => s + overlap(r, q), 0) + (y < 70 ? view.w * h / 2 : 0); }; // 上端にはメニューと再生ボタンがある。対象に重なる時だけ使う
+  const B = Math.max(0, view.h - h); if (!target) return B; const cost = (y: number) => { const r = { x: 0, y, w: view.w, h }; return overlap(r, target) * 1e2 + avoid.reduce((s, q) => s + overlap(r, q), 0) * 20 + (y < 70 ? view.w * h / 2 : 0); }; // 上端にはメニューと再生ボタンがある。対象に重なる時だけ使う
   return Math.round([B, Math.min(B, Math.max(0, target.y - h - GY)), 0].reduce((a, b) => cost(b) < cost(a) ? b : a));
 }
 /** カードの縁から対象の縁へ引く矢印。近すぎる時は引かない */

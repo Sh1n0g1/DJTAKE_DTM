@@ -85,3 +85,21 @@ def test_usage_cost():
     its = (u("message", "claude-sonnet-5-6", 7, 0), u("fallback_message", "claude-sonnet-5", 9, 5))
     assert [a[0] for a in M.attempts(r("cyber", its=its), "claude-sonnet-5-6")] == ["claude-sonnet-5"] and [a[0] for a in M.attempts(r("bio", its=its), "claude-sonnet-5-6")] == ["claude-sonnet-5-6", "claude-sonnet-5"]
     assert M.attempts(r("cyber", "refusal", out=0), "x") == [] and M.attempts(r("cyber", "refusal", out=3), "x") == [("claude-sonnet-5", 9, 3, 0, 0)] and len(M.attempts(r("bio", "refusal", out=0), "x")) == 1
+
+
+def test_tempo_tools(client, monkeypatch):
+    """AIは途中のテンポ変更の位置を get_tempo で知り、その位置を消せる。何も無い位置は案にならない。"""
+    from app.services import llm
+    V = "/api/v1"; pid = client.post(V + "/projects", json={"bpm": 120}).json()["id"]; run = lambda *cs: client.post(f"{V}/projects/{pid}/commands", json={"commands": [{"type": t, "parameters": p} for t, p in cs]})
+    assert run(("set_time_signature", {"numerator": 3, "denominator": 4, "tick": 7680}), ("set_tempo", {"tick": 3840, "bpm": 60}), ("set_tempo", {"tick": 7680 + 2880 + 960, "bpm": 90})).status_code == 200
+    got = {}
+    class Fake:
+        name, model, configured = "fake", "m", True
+        def run(self, system, history, tools, call):
+            assert "get_tempo" in {t["name"] for t in tools} and "remove_tempo" in system
+            ok, text = call("get_tempo", {}); assert ok; got.update(json.loads(text)); go = lambda ts: call("propose_commands", {"summary": "一定にする", "commands": [{"type": "remove_tempo", "parameters": {"tick": t}} for t in ts]})
+            ok, text = go([4000]); assert not ok and "テンポ変更はありません" in text and "3840" in text
+            ok, _ = go([x["tick"] for x in got["tempos"][1:]]); assert ok; return "案を出しました"
+    monkeypatch.setattr(llm, "current", lambda: Fake()); m = client.post(f"{V}/projects/{pid}/chat", json={"text": "途中のテンポ変更を無くして"}).json()["messages"][1]
+    assert [(x["bar"], x["beat"], x["sec"], x["bpm"]) for x in got["tempos"]] == [(1, 1, 0, 120), (2, 1, 2, 60), (4, 2, 10, 90)] and got["time_signatures"][1]["bar"] == 3
+    assert client.post(f"{V}/projects/{pid}/chat/{m['id']}/apply").status_code == 200; assert [x["bpm"] for x in client.get(f"{V}/projects/{pid}/tempo").json()["tempos"]] == [120]

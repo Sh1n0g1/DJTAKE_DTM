@@ -1,5 +1,5 @@
 import type { ParamDef, ParamValue } from '@engine';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { useT } from '../i18n.ts';
 import { orderedTracks, useProject } from '../stores/project.ts';
@@ -41,12 +41,12 @@ export function Knob({ def, value, onChange, onLive, size = 30, label }: { def: 
   </div>;
 }
 /** ParamDefの型に応じた入力部品 */
-export function Param({ def, value, onChange, onLive }: { def: ParamDef; value: ParamValue; onChange: (v: ParamValue) => void; onLive?: (v: number) => void }) {
+export function Param({ def, value, onChange, onLive, names }: { def: ParamDef; value: ParamValue; onChange: (v: ParamValue) => void; onLive?: (v: number) => void; /** 選択肢の見せ方 */ names?: (o: string) => string }) {
   const lang = useUI(s => s.lang), doc = useProject(s => s.doc), name = lang === 'ja' ? def.label_ja : def.label;
   if (def.type === 'float') return <Knob def={def} value={Number(value)} onChange={onChange} onLive={onLive} />;
   if (def.type === 'bool') return <label className="flex flex-col items-center gap-1.5 w-[58px]"><span className="lbl truncate w-full text-center" title={name}>{name}</span><button className={'btn !h-5 ' + (value ? 'on' : '')} aria-pressed={!!value} aria-label={name} onClick={() => onChange(!value)}>{value ? 'ON' : 'OFF'}</button></label>;
   return <label className="flex flex-col gap-1.5 w-[92px]"><span className="lbl truncate">{name}</span><select value={String(value ?? '')} onChange={e => onChange(e.target.value)}>
-    {def.type === 'track' ? <><option value="">—</option>{orderedTracks(doc).filter(([, x]) => x.type !== 'master').map(([i, x]) => <option key={i} value={i}>{x.name}</option>)}</> : def.options!.map(o => <option key={o}>{o}</option>)}</select></label>;
+    {def.type === 'track' ? <><option value="">—</option>{orderedTracks(doc).filter(([, x]) => x.type !== 'master').map(([i, x]) => <option key={i} value={i}>{x.name}</option>)}</> : def.options!.map(o => <option key={o} value={o}>{names ? names(o) : o}</option>)}</select></label>;
 }
 export interface MenuItem { label: string; onClick?: () => void; disabled?: boolean; title?: string; shortcut?: string; checked?: boolean; danger?: boolean; sep?: boolean; sub?: MenuItem[] }
 export const SEP: MenuItem = { label: '', sep: true };
@@ -54,11 +54,13 @@ const useMenu = create<{ m: { x: number; y: number; items: MenuItem[] } | null }
 /** 右クリックメニューを開く。onContextMenu={e => openMenu(e, items)} */
 export function openMenu(e: { preventDefault?: () => void; clientX: number; clientY: number }, items: MenuItem[]) { e.preventDefault?.(); useMenu.setState({ m: { x: e.clientX, y: e.clientY, items } }); }
 export const closeMenu = () => useMenu.setState({ m: null });
+/** 子メニュー。画面からはみ出す時は、左や上へずらす */
+function Sub({ children }: { children: ReactNode }) { const r = useRef<HTMLDivElement>(null), [p, set] = useState({ left: false, up: 0 }); useLayoutEffect(() => { const b = r.current!.getBoundingClientRect(); set({ left: b.right > innerWidth && b.left > b.width, up: Math.min(Math.max(0, b.bottom - innerHeight + 4), Math.max(0, b.top)) }); }, []); return <div ref={r} className={`absolute z-10 ${p.left ? 'right-full' : 'left-full'}`} style={{ top: -p.up }}>{children}</div>; }
 export function MenuList({ items, onDone }: { items: MenuItem[]; onDone: () => void }) {
   const [open, set] = useState(-1);
   return <div role="menu" className="bg-panel border border-grid rounded shadow-xl py-1 min-w-[190px] max-h-[80vh] overflow-visible">{items.map((i, k) => i.sep ? <div key={k} className="h-px bg-grid my-1" /> : <div key={k} className="relative" onMouseEnter={() => set(i.sub ? k : -1)}>
     <button role="menuitem" title={i.title} disabled={i.disabled} className={`w-full text-left px-3 h-6 flex items-center gap-2 enabled:hover:bg-sel ${i.danger ? 'text-rec' : ''}`} onClick={() => { if (i.sub) return set(k); onDone(); i.onClick?.(); }}><span className="w-3">{i.checked ? '✓' : ''}</span><span className="flex-1 whitespace-nowrap">{i.label}</span><span className="text-dim text-[11px] pl-4">{i.sub ? '▸' : i.shortcut}</span></button>
-    {i.sub && open === k && <div className="absolute left-full top-0 z-10"><MenuList items={i.sub} onDone={onDone} /></div>}</div>)}</div>;
+    {i.sub && open === k && <Sub><MenuList items={i.sub} onDone={onDone} /></Sub>}</div>)}</div>;
 }
 export function ContextMenuHost() {
   const m = useMenu(s => s.m), ref = useRef<HTMLDivElement>(null), [p, set] = useState({ x: 0, y: 0 });

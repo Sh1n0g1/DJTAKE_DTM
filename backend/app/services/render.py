@@ -54,6 +54,7 @@ def render_docs(doc: dict, outputs: list[dict], start=0, end: int | None = None,
             except AppError as e: missing.append(f"{i}: {e.message}")
         need = _node({"cmd": "assets", "project": doc, "definitions": defs})
     for k in need["assets"]:
+        if "~" in k: continue   # 音程の編集や声質を変えた音は、元の素材からエンジンが作る
         try: assets[k] = str(resolve(k))
         except AppError as e: missing.append(f"{k}: {e.message}")
     r = _node({"cmd": "render", "project": doc, "definitions": defs, "assets": assets, "outputs": outputs, "start": start, **({} if end is None else {"end": end}), "tail": tail}, progress, cancelled)

@@ -190,6 +190,89 @@ def pitch_boundaries(midi: np.ndarray, cents, hold_ms, a, b, sr=48000) -> list[i
     return [p for p in out if a < p < b]
 
 
+VOICE_HOP, VOICE_FFT, VIB = 240, 1024, 2.0
+VOICE_BANDS = ((250, 900), (900, 2000), (2000, 4200), (4200, 14000))
+
+
+def voice_bands(x: np.ndarray, sr=48000) -> np.ndarray:
+    """声の4帯域の音量(dB)。[フレーム, 帯域]。フレームiの中心は i*VOICE_HOP。chごとに計算して大きい方を採る。"""
+    n, m, fr = len(x), len(x) // VOICE_HOP + 1, np.fft.rfftfreq(VOICE_FFT, 1 / sr)
+    w = np.hanning(VOICE_FFT).astype(np.float32); scale = 2 / (w ** 2).sum() / VOICE_FFT
+    pick = np.stack([(fr >= a) & (fr < b) for a, b in VOICE_BANDS], 1).astype(np.float32); out, step = np.empty((m, len(VOICE_BANDS)), np.float32), 4000
+    for i in range(0, m, step):
+        j = min(m, i + step); a = i * VOICE_HOP - VOICE_FFT // 2; b = (j - 1) * VOICE_HOP + VOICE_FFT // 2
+        seg = np.pad(np.asarray(x[max(0, a):min(n, b)], np.float32), ((max(0, -a), max(0, b - n)), (0, 0)))
+        out[i:j] = np.max([10 * np.log10((np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(seg[:, c], VOICE_FFT)[::VOICE_HOP] * w, axis=1)) ** 2 * scale) @ pick + 1e-12) for c in range(x.shape[1])], axis=0)
+    return out
+
+
+def phrase_regions(env: Envelope, midi: np.ndarray, threshold, release, min_gap, a, b, sr=48000) -> list[tuple[int, int]]:
+    """歌っている所(音程がある、または子音として十分に大きい)が、min_gap以上途切れた所で区切る。息の音は歌に数えない。"""
+    i0, i1 = a // env.hop, -(-b // env.hop); e = env.db[i0:i1]
+    if not len(e) or e.max() < threshold:
+        return []
+    k = np.minimum(np.round((i0 + np.arange(len(e))) * env.hop / (sr * PITCH_HOP_SEC)).astype(int), len(midi) - 1)
+    # 1枠だけの音程は息の雑音でも出るので、50ms以上続いたものだけを声とする
+    voiced = nd.binary_opening(~np.isnan(midi[k]) & (e >= release), np.ones(max(3, round(sr * .05 / env.hop)) | 1))
+    ref = float(np.percentile(e[voiced], 75)) if voiced.any() else float(e.max())
+    sung = voiced | (e >= max(threshold, ref - 14))
+    for s, t in _runs(~sung):
+        if s and t < len(e) and (t - s) * env.hop < min_gap: sung[s:t] = True
+    out = []
+    for s, t in _runs(sung):
+        if e[s:t].max() < threshold:
+            continue
+        # 弱い子音まで広げる。息を巻き込まないよう、100msまで・音量が底になる所まで
+        lim = round(sr * .1 / env.hop); lo, hi = max(0, s - lim), min(len(e), t + lim)
+        while s > lo and e[s - 1] >= release and e[s - 1] <= e[s] + 1: s -= 1
+        while t < hi and e[t] >= release and e[t] <= e[t - 1] + 1: t += 1
+        out.append((max(a, int((i0 + s) * env.hop)), min(b, int((i0 + t) * env.hop))))
+    return out
+
+
+def vibrato_mask(midi: np.ndarray) -> np.ndarray:
+    """ビブラートのかかった枠(10msごと)。音程が0.6秒の中で、±20セント以上の揺れを4回以上くり返す所。"""
+    ok = ~np.isnan(midi); w = np.ones(18)
+    if ok.sum() < 20:
+        return np.zeros(len(midi), bool)
+    m = np.interp(np.arange(len(midi)), np.flatnonzero(ok), midi[ok]); d = m - np.convolve(np.pad(m, 9, mode="edge"), w / 18, "same")[9:-9]
+    d[~ok] = 0; out = np.zeros(len(d), bool); turn, last = [], 0
+    for i, v in enumerate(d):
+        k = 1 if v > .2 and v < 1.5 else -1 if v < -.2 and v > -1.5 else 0
+        if k and k != last: turn.append(i); last = k
+    for i, j in zip(turn, turn[3:]):
+        if j - i <= 60: out[i:j + 10] = True
+    return out
+
+
+def syllable_boundaries(bands: np.ndarray, midi, sensitivity, min_interval, a, b, sr=48000) -> list[int]:
+    """母音の山を探し、隣の山との間にある子音の始まりを境界にする(子音は次の音に付く)。"""
+    i0 = a // VOICE_HOP; z = bands[i0:b // VOICE_HOP + 1]
+    if len(z) < 8:
+        return []
+    top = np.percentile(z, 95, axis=0); z = nd.gaussian_filter1d(np.maximum(z, top - 40), 2, axis=0)
+    # 鼻音や流音(m n r l y w)は音量があまり下がらないが、上の帯域が弱くなる。3帯域のdBの平均なら、どちらも谷になる
+    v = z[:, :3].mean(1); need = 2 + 8 * (1 - sensitivity) ** 1.5
+    pk, _ = ss.find_peaks(np.pad(v, 1, constant_values=v.min() - 40), prominence=need, distance=max(1, min_interval // VOICE_HOP)); pk = pk - 1
+    # ビブラートでは倍音が帯域をまたいで揺れ、母音の途中にも浅い谷ができる。揺れている間は、深い谷だけを子音とみなす
+    vib = vibrato_mask(midi)[np.minimum((i0 + np.arange(len(v))) * VOICE_HOP * 100 // sr, len(midi) - 1)]; keep = list(pk[:1])
+    for t in pk[1:]:
+        q = keep[-1] + int(np.argmin(v[keep[-1]:t + 1]))
+        if vib[q] and min(v[keep[-1]], v[t]) - v[q] < need + VIB:
+            if v[t] > v[keep[-1]]: keep[-1] = t
+        else: keep.append(t)
+    pk = keep; loud = z.max(1); out = []
+    for s, t in zip(pk, pk[1:]):
+        q = s + int(np.argmin(v[s:t + 1])); lo = v[q]
+        # 前の母音が終わる所(谷まで下がりきる手前)
+        c = s + int(np.flatnonzero(v[s:q + 1] <= lo + .3 * (v[s] - lo))[0])
+        # 無音に近い閉じ(t k p の前など)があれば、その後の音の始まりまで進める
+        w = loud[c:t + 1]; still = np.flatnonzero(w <= min(loud[s], loud[t]) - 25)
+        if len(still): c += int(still[-1])
+        out.append(int((i0 + c) * VOICE_HOP))
+    return [q for q in out if a < q < b]
+
+
 def grid_boundaries(bpm, beats_per_bar, grid, offset, a, b, sr=48000) -> list[int]:
     beats = beats_per_bar if grid == "bar" else 4 / int(grid.split("/")[1])
     step = 60 / bpm * beats * sr
@@ -244,8 +327,8 @@ def _cut(regions, bounds, gap):
     return out
 
 
-def detect(x: np.ndarray, p: dict, env: Envelope, strength=None, midi=None, start=0, end=None, sr=48000) -> list[tuple[int, int]]:
-    """pはspec.slicerのパラメータ。strength/midiは必要な方式のときだけ、関数または配列で渡す。"""
+def detect(x: np.ndarray, p: dict, env: Envelope, strength=None, midi=None, start=0, end=None, sr=48000, bands=None) -> list[tuple[int, int]]:
+    """pはspec.slicerのパラメータ。strength/midi/bandsは必要な方式のときだけ、関数または配列で渡す。"""
     n = len(x); a, b = max(0, int(start)), min(n, int(end or n))
     if b - a < 16:
         return []
@@ -262,7 +345,13 @@ def detect(x: np.ndarray, p: dict, env: Envelope, strength=None, midi=None, star
         r = [(s, e) for s, e in zip(g, [*g[1:], b]) if e - s >= 16]
         return [q for q in r if not p["remove_silence"] or level(*q) >= thr]  # 拍を保つため、長さは切り詰めない
     gap = ms("min_onset_interval_ms")
-    if mode in ("silence", "hybrid"):
+    if mode == "phrase":
+        core = phrase_regions(env, get(midi), thr, rel, ms("min_silence_ms"), a, b, sr)
+    elif mode == "syllable":
+        core = silence_regions(x, env, thr, rel, ms("min_silence_ms"), a, b)
+        cuts = syllable_boundaries(get(bands) if bands is not None else voice_bands(x, sr), get(midi), p["sensitivity"], gap, a, b, sr)
+        core = _cut(core, cuts, max(gap, mind))
+    elif mode in ("silence", "hybrid"):
         core = silence_regions(x, env, thr, rel, ms("min_silence_ms"), a, b)
         if mode == "hybrid":
             cuts = onsets(x, get(strength), p["sensitivity"], gap, a, b, p["backtrack"], sr)

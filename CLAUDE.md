@@ -11,6 +11,7 @@
 - エフェクト/シンセ/サンプラー/スライサーの定義は `shared/gen_spec.py`、音源パックは `shared/gen_instruments.py`、講座の音と試聴版は `shared/gen_course.py`(作曲講座は `shared/gen_compose.py`、エフェクト講座の曲は `shared/gen_effects.py`)を直して再生成する。JSONを手で編集しない。
 - エフェクト付きのクリップは、エンジンでは `clip:<ID>` という専用のチャンネル(`engine.ts` の `lane`)を通る。クリップを作る・写す処理を足す時は、`effects` に新しいIDを振る(`_fresh_fx`)。
 - 位置は整数フレーム(48kHz)かtick(PPQ 960)。変換は `TempoMap` だけで行う(TS: `engine/src/time.ts`、Python: `services/timeutil.py`)。
+- オートメーションは直線補間。選択肢を切り替える項目は、`gen_spec.py` で `stepped()` を付けると、点の位置で(サンプル単位で)切り替わる。値は選択肢の番号なので、並びを変えない。
 - 解析できない時は推測値を返さず、`null` と理由を返す。未実装の操作は無効にして理由を示す。
 - `.env` にはAPIキーが入る。読まない・表示しない・コミットしない。
 - 利用者のデータを足す時は、モデルに `Owned` を付け、読み出し口で持ち主を確かめる(他人のものは404)。URLにIDがあるAPIは `security.py` の `_checks()` に登録する。登録し忘れると500になり、`test_public.py` も失敗する。
@@ -22,7 +23,7 @@
 
 ## 構成
 `engine/` DSP・エンジン・render CLI / `shared/` 定義 / `backend/` FastAPI / `mcp-server/` RESTのMCPラッパー / `frontend/` React
-frontend: `stores/project.ts` の `exec()` が編集の唯一の入口、`audio/engine.ts` がワークレットの窓口、`shell/` 外枠、`editors/` 下部エディタ、`sampler/` サンプラー・スライサー・音源・鍵盤、`tutorial/` レッスン(本文は `lessons.ts`、対象は `data-tour` のID)、`course/` 音楽制作講座(本文は `lessons.ts`)、`account/` ログイン・アカウント(公開モード)、`landing/` ログイン前のページ(文章を変えたら `landing/fonts.sh` でフォントを作り直す)、`phone/` スマホの再生専用画面(サーバーが作るMP3を鳴らす)、`compose/` 作曲講座(本文は `lessons.ts`、編集は `store.ts` の `put()` で下書きに書く)、`effects/` エフェクト講座(本文は `lessons.ts`、曲には何も書かず `audio.audition()` で鳴らす)。エフェクトを足す時は、講座の本文と曲も足す。文字列は `t('日本語')`、英訳は各フォルダの `en.ts`。
+frontend: `stores/project.ts` の `exec()` が編集の唯一の入口、`audio/engine.ts` がワークレットの窓口、`shell/` 外枠、`editors/` 下部エディタ、`sampler/` サンプラー・スライサー・音源・鍵盤、`tutorial/` レッスン(本文は `lessons.ts`、対象は `data-tour` のID)、`course/` 音楽制作講座(本文は `lessons.ts`)、`account/` ログイン・アカウント(公開モード)、`landing/` ログイン前のページ(文章を変えたら `landing/fonts.sh` でフォントを作り直す)、`phone/` スマホの再生専用画面(サーバーが作るMP3を鳴らす)、`compose/` 作曲講座(本文は `lessons.ts`、編集は `store.ts` の `put()` で下書きに書く)、`effects/` エフェクト講座(本文は `lessons.ts`、曲には何も書かず `audio.audition()` で鳴らす)。エフェクトを足す時は、講座の本文と曲も足す。`vocal/` ボーカルモード(録音・音程エディタ・声の加工。設計は `docs/VOCAL.md`、音は `engine/src/vocal/`、サーバーは `services/vocal_mode.py`)。文字列は `t('日本語')`、英訳は各フォルダの `en.ts`。
 
 ## コマンド (ホストにNodeは不要)
 ```bash

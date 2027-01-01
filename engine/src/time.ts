@@ -21,6 +21,8 @@ export class TempoMap {
   }
   toSec(tick: number) { const s = this.find('tick', tick); return s.sec + (tick - s.tick) * s.spt; }
   toTick(sec: number) { const s = this.find('sec', sec); return s.tick + (sec - s.sec) / s.spt; }
+  /** tickより後で、次にテンポが変わるtick */
+  nextChange(tick: number) { const i = this.seg.indexOf(this.find('tick', tick)) + 1; return this.seg[i]?.tick ?? Infinity; }
   bpmAt(tick: number) { return 60 / this.find('tick', tick).spt / PPQ; }
 }
 

@@ -140,7 +140,7 @@ def del_exports():
 
 
 class PresetIn(BaseModel):
-    kind: str = Field(pattern=r"^(synth|sampler|slicer|effect:[a-z]+|pack:[a-z0-9._-]+)$")
+    kind: str = Field(pattern=r"^(synth|sampler|slicer|vocal|effect:[a-z_]+|pack:[a-z0-9._-]+)$")
     name: str = Field(min_length=1, max_length=100)
     data: dict[str, Any]
 
@@ -151,6 +151,7 @@ def presets(kind: str | None = None):
 @router.post("/presets", tags=["preset"], status_code=201)
 def add_preset(b: PresetIn):
     small("プリセット", b.data, 256); quota.spend(0)
+    if b.kind == "vocal": from ..services.vocal_mode import save_preset; r = save_preset(b.name, b.data.get("chain")); return {"id": r["id"], "kind": "vocal", "name": r["name"], "data": {"chain": r["chain"]}}
     with Session() as s: p = PresetRow(id=new_id("pre"), **b.model_dump()); s.add(p); s.commit(); return {"id": p.id, **b.model_dump()}
 @router.delete("/presets/{i}", tags=["preset"], status_code=204)
 def del_preset(i: str):

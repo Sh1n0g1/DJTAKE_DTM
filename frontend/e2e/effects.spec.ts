@@ -1,7 +1,7 @@
 import { expect, shot, test } from './course-util.ts';
 const open = async (page: any) => { await page.goto('/'); await expect(page.getByTestId('position')).toBeVisible(); await page.getByRole('menuitem', { name: '学ぶ' }).click(); await page.getByRole('menuitem', { name: 'エフェクト講座…' }).click(); await expect(page.getByTestId('effects')).toBeVisible(); };
 test('エフェクト講座 聴き比べ・課題・聴き当て・クイズ', async ({ c }) => {
-  const { page } = c; await open(page); await expect(page.locator('[data-testid^="fx-card-"]')).toHaveCount(20); await shot(page, 'fx_home');
+  const { page } = c; await open(page); await expect(page.locator('[data-testid^="fx-card-"]')).toHaveCount(37); await shot(page, 'fx_home');
   await page.getByTestId('fx-card-where').click(); await page.getByTestId('fx-play').click(); await expect.poll(() => c.level(.5), { timeout: 15000 }).toBeGreaterThan(-50); for (const [k, text] of [['clip', '前半'], ['track', '最初から最後まで'], ['mix', '全部の楽器']] as const) { await page.getByTestId('fx-place-' + k).click(); await expect(page.getByTestId('fx-point')).toContainText(text); await expect.poll(() => c.level(.5)).toBeGreaterThan(-60); } await expect(page.getByTestId('fx-picture')).toHaveAttribute('data-ready', 'true', { timeout: 40000 }); await shot(page, 'fx_where'); await page.getByRole('button', { name: '← 一覧' }).click();
   await page.getByTestId('fx-card-reverb').click(); await expect(page.getByTestId('fx-role')).toBeVisible(); await page.getByTestId('fx-play').click(); await expect.poll(() => c.level(.5), { timeout: 15000 }).toBeGreaterThan(-50);
   await expect(page.getByTestId('fx-picture')).toHaveAttribute('data-ready', 'true', { timeout: 40000 }); for (const k of ['good', 'much']) { await page.getByTestId('fx-take-' + k).click(); await expect.poll(() => c.level(.5)).toBeGreaterThan(-50); } await shot(page, 'fx_page');
@@ -12,7 +12,7 @@ test('エフェクト講座 聴き比べ・課題・聴き当て・クイズ', a
   await page.getByRole('button', { name: '← 一覧' }).click(); await expect(page.getByTestId('fx-card-reverb')).toContainText('途中まで'); await page.getByRole('button', { name: '閉じる' }).click(); await expect(page.getByTestId('effects')).toBeHidden();
 });
 test('エフェクト講座 全ての曲をスタジオで開ける', async ({ c }) => {
-  test.setTimeout(240000); const seen = new Set<string>(); const { page } = c, before = new Set((await c.api('GET', '/projects')).projects.map((p: any) => p.id)); await open(page); const types = (await page.locator('[data-testid^="fx-card-"]').evaluateAll(xs => xs.map(x => (x as HTMLElement).dataset.testid!.slice(8)).filter(x => x !== 'where'))) as string[];
+  test.setTimeout(420000); const seen = new Set<string>(); const { page } = c, before = new Set((await c.api('GET', '/projects')).projects.map((p: any) => p.id)); await open(page); const types = (await page.locator('[data-testid^="fx-card-"]').evaluateAll(xs => xs.map(x => (x as HTMLElement).dataset.testid!.slice(8)).filter(x => x !== 'where'))) as string[];
   try {
     for (const [i, t] of types.entries()) {
       if (i) { await page.getByRole('menuitem', { name: '学ぶ' }).click(); await page.getByRole('menuitem', { name: 'エフェクト講座…' }).click(); } await page.getByTestId('fx-card-' + t).click(); await page.getByTestId('fx-studio').click(); await expect(page.getByTestId('effects')).toBeHidden({ timeout: 15000 });
@@ -29,5 +29,26 @@ test('クリップのエフェクト 右クリックで足し、インスペク�
     await expect.poll(async () => Object.values<any>((await clip()).effects ?? {}).map(e => e.type)).toEqual(['tape_stop']); const sec = page.locator('[data-tour="insp:clipfx"]'); await sec.getByRole('button', { name: 'テープストップ' }).click(); await expect(sec.getByText('止まる長さ')).toBeVisible(); await expect(sec.getByText('停止', { exact: true })).toHaveCount(0);
     await sec.getByRole('combobox').selectOption('1/2'); await expect.poll(async () => Object.values<any>((await clip()).effects)[0].params.length).toBe('1/2'); await shot(page, 'clipfx');
     await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); await expect.poll(async () => (await clip()).effects).toBeUndefined();
+  } finally { await page.goto('about:blank'); await c.api('DELETE', '/projects/' + p.id); }
+});
+test('トランスゲート ステップを描き、右クリックで消し、レートをオートメーションで切り替える', async ({ c }) => {
+  const { page } = c, p = await c.api('POST', '/projects', { name: 'E2E gate' });
+  try {
+    await c.api('POST', `/projects/${p.id}/commands`, { commands: [{ type: 'load_instrument', parameters: { instrument_id: 'future.saw' } }, { type: 'create_midi_clip', parameters: { track_id: '$0.track_id', start: 0, length: 15360, notes: [60, 64, 67].map(pitch => ({ pitch, start: 0, duration: 15300, velocity: 100 })) } }, { type: 'add_effect', parameters: { track_id: '$0.track_id', type: 'trance_gate', id: 'g' } }] });
+    const d = async () => (await c.api('GET', '/projects/' + p.id)).document, tr = async () => Object.values<any>((await d()).tracks).find(t => t.effects.g), pat = async () => (await tr()).effects.g.params.pattern ?? Array(16).fill(1).join();
+    await page.goto('/'); await expect(page.getByTestId('position')).toBeVisible(); await page.evaluate(id => localStorage.setItem('waveforge-last', id), p.id); await page.reload(); await expect(page).toHaveTitle(/E2E gate/);
+    await page.getByTestId('arrangement').click({ position: { x: 400, y: 60 } }); await page.getByRole('button', { name: 'トランスゲート', exact: true }).first().click(); const box = page.getByTestId('trance-gate').first(), steps = box.getByTestId('gate-steps'); await steps.scrollIntoViewIfNeeded(); await expect(steps).toBeVisible();
+    const b = (await steps.boundingBox())!, X = (i: number) => b.x + (i + .5) * b.width / 16, Y = b.y + 26; const want = (f: (v: string[]) => void) => { const v = Array(16).fill('1'); f(v); return v.join(); };
+    await page.mouse.click(X(1), Y); await expect.poll(pat).toBe(want(v => { v[1] = '0'; })); await page.mouse.click(X(1), Y); await expect.poll(pat).toBe(want(() => {}));
+    await page.mouse.move(X(4), Y); await page.mouse.down(); await page.mouse.move(X(5), Y, { steps: 3 }); await page.mouse.move(X(7), Y, { steps: 2 }); await page.mouse.up(); await expect.poll(pat).toBe(want(v => v.fill('0', 4, 8)));
+    await page.mouse.move(X(9), Y); await page.mouse.down(); await page.mouse.move(X(9), Y + 23, { steps: 4 }); await page.mouse.up(); await expect.poll(async () => Number((await pat()).split(',')[9])).toBeCloseTo(.5, 1);
+    for (const i of [0, 2, 3, 0, 2, 3]) await page.mouse.click(X(i), Y); await expect.poll(async () => (await pat()).split(',').slice(0, 4).join()).toBe('1,1,1,1'); // 返事を待たずに続けて押す
+    await page.mouse.click(X(12), Y, { button: 'right' }); await expect.poll(async () => (await pat()).split(',')[12]).toBe('0'); await steps.press('Enter'); await expect.poll(async () => (await pat()).split(',')[12]).toBe('1');
+    await box.getByRole('button', { name: 'コピー', exact: true }).click(); await box.getByRole('button', { name: '全オフ' }).click(); await expect.poll(pat).toBe(Array(16).fill('0').join()); await box.getByRole('button', { name: '貼り付け' }).click(); await expect.poll(async () => (await pat()).split(',')[9]).not.toBe('0');
+    await box.getByRole('button', { name: '元に戻す' }).click(); await expect.poll(pat).toBe(Array(16).fill('0').join()); await box.getByRole('button', { name: 'リセット' }).click(); await expect.poll(pat).toBe(want(() => {}));
+    await page.getByRole('button', { name: 'プリセット ▾' }).first().click(); await page.getByRole('menuitem', { name: 'Classic Trance' }).click(); await expect.poll(async () => (await tr()).effects.g.params.shape).toBe('hard'); await box.getByRole('button', { name: '3連' }).click(); await expect.poll(async () => (await tr()).effects.g.params.rate).toBe('1/16t');
+    await box.getByLabel('ステップ数').selectOption('64'); await expect.poll(async () => (await steps.boundingBox())!.height).toBe(208); await c.api('POST', `/projects/${p.id}/commands`, { commands: [{ type: 'set_automation', parameters: { track_id: Object.entries<any>((await d()).tracks).find(([, t]) => t.effects.g)![0], param: 'fx:g:rate', points: [{ tick: 0, value: '1/4' }, { tick: 3840, value: '1/8' }, { tick: 7680, value: '1/16' }] } }] });
+    const lane = page.getByLabel('オートメーション対象').last(); if (!await lane.isVisible()) await page.getByText('オートメーション', { exact: true }).last().click(); await lane.selectOption('fx:g:rate', { timeout: 8000 }); await page.keyboard.press('Escape'); await page.evaluate(() => (document.activeElement as HTMLElement)?.blur()); await page.keyboard.press('Space'); await expect.poll(() => c.level(.5), { timeout: 15000 }).toBeGreaterThan(-50); await steps.scrollIntoViewIfNeeded(); await shot(page, 'trance_gate'); await page.keyboard.press('Space');
+    await box.getByRole('slider', { name: '開始位置' }).scrollIntoViewIfNeeded(); await shot(page, 'trance_gate_knobs');
   } finally { await page.goto('about:blank'); await c.api('DELETE', '/projects/' + p.id); }
 });

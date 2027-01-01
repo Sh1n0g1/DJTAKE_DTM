@@ -89,6 +89,11 @@ def strength_of(mid):
     return CACHE.get(("onset", mid), lambda: D.onset_strength(pcm(mid)), lambda v: v.nbytes)
 
 
+def bands_of(mid):
+    media.get(mid)
+    return CACHE.get(("voice", mid), lambda: D.voice_bands(pcm(mid)), lambda v: v.nbytes)
+
+
 def pitch_range(mid, a, b):
     """[a,b)の音程トラック。20秒ごとに計算してキャッシュする。"""
     x, hop, k = pcm(mid), int(SR * D.PITCH_HOP_SEC), int(PITCH_CHUNK / SR / D.PITCH_HOP_SEC); parts = []
@@ -129,7 +134,7 @@ def resolve(params: dict, preset: str | None, base: dict | None = None) -> dict:
 
 def find(mid, p, a, b):
     whole = lambda: pitch_range(mid, 0, len(pcm(mid)))[0]
-    return D.detect(pcm(mid), p, env_of(mid, p), lambda: strength_of(mid), whole, a, b)
+    return D.detect(pcm(mid), p, env_of(mid, p), lambda: strength_of(mid), whole, a, b, bands=lambda: bands_of(mid))
 
 
 # ---- スライス ----

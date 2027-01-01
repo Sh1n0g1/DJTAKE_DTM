@@ -208,6 +208,8 @@ data/import に置いた配布アーカイブのファイル名|File name of the
 音源トラックを選ぶと演奏できます|Select an instrument track to play
 音源ブラウザを開く|Open instrument browser
 音程の変化で分割|Pitch changes
+歌のフレーズで分割(息継ぎ・休み)|Vocal phrases (breaths and rests)
+歌の音節で分割|Vocal syllables
 音程を再検出|Redetect pitch
 音程を判定できない{n}個は割り当てません|{n} without a clear pitch will not be mapped
 音程を判定できません|Pitch could not be determined

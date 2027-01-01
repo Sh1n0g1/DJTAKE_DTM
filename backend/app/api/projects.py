@@ -180,6 +180,8 @@ def import_midi(pid: str, r: Request, file: UploadFile = File(), start: float = 
     return {**out, "import": report}
 
 
+@router.get("/projects/{pid}/tempo", tags=["transport"])
+def tempos(pid: str): return P.tempo(pid)
 @router.patch("/projects/{pid}/tempo", tags=["transport"])
 def tempo(pid: str, b: C.SetTempo, r: Request): return edit(r, pid, ("set_tempo", b.model_dump()))
 

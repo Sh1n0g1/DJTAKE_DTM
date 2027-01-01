@@ -28,6 +28,16 @@ class TempoMap:
         return 60 / self.k[max(0, bisect_right(self.t, tick) - 1)] / PPQ
 
 
+def bar_beat(sigs, tick):
+    """engine/src/time.ts の barPosition と同じ数え方。小節も拍も1から。"""
+    xs = sorted(sigs, key=lambda s: s["tick"]) or [{"tick": 0, "num": 4, "den": 4}]; bar, cur = 0, xs[0]
+    for x in xs[1:]:
+        if x["tick"] > tick: break
+        n = PPQ * 4 * cur["num"] / cur["den"]; bar += int(-(-(x["tick"] - cur["tick"]) // n)); cur = x
+    beat = PPQ * 4 / cur["den"]; b, rest = divmod(max(0, tick - cur["tick"]), beat * cur["num"])
+    return bar + int(b) + 1, round(rest / beat + 1, 3)
+
+
 def clip_end(c, tm):
     if c["type"] == "midi":
         return c["start"] + c["length"]

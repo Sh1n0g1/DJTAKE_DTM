@@ -95,6 +95,18 @@ def audio(d, i):
     return c
 
 
+def pattern(k, v) -> str:
+    """ステップごとの音量。[1, 0.5, 0] / "1,0.5,0" / "1101 1011" のどれでも受け、"1,0.5,0" の形にそろえる。"""
+    hint = bad(f"{k} は、0〜1の音量を1〜64個並べて指定してください。例: [1, 0.5, 0, 1]、\"1,0.5,0,1\"、\"1101 1011\"", {"value": v if len(str(v)) < 500 else None})
+    if isinstance(v, str):
+        if len(v) > 1000: raise hint
+        t = re.sub(r"\s", "", v); v = list(t) if re.fullmatch("[01]+", t) else t.split(",")
+        try: v = [float(x) for x in v]
+        except ValueError: raise hint
+    if not isinstance(v, list) or not 1 <= len(v) <= 64 or any(isinstance(x, bool) or not isinstance(x, (int, float)) or not 0 <= x <= 1 for x in v): raise hint
+    return ",".join(f"{round(x, 2):g}" for x in v)
+
+
 def check(defs: dict, params: dict, doc=None) -> dict:
     out = {}
     for k, v in params.items():
@@ -106,6 +118,7 @@ def check(defs: dict, params: dict, doc=None) -> dict:
                 raise bad(f"{k} は {d['min']}〜{d['max']} の数値で指定してください", {"value": v})
         elif t == "enum" and v not in d["options"]: raise bad(f"{k} の選択肢: {d['options']}", {"value": v})
         elif t == "bool" and not isinstance(v, bool): raise bad(f"{k} は true/false で指定してください")
+        elif t == "pattern": v = pattern(k, v)
         elif t == "track" and v and doc is not None: track(doc, v)
         out[k] = v
     return out
@@ -179,9 +192,10 @@ class RemoveTempo(P):
 
 @command(RemoveTempo)
 def remove_tempo(doc, p):
-    """途中のテンポ変更を削除する。"""
-    old = TempoMap(doc["tempo_map"])
-    _retempo(doc, old, [x for x in doc["tempo_map"] if x["tick"] != tick(p.tick)])
+    """途中のテンポ変更を削除する。tickは変更が置かれている位置。そこから先は1つ前のテンポになる。"""
+    old = TempoMap(doc["tempo_map"]); pts = [x for x in doc["tempo_map"] if x["tick"] != tick(p.tick)]
+    if len(pts) == len(doc["tempo_map"]): raise bad("この位置にテンポ変更はありません", {"tempo_changes": [x for x in pts if x["tick"]][:100]})
+    _retempo(doc, old, pts)
 
 
 def _retempo(doc, old, pts):
@@ -361,7 +375,8 @@ def delete_track(doc, p):
         for s in gone: del t["sends"][s]; t["automation"].pop(f"send:{s}", None)
     for x in [*doc["tracks"].values(), *doc["clips"].values()]:
         for e in x.get("effects", {}).values():
-            if e["params"].get("sidechain") == i: e["params"]["sidechain"] = ""
+            for k, v in e["params"].items():
+                if v == i and SPEC["effects"][e["type"]]["params"].get(k, {}).get("type") == "track": e["params"][k] = ""   # サイドチェーンや、音程を取るトラック
 
 
 @command(TrackRef)
@@ -525,7 +540,7 @@ class AddEffect(P):
 
 @command(AddEffect)
 def add_effect(doc, p):
-    """トラック(track_id)またはクリップ(clip_id)にインサートエフェクトを追加する。クリップのエフェクトはトラックのエフェクトより先に通る。autotune/distortion/bitcrusher/ott/pump/tape_stopなど。"""
+    """トラック(track_id)またはクリップ(clip_id)にインサートエフェクトを追加する。クリップのエフェクトはトラックのエフェクトより先に通る。autotune/distortion/bitcrusher/ott/pump/tape_stop/trance_gateなど。"""
     if (p.track_id is None) == (p.clip_id is None): raise bad("track_id と clip_id のどちらか一方を指定してください")
     t, s = track(doc, p.track_id) if p.track_id else clip(doc, p.clip_id), SPEC["effects"][p.type]
     if p.clip_id and len(t.get("effects", ())) >= 32: raise bad("1つのクリップに挿せるエフェクトは32個までです")
@@ -575,27 +590,35 @@ class Point(P):
     value: float
 
 
+class AutoPoint(P):
+    tick: Tick = Field(ge=0)
+    value: float | str = Field(description="数値。選択肢を切り替える対象(trance_gateのrateなど)では、\"1/8\" のような選択肢の名前か、その番号")
+
+
 class SetAutomation(P):
     track_id: str
-    param: str = Field(description="volume(dB) / pan / send:<id>(dB) / fx:<effect_id>:<param|mix> / inst:<param>")
-    points: list[Point] = Field(max_length=20000, description="空配列で削除。点の間は直線補間")
+    param: str = Field(description="volume(dB) / pan / send:<id>(dB) / fx:<effect_id>:<param|mix|enabled> / inst:<param>。enabled はエフェクトのオン(1)・オフ(0)")
+    points: list[AutoPoint] = Field(max_length=20000, description="空配列で削除。点の間は直線補間。enabled と、定義に step のある選択肢は、補間せず点の位置で切り替わる")
 
 
 @command(SetAutomation)
 def set_automation(doc, p):
-    """オートメーションカーブを丸ごと設定する。"""
-    t = track(doc, p.track_id); k = p.param.split(":")
+    """オートメーションカーブを丸ごと設定する。trance_gateのrateを1小節ごとに 1/4→1/8→1/16 と切り替えるような、段階的な変化もできる。"""
+    t = track(doc, p.track_id); k = p.param.split(":"); opts = None
     if p.param == "volume": lo, hi = -96, 12
     elif p.param == "pan": lo, hi = -1, 1
     elif k[0] == "send" and len(k) == 2 and k[1] in t["sends"]: lo, hi = -96, 12
     else:
-        if k[0] == "fx" and len(k) == 3 and k[1] in t["effects"]: d = {"type": "float", "min": 0, "max": 1} if k[2] == "mix" else SPEC["effects"][t["effects"][k[1]]["type"]]["params"].get(k[2])
+        if k[0] == "fx" and len(k) == 3 and k[1] in t["effects"]: d = {"type": "float", "min": 0, "max": 1} if k[2] == "mix" else {"type": "bool", "step": True} if k[2] == "enabled" else SPEC["effects"][t["effects"][k[1]]["type"]]["params"].get(k[2])
         elif k[0] == "inst" and len(k) == 2 and (t["instrument"] or {}).get("type") == "pack": d = _pack(t)["params"].get(k[1])
         elif k[0] == "inst" and len(k) == 2 and t["type"] in ("instrument", "sampler"): d = SPEC["synth" if t["type"] == "instrument" else "sampler"]["params"].get(k[1])
         else: d = None
-        if not d or d["type"] != "float": raise bad(f"オートメーションできない対象です: {p.param}")
-        lo, hi = d["min"], d["max"]
-    pts = {tick(x.tick): x.value for x in p.points}
+        if not d or not (d["type"] == "float" or d.get("step")): raise bad(f"オートメーションできない対象です: {p.param}")
+        if d.get("step"): opts = d.get("options", ["off", "on"]); lo, hi = 0, len(opts) - 1
+        else: lo, hi = d["min"], d["max"]
+    if opts and (ng := [x.value for x in p.points if (x.value not in opts if isinstance(x.value, str) else x.value != int(x.value))]): raise bad(f"{p.param} の値は、選択肢の名前か番号で指定してください: {opts}", {"value": ng[0]})
+    if not opts and any(isinstance(x.value, str) for x in p.points): raise bad(f"{p.param} の値は {lo}〜{hi} の数値で指定してください")
+    pts = {tick(x.tick): opts.index(x.value) if isinstance(x.value, str) else int(x.value) if opts else x.value for x in p.points}
     if any(not lo <= v <= hi for v in pts.values()): raise bad(f"{p.param} の値は {lo}〜{hi} の範囲です")
     if pts: t["automation"][p.param] = [{"tick": a, "value": v} for a, v in sorted(pts.items())]
     else: t["automation"].pop(p.param, None)
@@ -791,6 +814,7 @@ def split_clip(doc, p):
             if not 0 < f < c["length"]: continue
             room(600)
             nxt = {**c, "start": t, "length": c["length"] - f, "fade_in": 0}
+            if c.get("vocal"): room_for([c]); nxt["vocal"] = clone(c["vocal"])   # 編集の位置は素材のフレームなので、どちらの側でもそのまま使える
             if c["reverse"]: c["offset"] += c["length"] - f
             else: nxt["offset"] = c["offset"] + f
             c["length"] = f; c["fade_out"] = 0
@@ -852,12 +876,12 @@ def join_clips(doc, p):
         a["length"] = tick(end - a["start"])
     else:
         same = ("media_id", "gain_db", "reverse", "stretch", "pitch")
-        cont = all(x["fade_out"] == 0 == y["fade_in"] and not x["reverse"] and all(x[k] == y[k] for k in same) and x["offset"] + x["length"] == y["offset"] and abs(clip_end(x, tm) - y["start"]) < 2 for (_, x), (_, y) in zip(cs, cs[1:]))
+        cont = all(x.get("vocal") == y.get("vocal") and x["fade_out"] == 0 == y["fade_in"] and not x["reverse"] and all(x[k] == y[k] for k in same) and x["offset"] + x["length"] == y["offset"] and abs(clip_end(x, tm) - y["start"]) < 2 for (_, x), (_, y) in zip(cs, cs[1:]))
         if cont: a["length"] = sum(c["length"] for _, c in cs); a["fade_out"] = cs[-1][1]["fade_out"]
         else:
             from .bounce import bounce_clips
             m = bounce_clips([c for _, c in cs], tm, a["name"] + " (結合)")
-            doc["clips"][first] = make_audio(a["track_id"], m.id, a["start"], 0, m.frames, m.name, timebase=a["timebase"])
+            doc["clips"][first] = make_audio(a["track_id"], m.id, a["start"], 0, m.frames, m.name, timebase=a["timebase"])   # 音程の編集は、音に入っている
     for i, _ in cs[1:]: del doc["clips"][i]
     doc["clips"][first].pop("effects", None)
     if fx: doc["clips"][first]["effects"] = fx
@@ -873,9 +897,12 @@ class NormalizeClips(P):
 def normalize_clips(doc, p):
     """クリップ範囲のピークを測り、gain_dbで目標に合わせる(素材は変更しない)。"""
     import numpy as np
+
+    from .bounce import clip_audio
+    from .vocal_mode import edited
     out = {}
     for i in p.clip_ids:
-        c = audio(doc, i); pk = float(np.abs(media.read(c["media_id"], c["offset"], c["offset"] + c["length"])).max())
+        c = audio(doc, i); x = clip_audio({**c, "gain_db": 0, "fade_in": 0, "fade_out": 0}) if edited(c) else media.read(c["media_id"], c["offset"], c["offset"] + c["length"]); pk = float(np.abs(x).max())
         if pk < 1e-6: raise bad(f"{i} は無音のためノーマライズできません")
         c["gain_db"] = out[i] = round(min(96, max(-96, p.target_db - 20 * float(np.log10(pk)))), 3)
     return {"gain_db": out}
@@ -1341,3 +1368,7 @@ def add_performance_events(doc, p):
         return {"clip_id": p.clip_id, **add_notes(doc, AddNotes(clip_id=p.clip_id, notes=notes))}
     end = max(n.start + n.duration for n in notes)
     return create_midi_clip(doc, CreateMidiClip(track_id=p.track_id, start=p.start, length=-(-end // 3840) * 3840, notes=notes))
+
+
+# ボーカルモードのコマンドも REG に登録する(上の部品を使うので、最後に読む)
+from . import vocal_mode  # noqa: E402, F401

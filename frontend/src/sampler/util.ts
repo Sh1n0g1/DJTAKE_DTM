@@ -62,7 +62,8 @@ const LEVEL = ['threshold_db', 'release_threshold_db'], ONSET = ['sensitivity', 
 const SIZE = ['min_duration_ms', 'max_duration_ms', 'short_policy', 'pre_roll_ms', 'post_roll_ms'], ENV = ['rms_window_ms', 'hop_length_ms'];
 const MODE: Record<string, string[]> = {
   silence: [...LEVEL, 'min_silence_ms', ...SIZE, ...ENV], transient: [...ONSET, 'release_threshold_db', 'min_silence_ms', ...SIZE, ...ENV], peak: ['threshold_db', 'peak_valley_db', 'min_onset_interval_ms', 'release_threshold_db', 'min_silence_ms', ...SIZE, ...ENV],
-  pitch: [...PITCH, 'release_threshold_db', 'min_silence_ms', ...SIZE, ...ENV], grid: ['bpm', 'beats_per_bar', 'grid', 'grid_offset_ms', 'threshold_db'], hybrid: [...LEVEL, 'min_silence_ms', ...ONSET, 'hybrid_pitch', ...PITCH, ...SIZE, ...ENV], manual: [],
+  pitch: [...PITCH, 'release_threshold_db', 'min_silence_ms', ...SIZE, ...ENV],
+  phrase: [...LEVEL, 'min_silence_ms', ...SIZE, ...ENV], syllable: [...LEVEL, 'min_silence_ms', 'sensitivity', 'min_onset_interval_ms', ...SIZE, ...ENV], grid: ['bpm', 'beats_per_bar', 'grid', 'grid_offset_ms', 'threshold_db'], hybrid: [...LEVEL, 'min_silence_ms', ...ONSET, 'hybrid_pitch', ...PITCH, ...SIZE, ...ENV], manual: [],
 };
 /** 選んだ分割方式で実際に効くパラメータだけを並べる */
 export const paramsFor = (mode: string) => [...(MODE[mode] ?? []), ...(mode === 'manual' ? [] : ['zero_crossing', 'remove_silence']), 'fade_in_ms', 'fade_out_ms', 'normalize', 'normalize_target_db', 'pitch_detection'];

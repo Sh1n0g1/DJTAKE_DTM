@@ -21,7 +21,7 @@ def _size(p) -> int:
 def measure(user_id: str) -> int:
     with Session() as s:
         n = 0
-        for i, o in s.execute(select(MediaRow.id, MediaRow.original).where(MediaRow.owner == user_id)): n += _size(DATA / "media" / f"{i}.wav") + _size(DATA / "media" / f"{i}.pk") + (_size(DATA / "originals" / o) if o else 0)
+        for i, o in s.execute(select(MediaRow.id, MediaRow.original).where(MediaRow.owner == user_id)): n += _size(DATA / "media" / f"{i}.wav") + _size(DATA / "media" / f"{i}.pk") + _size(DATA / "derived" / f"{i}.voice.json") + (_size(DATA / "originals" / o) if o else 0)
         n += sum(_size(DATA / "exports" / p) for p in s.scalars(select(ExportRow.path).where(ExportRow.owner == user_id)))
         for r in s.scalars(select(RecordingRow.id).where(RecordingRow.owner == user_id, RecordingRow.media_id.is_(None))): n += sum(map(_size, (DATA / "recordings" / r).glob("*")))
         n += s.scalar(select(func.coalesce(func.sum(func.length(ProjectRow.doc)), 0)).where(ProjectRow.owner == user_id))

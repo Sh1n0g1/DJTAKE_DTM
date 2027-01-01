@@ -108,6 +108,13 @@ demo("pump", "真夜中のハイウェイ", "プログレッシブハウス", 12
     "drums": drums(-5, hits(KICK, R4, (0, 4, 8, 12), 118) + hits(CLAP, R4, (4, 12), 84) + hits(OPEN, R4, (2, 6, 10, 14), 60, 1)),
 }, "saw", fx(depth=.75), fx(depth=1, curve=5, length=1))
 
+# 小節いっぱいに伸ばした和音。刻むと、それだけでリフになる
+demo("trance_gate", "光のトンネル", "トランス", 138, {
+    "saw": pack("伸ばすシンセ", "future.saw", VIOLET, -8, stabs([(57, 60, 64, 69, 76), (53, 60, 65, 69, 72), (55, 60, 64, 67, 72), (55, 59, 62, 67, 74)], [(0, 15.9, 104)]), reverb_send=0, ducking=0, decay_ms=300, sustain=.95, release_ms=30),
+    "bass": pack("ベース", "hyper.bass", GREEN, -7, line([[(s, 1.5, r) for s in (2, 6, 10, 14)] for r in (33, 41, 36, 43)]), drive_db=8, glide_ms=0),
+    "drums": drums(-6, hits(KICK, R4, (0, 4, 8, 12), 116) + hits(CLAP, R4, (4, 12), 80) + hits(OPEN, R4, (2, 6, 10, 14), 56, 1)),
+}, "saw", fx(pattern="1,1,0,1,1,0,1,1,1,1,0,1,1,0,1,0", gate_length=.6), fx(pattern="1,0,0,1,0,0,1,0", rate="1/32", gate_length=.3))
+
 # ==== 広さ ====
 # 音と音の間が広く空いたベル。何も付けないと、すぐ静けさに戻る
 demo("reverb", "雪の朝", "バラード", 72, {
@@ -205,24 +212,89 @@ demo("tape_stop", "ゼロになる瞬間", "ダブステップ", 140, {
                    + [N(CRASH, 4, 0, 6, 108)] + hits(KICK, (4, 5, 6, 7), (0, 6), 122) + hits(SNARE, (4, 5, 6, 7), (8,), 122) + hits(CLAP, (4, 5, 6, 7), (8,), 104) + hits(HAT, (4, 5, 6, 7), [(s, 72 if s % 4 == 0 else 48) for s in range(0, 16, 2)])),
 }, "clips", fx(length="1/2"), fx(length="2/1", curve=.6), bars=8, split=4)
 
+# ==== 声 ====
+# 歌は同梱の練習素材(人の歌、VocalSet 1.2、CC BY 4.0)。曲のテンポを素材に合わせ、伸縮せずに置く。画面には必ずクレジットを出す(Effects.tsx)
+# 素材ごとの (BPM, 1拍目のフレーム, 全体のフレーム数, 歌い出しのフレーム)。engine/test/effects-voice.test.ts が実物と照らし合わせる
+VOICES = {"voice_female": (115.8, 5313, 403201, 6224), "voice_male": (131.9, 10402, 354241, 5661)}
+FEMALE, MALE = VOICES["voice_female"][0], VOICES["voice_male"][0]
+frame = lambda who, tick: round(tick / 960 * 60 / VOICES[who][0] * 48000)
+def cut(who, a, b, gain=0, fade=(0, 0)):
+    """歌の a〜b 拍目を、同じ拍の位置に置くクリップ。位置は素材のフレームで合わせるので、隣のクリップとすき間なくつながる"""
+    first, total = VOICES[who][1:3]; s = frame(who, a * 960)
+    return {"media": who, "start": round(a * 960), "offset": first + s, "length": min(first + frame(who, b * 960), total) - first - s, "gain_db": gain, "fade_in": fade[0], "fade_out": fade[1]}
+def sing(who, volume, parts=((0, 0),), pre=(), extra=(), end=16):
+    """歌のトラック。parts=[(始まりの拍, 音量dB)]、pre=教えるエフェクトの手前にいつも挿しておく下ごしらえ、extra=足すクリップ"""
+    first, _, head = VOICES[who][1:]; edges = [*(p[0] for p in parts), end]
+    clips = [cut(who, a, b, g, (480 if head < first else 0, 0) if len(parts) == 1 else (240, 240)) for (a, g), b in zip(parts, edges[1:])]
+    if head < first:  # 1拍目より前の歌い出しは、ループの終わりに置いて次の周につなぐ
+        t = round((frame(who, 4 * BAR) - (first - head)) / 48000 * VOICES[who][0] / 60 * 960); o = first - (frame(who, 4 * BAR) - frame(who, t)); clips.append({"media": who, "start": t, "offset": o, "length": first - o, "gain_db": parts[0][1], "fade_in": 0, "fade_out": 0})
+    return {"name": "歌", "color": PINK, "volume": volume, "clips": sorted([*clips, *extra], key=lambda c: c["start"]), **({"pre": list(pre)} if pre else {}), "notes": []}
+pre = lambda type, **params: {"type": type, "params": params}
+soft = lambda volume, chords, rhythm=((0, 7, 84), (8, 7, 72)): pack("鍵盤", "kawaii.keys", BLUE, volume, stabs(chords, rhythm), reverb_send=0)
+pad = lambda volume, chords, **p: pack("パッド", "future.pad", VIOLET, volume, stabs(chords, [(0, 15.5, 88)]), reverb_send=0, chorus_send=0, attack_ms=60, release_ms=300, **p)
+sub = lambda volume, roots, rhythm=((0, 6), (8, 6)): pack("ベース", "future.sub", GREEN, volume, line([[(s, d, r) for s, d in rhythm] for r in roots]), warmth=6, glide_ms=0)
+C, AM, F, G, EM, DM = (55, 60, 64), (57, 60, 64), (53, 57, 60, 64), (55, 59, 62), (55, 59, 64), (53, 57, 62)
+BEAT = hits(KICK, R4, (0, 8), 100) + hits(SNARE, R4, (4, 12), 88) + hits(HAT, R4, range(0, 16, 2), 50)
+FOUR = hits(KICK, R4, (0, 4, 8, 12), 110) + hits(CLAP, R4, (4, 12), 88) + hits(HAT, R4, (2, 6, 10, 14), 60)
+HALF = hits(KICK, R4, (0, 6), 108) + hits(CLAP, R4, (8,), 100) + hits(HAT, R4, [(s, 66 if s % 4 == 0 else 42) for s in range(0, 16, 2)])
+
+# ---- 声を整える ----
+# 歌い出しの3音が、少し低い歌
+demo("vocal_tune", "川べりのうた", "アコースティックポップ", MALE, {"vocal": sing("voice_male", 1), "keys": soft(-9, [C, AM, C, G]), "drums": drums(-13, BEAT)}, "vocal", fx(speed=25, amount=1, humanize=.2), fx(mode="hard", speed=0, amount=1, humanize=0, vibrato=0))
+# 「s」の音を、高い音を持ち上げてきつくした歌
+demo("deesser", "まぶしいマイク", "ドリームポップ", FEMALE, {"vocal": sing("voice_female", -4, pre=[pre("eq", high_freq=5000, high_gain=15)]), "pad": pad(-14, [F, AM, C, G]), "drums": drums(-14, hits(KICK, R4, (0, 8), 96) + hits(CLAP, R4, (4, 12), 70))}, "vocal", fx(threshold=-24, range=14), fx(threshold=-60, range=24))
+# 歌の合間に、息の代わりの雑音(録音の終わりの静かな所を、クリップの音量で大きくしたもの)を足した歌
+BREATHS = [{"media": "voice_female", "start": s, "offset": 384600, "length": n, "gain_db": 22, "fade_in": n * 2 // 3, "fade_out": n // 4} for s, n in ((round(7.58 * 960), 10000), (round(15.25 * 960), 17600))]
+demo("breath", "息つぎのすきま", "室内楽ポップ", FEMALE, {"vocal": sing("voice_female", -4, extra=BREATHS, end=15.2, pre=[pre("eq", hp_on=True, hp_freq=200)]), "keys": soft(-14, [C, F, AM, G], ((0, 5, 72), (8, 4, 62)))}, "vocal", fx(amount=24), fx(amount=40, sensitivity=1))
+# 低い音を持ち上げて、マイクに近すぎる録音のようにした歌
+demo("plosive", "マイクに近い夜", "ジャズバラード", FEMALE, {"vocal": sing("voice_female", -5, pre=[pre("eq", low_freq=140, low_gain=18)]), "keys": soft(-10, [AM, F, C, G]), "drums": drums(-15, hits(HAT, R4, (0, 4, 6, 8, 12, 14), 60))}, "vocal", fx(amount=24, sensitivity=.8), fx(amount=30, sensitivity=1, freq=300))
+# 言葉ごとに、クリップの音量をばらばらにした歌
+demo("leveler", "近づいたり離れたり", "フォークポップ", FEMALE, {"vocal": sing("voice_female", -3, ((0, 1), (4, -10), (6, 0), (8, -12), (10, 0), (12, -11))), "keys": soft(-10, [C, C, AM, G]), "drums": drums(-13, BEAT)}, "vocal", fx(target=-20, range=10, speed=90), fx(target=-20, range=18, speed=50))
+
+# ---- 声を変える ----
+demo("voice", "ふたごの声", "カワイイ・フューチャーベース", FEMALE, {"vocal": sing("voice_female", -4), "chords": pack("コード", "future.saw", BLUE, -15, stabs([F, G, AM, C], [(0, 5.5, 100), (6, 1.5, 76), (10, 5, 96)]), reverb_send=0), "drums": drums(-10, HALF)}, "vocal", fx(formant=3), fx(pitch=7, formant=10))
+demo("harmony", "三人いるみたい", "コーラスポップ", FEMALE, {"vocal": sing("voice_female", -6), "keys": soft(-11, [C, AM, C, G]), "bass": sub(-14, (36, 33, 36, 31))}, "vocal", fx(v1_level=-5, v1_pan=-.7, v2_on=True, v2_level=-6, v2_pan=.7), fx(dry=-8, v1_level=3, v1_interval="octave_up", v1_humanize=1, v1_detune=40, v2_on=True, v2_level=3, v2_interval="fifth_up", v2_detune=-40, v2_humanize=1, v2_delay=90, v3_on=True, v3_level=0, v4_on=True, v4_level=0))
+# 和音のトラックを「音程を取るトラック」に選び、声に和音を弾かせる
+demo("vocoder", "しゃべるシンセ", "エレクトロ", FEMALE, {"vocal": sing("voice_female", -5), "chords": pad(-19, [(48, 55, 60, 64), (45, 52, 57, 60), (41, 53, 57, 60), (43, 55, 59, 62)]), "bass": sub(-13, (36, 33, 29, 31)), "drums": drums(-9, FOUR)}, "vocal", fx(carrier="supersaw", source="midi", midi="chords", bands=28, sibilance=.7), fx(carrier="square", source="midi", midi="chords", bands=8, attack=50, release=300, sibilance=0))
+demo("vocal_dist", "割れたメガネ", "ハイパーポップ", MALE, {"vocal": sing("voice_male", 1), "bass": pack("ベース", "hyper.bass", GREEN, -13, line([[(s, 1.6, r) for s in (0, 3, 6, 10)] for r in (36, 33, 29, 31)]), drive_db=12, glide_ms=0), "drums": drums(-11, HALF)}, "vocal", fx(.7, type="hard_clip", drive=20, tone=9000), fx(type="wavefold", drive=36, bits=5, rate=9000))
+demo("speaker", "もしもし、きこえる？", "インディーポップ", FEMALE, {"vocal": sing("voice_female", -4), "keys": soft(-12, [C, F, C, G]), "drums": drums(-13, BEAT)}, "vocal", fx(drive=9, noise=.1), fx(type="broken", drive=24, noise=.6, output=8))
+
+# ---- 声で遊ぶ ----
+demo("reverse", "さかさまの川", "アンビエント", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-13, [AM, F, C, G])}, "vocal", fx(.5, sync="1/8", fade=15), fx(sync="1/1"))
+demo("stutter", "ボ、ボ、ボート", "エレクトロハウス", FEMALE, {"vocal": sing("voice_female", -5), "chords": pack("コード", "future.saw", BLUE, -17, stabs([C, AM, F, G], [(2, 1.5), (6, 1.5), (10, 1.5), (14, 1.5)], 92), reverb_send=0), "drums": drums(-10, FOUR)}, "vocal", fx(at_end=True, length="1/2"), fx(at_end=True, length="1/1", rate="1/64", gate=.4, window="1/1", pitch=1), home="clip")
+demo("glitch", "バグった川くだり", "グリッチホップ", MALE, {"vocal": sing("voice_male", 1), "bass": sub(-13, (36, 33, 29, 31), ((0, 3), (6, 2), (10, 4))), "drums": drums(-12, HALF)}, "vocal", fx(chance=.3, crush=.15, pitch=5, seed=7), fx(chance=1, rate="1/32", repeat=1, reverse=.6, crush=1, pitch=24))
+demo("pitch_bend", "ボートが沈む", "トラップポップ", FEMALE, {"vocal": sing("voice_female", -4), "bell": pack("ベル", "kawaii.bell", VIOLET, -15, line([[(0, 2, 84), (6, 2, 79)], [(0, 2, 81), (6, 2, 76)], [(0, 2, 84), (6, 2, 81)], [(0, 2, 79), (6, 4, 83)]])), "drums": drums(-11, HALF)}, "vocal", fx(range=10), fx(range=36, length="2/1", curve=.6), home="clip")
+demo("granular", "霧になった歌", "アンビエント・テクノ", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-15, [C, AM, F, G]), "drums": drums(-14, hits(KICK, R4, (0, 4, 8, 12), 90))}, "vocal", fx(.45, size=140, density=8, spray=150), fx(size=30, density=3, spray=500, pitch_random=12, spread=1, reverse=.6))
+demo("rhythm_gate", "きざむ声", "トランス", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-14, [AM, F, C, G]), "drums": drums(-11, FOUR)}, "vocal", fx(depth=.85, length=.6, pattern="gallop"), fx(rate="1/32", length=.1, smooth=1))
+
 # ==== 検査 ====
 def check():
     here = pathlib.Path(__file__).parent
     spec, packs = (json.loads((here / f).read_text(encoding="utf-8")) for f in ("spec.json", "instruments.json"))
-    def params(defs, p, at):
+    def params(defs, p, at, refs=()):
         for k, v in p.items():
             d = defs.get(k); assert d, f"{at}: {k} は無い"
-            if "options" in d: assert v in d["options"], f"{at}: {k}={v}"
+            if d["type"] == "track": assert v in refs, f"{at}: {k}={v}"
+            elif d["type"] == "pattern": assert isinstance(v, str) and 1 <= len(v.split(",")) <= 64 and all(0 <= float(x) <= 1 for x in v.split(",")), f"{at}: {k}={v}"
+            elif "options" in d: assert v in d["options"], f"{at}: {k}={v}"
             elif isinstance(d["default"], bool): assert isinstance(v, bool), f"{at}: {k}={v}"
             else: assert isinstance(v, (int, float)) and not isinstance(v, bool) and d["min"] <= v <= d["max"], f"{at}: {k}={v}"
     assert set(DEMOS) == set(spec["effects"]), set(DEMOS) ^ set(spec["effects"])
     assert len({d["title"] for d in DEMOS.values()}) == len(DEMOS), "題名の重複"
     for type, d in DEMOS.items():
         end, clips = d["bars"] * BAR, d["on"] == "clips"
-        assert 2 <= len(d["tracks"]) <= 4 and d["bars"] == (8 if clips else 4), type
+        assert 2 <= len(d["tracks"]) <= 4 and d.get("home") in (None, "clip") and d["bars"] == (8 if clips else 4), type
         assert d["on"] in (*d["tracks"], "mix", "clips") and clips == ("split" in d) and d.get("split", 1) < d["bars"], type
         for ref, t in d["tracks"].items():
-            at, i = f"{type}.{ref}", t["instrument"]
+            at = f"{type}.{ref}"
+            if "clips" in t:
+                assert not t["notes"] and d["on"] == ref and t["clips"] == sorted(t["clips"], key=lambda c: c["start"]), at
+                for e in t.get("pre", ()): params(spec["effects"][e["type"]]["params"], e["params"], at); assert e["type"] != type, at
+                for c in t["clips"]:
+                    bpm, _, total, _ = VOICES[c["media"]]; assert bpm == d["bpm"], f"{at}: 曲のテンポが素材と違う"
+                    assert 0 <= c["start"] < end and c["offset"] >= 0 and c["length"] > c["fade_in"] + c["fade_out"] and c["offset"] + c["length"] <= total and frame(c["media"], c["start"]) + c["length"] <= frame(c["media"], end) + 1 and -96 <= c["gain_db"] <= 36, f"{at}: {c}"
+                continue
+            i = t["instrument"]
             if i["type"] == "pack":
                 assert packs[i["id"]]["kind"] != "sampled", at  # 録音音源は導入されていないことがある
                 params(packs[i["id"]]["params"], i.get("params", {}), at)
@@ -238,7 +310,7 @@ def check():
             for cc, pts in t.get("cc", {}).items():
                 assert all(a["tick"] < b["tick"] for a, b in zip(pts, pts[1:])) and 0 <= pts[0]["tick"] and pts[-1]["tick"] <= end and (cc != "bend" or all(-12 <= p["value"] <= 12 for p in pts)), f"{at}: {cc}"
         for k in ("good", "much"):
-            params(spec["effects"][type]["params"], d[k]["params"], f"{type}.{k}"); assert 0 < d[k].get("mix", 1) <= 1, type
+            params(spec["effects"][type]["params"], d[k]["params"], f"{type}.{k}", d["tracks"]); assert 0 < d[k].get("mix", 1) <= 1, type
             for q, v in d[k]["params"].items(): assert v != spec["effects"][type]["params"][q]["default"], f"{type}.{k}: {q} は既定値と同じなので書かない"
         assert d["good"] != d["much"], type
 

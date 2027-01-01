@@ -36,10 +36,11 @@ import { HelpButton } from './tutorial/HelpButton.tsx';
 import { resumeOnBoot } from './tutorial/store.ts';
 import { LessonList, Welcome } from './tutorial/Welcome.tsx';
 import { PhoneBar } from './phone/PhoneBar.tsx';
+import { VocalEditor } from './vocal/VocalEditor.tsx';
 import { newProject, openProject, useProject } from './stores/project.ts';
 import { setUI, ui, useUI, type LowerTab, type RightTab } from './stores/ui.ts';
 
-const LOWER: [LowerTab, string][] = [['mixer', 'ミキサー'], ['audio', 'オーディオエディタ'], ['piano', 'ピアノロール'], ['sampler', 'サンプラー'], ['spectrum', 'スペクトラム'], ['spectrogram', 'スペクトログラム'], ['history', '履歴']];
+const LOWER: [LowerTab, string][] = [['mixer', 'ミキサー'], ['audio', 'オーディオエディタ'], ['piano', 'ピアノロール'], ['sampler', 'サンプラー'], ['spectrum', 'スペクトラム'], ['spectrogram', 'スペクトログラム'], ['vocal', 'ボーカル'], ['history', '履歴']];
 const RIGHT: [RightTab, string][] = [['media', 'メディア'], ['instruments', '音源'], ['chat', 'AIチャット']];
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -60,7 +61,7 @@ export function App() {
   useEffect(() => { start(); const f = () => { void audio.enable().catch(() => {}); }; addEventListener('pointerdown', f, { once: true }); addEventListener('keydown', f, { once: true }); return () => { removeEventListener('pointerdown', f); removeEventListener('keydown', f); }; }, []);
   if (login) return <Login />;
   if (!ready) return <div className="h-full grid place-items-center">{err ? <div className="flex flex-col gap-3 items-center"><p>{t('サーバーに接続できません')}: {err}</p><button className="btn" onClick={start}>{t('再接続')}</button></div> : <div role="status" className="flex flex-col gap-3 items-center text-dim"><Spinner size={40} />{t('プロジェクトを読み込んでいます…')}</div>}</div>;
-  const Lower = { mixer: Mixer, audio: AudioEditor, piano: PianoRoll, sampler: SamplerPanel, spectrum: Spectrum, spectrogram: Spectrogram, history: History }[s.lowerTab];
+  const Lower = { mixer: Mixer, audio: AudioEditor, piano: PianoRoll, sampler: SamplerPanel, spectrum: Spectrum, spectrogram: Spectrogram, vocal: VocalEditor, history: History }[s.lowerTab];
   const Right = { media: MediaBrowser, instruments: InstrumentBrowser, chat: Chat }[s.rightTab];
   return <div className="h-full flex flex-col" onContextMenu={e => { if (!(e.target as HTMLElement).closest('input,textarea,[data-selectable]')) e.preventDefault(); }}>
     <PhoneBar /><MenuBar /><Transport />

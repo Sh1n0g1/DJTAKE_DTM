@@ -70,6 +70,9 @@ def text(doc: dict, audio_name: str, start: int, end: int, tm, track_ids=None, h
         try: r = origin(i)
         except AppError: lost += 1; continue
         if v := r.info.get("vocal"): voices[v.get("credit") or f"{line(r.name)}: クレジットの書き方を記録していません。声の利用規約を確認してください"] = 1
+        elif r.info.get("practice") and (c := r.info.get("credit")):
+            row = "\n".join([f"・{line(r.name)}", f"    出典: {c['title']}", f"    作者: {c['author']}", f"    ライセンス: {c['license']} {c['license_url']}", f"    配布元: {c['url']}", f"    加えた変更: {c['changes']}"])
+            if row not in need: need.append(row)
         elif r.info.get("practice"): own.append(f"{line(r.name)}(練習用の素材)")
         elif r.kind == "recording": recs[line(r.name)] = 1
         else: files[line(r.name)] = "動画から取り込んだ音" if r.info.get("has_video") else "取り込んだ音声" if r.original else "アプリ内でまとめた素材(元の素材の記録なし)"

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import raw from '../../../shared/spec.json';
+import { DEMOS } from './data.ts';
+import { homeOf } from './demo.ts';
 import { GROUPS, LESSONS } from './lessons.ts';
 
 interface Def { type: string; min?: number; max?: number; default: unknown; options?: string[]; only?: 'clip' | 'track' }
 const FX = raw.effects as unknown as Record<string, { params: Record<string, Def> }>;
-/** お手本の曲で挿す場所。クリップに挿すのはテープストップだけ(ほかはトラックかグループ) */
-const place = (type: string) => type === 'tape_stop' ? 'clip' : 'track';
+/** お手本の曲で挿す場所 */
+const place = (type: string) => homeOf(DEMOS[type]) === 'clip' ? 'clip' : 'track';
+it('クリップに挿しておく曲は、終わりに合わせて動く3つだけ', () => expect(Object.keys(FX).filter(t => place(t) === 'clip').sort()).toEqual(['pitch_bend', 'stutter', 'tape_stop']));
 const usable = (type: string, key: string) => { const d = FX[type].params[key]; return !!d && (!d.only || d.only === place(type)); };
 
 describe('エフェクト講座の本文', () => {

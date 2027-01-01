@@ -1,4 +1,1476 @@
 {
+ "vocal": {
+  "chain": [
+   "gate",
+   "plosive",
+   "highpass",
+   "breath",
+   "leveler",
+   "vocal_tune",
+   "voice",
+   "vocoder",
+   "deesser",
+   "compressor",
+   "eq",
+   "vocal_dist",
+   "speaker",
+   "stutter",
+   "glitch",
+   "granular",
+   "rhythm_gate",
+   "harmony",
+   "chorus",
+   "delay",
+   "reverb",
+   "limiter"
+  ],
+  "knobs": {
+   "tune": {
+    "label": "Tune",
+    "label_ja": "ケロケロ",
+    "type": "vocal_tune",
+    "param": "amount",
+    "from": 0,
+    "to": 1,
+    "also": [
+     {
+      "param": "speed",
+      "from": 120,
+      "to": 0
+     },
+     {
+      "param": "humanize",
+      "from": 0.8,
+      "to": 0
+     }
+    ]
+   },
+   "robot": {
+    "label": "Robot",
+    "label_ja": "ロボット",
+    "type": "vocoder",
+    "param": "mix",
+    "from": 0,
+    "to": 1,
+    "also": []
+   },
+   "cute": {
+    "label": "Cute",
+    "label_ja": "かわいさ",
+    "type": "voice",
+    "param": "formant",
+    "from": 0,
+    "to": 6,
+    "also": []
+   },
+   "deep": {
+    "label": "Deep",
+    "label_ja": "低く太く",
+    "type": "voice",
+    "param": "formant",
+    "from": 0,
+    "to": -6,
+    "also": []
+   },
+   "distortion": {
+    "label": "Distortion",
+    "label_ja": "歪み",
+    "type": "vocal_dist",
+    "param": "drive",
+    "from": 0,
+    "to": 30,
+    "also": [
+     {
+      "param": "mix",
+      "from": 0.1,
+      "to": 0.8
+     }
+    ]
+   },
+   "width": {
+    "label": "Width",
+    "label_ja": "広がり",
+    "type": "harmony",
+    "param": "mix",
+    "from": 0,
+    "to": 1,
+    "also": []
+   },
+   "reverb": {
+    "label": "Reverb",
+    "label_ja": "リバーブ",
+    "type": "reverb",
+    "param": "mix",
+    "from": 0,
+    "to": 0.6,
+    "also": []
+   },
+   "delay": {
+    "label": "Delay",
+    "label_ja": "ディレイ",
+    "type": "delay",
+    "param": "mix",
+    "from": 0,
+    "to": 0.5,
+    "also": []
+   }
+  },
+  "knob_base": {
+   "vocoder": {
+    "carrier": "robot",
+    "source": "voice"
+   },
+   "harmony": {
+    "v1_interval": "unison",
+    "v1_level": -3,
+    "v1_pan": -1,
+    "v1_detune": -8,
+    "v1_delay": 14,
+    "v2_on": true,
+    "v2_interval": "unison",
+    "v2_level": -3,
+    "v2_pan": 1,
+    "v2_detune": 8,
+    "v2_delay": 23
+   },
+   "vocal_dist": {
+    "type": "hard_clip"
+   }
+  },
+  "presets": {
+   "clean_vocal": {
+    "name": "Clean Vocal",
+    "name_ja": "クリーン",
+    "description_ja": "自然な歌声と、基本的な音量の補正",
+    "chain": [
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 90
+      }
+     },
+     {
+      "type": "leveler",
+      "mix": 1,
+      "params": {}
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -20,
+       "ratio": 2,
+       "attack": 8,
+       "release": 120,
+       "makeup": 2
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "natural_pop": {
+    "name": "Natural Pop",
+    "name_ja": "ナチュラルポップ",
+    "description_ja": "自然な音程の補正と、透明感",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 90
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "natural",
+       "speed": 80,
+       "amount": 0.6,
+       "humanize": 0.8
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 3,
+       "low_gain": 0,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "delay",
+      "mix": 0.05,
+      "params": {
+       "sync": "1/8."
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.12,
+      "params": {
+       "decay": 1.8
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 1
+      }
+     }
+    ]
+   },
+   "studio_vocal": {
+    "name": "Studio Vocal",
+    "name_ja": "スタジオ",
+    "description_ja": "EQ・コンプ・ディエッサーで整える",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 90
+      }
+     },
+     {
+      "type": "breath",
+      "mix": 1,
+      "params": {}
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -34,
+       "range": 10
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -24,
+       "ratio": 4,
+       "attack": 8,
+       "release": 120,
+       "makeup": 5
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 2,
+       "low_gain": -1,
+       "mid2_gain": 1.5
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.08,
+      "params": {
+       "decay": 1.2
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "kawaii_vocal": {
+    "name": "Kawaii Vocal",
+    "name_ja": "カワイイ",
+    "description_ja": "高めのフォルマントと、明るい声",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 130
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "natural",
+       "speed": 30,
+       "amount": 0.85,
+       "humanize": 0.4
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "formant": 4
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 4,
+       "low_gain": -2,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.15,
+      "params": {
+       "decay": 1.8
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 1
+      }
+     }
+    ]
+   },
+   "kawaii_future_bass": {
+    "name": "Kawaii Future Bass",
+    "name_ja": "カワイイ・フューチャーベース",
+    "description_ja": "かわいい声と、広がる空間",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 130
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "natural",
+       "speed": 20,
+       "amount": 0.9,
+       "humanize": 0.3
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "formant": 3
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 4,
+       "low_gain": -2,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "vocal_dist",
+      "mix": 0.1,
+      "params": {
+       "type": "soft_clip",
+       "drive": 3
+      }
+     },
+     {
+      "type": "harmony",
+      "mix": 0.6,
+      "params": {
+       "v1_interval": "unison",
+       "v1_level": -3,
+       "v1_pan": -1,
+       "v1_detune": -8,
+       "v1_delay": 14,
+       "v2_on": true,
+       "v2_interval": "unison",
+       "v2_level": -3,
+       "v2_pan": 1,
+       "v2_detune": 8,
+       "v2_delay": 23
+      }
+     },
+     {
+      "type": "delay",
+      "mix": 0.15,
+      "params": {
+       "sync": "1/8."
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.25,
+      "params": {
+       "decay": 2.5
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 3
+      }
+     }
+    ]
+   },
+   "anime_voice": {
+    "name": "Anime Voice",
+    "name_ja": "アニメ声",
+    "description_ja": "高い音程と、特徴のある声",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 150
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "pitch": 4,
+       "formant": 3
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -24,
+       "ratio": 4,
+       "attack": 8,
+       "release": 120,
+       "makeup": 5
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 4,
+       "low_gain": -3,
+       "mid2_gain": 2
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.1,
+      "params": {
+       "decay": 1
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "hyperpop": {
+    "name": "Hyperpop",
+    "name_ja": "ハイパーポップ",
+    "description_ja": "強い補正と、明るい歪み",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 130
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "hard",
+       "speed": 5,
+       "amount": 1,
+       "humanize": 0.1
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "formant": 2
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -26,
+       "ratio": 6,
+       "attack": 8,
+       "release": 120,
+       "makeup": 6
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 4,
+       "low_gain": -2,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "vocal_dist",
+      "mix": 0.35,
+      "params": {
+       "type": "hard_clip",
+       "drive": 12,
+       "bits": 16
+      }
+     },
+     {
+      "type": "harmony",
+      "mix": 0.5,
+      "params": {
+       "v1_interval": "unison",
+       "v1_level": -3,
+       "v1_pan": -1,
+       "v1_detune": -8,
+       "v1_delay": 14,
+       "v2_on": true,
+       "v2_interval": "unison",
+       "v2_level": -3,
+       "v2_pan": 1,
+       "v2_detune": 8,
+       "v2_delay": 23
+      }
+     },
+     {
+      "type": "delay",
+      "mix": 0.1,
+      "params": {
+       "sync": "1/8."
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.15,
+      "params": {
+       "decay": 1.8
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 3.5
+      }
+     }
+    ]
+   },
+   "hyperpop_extreme": {
+    "name": "Hyperpop Extreme",
+    "name_ja": "ハイパーポップ極",
+    "description_ja": "極端な補正と、激しい音割れ",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 150
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "hard",
+       "speed": 0,
+       "amount": 1,
+       "humanize": 0,
+       "vibrato": 0
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "formant": 4
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -34,
+       "range": 10
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -28,
+       "ratio": 8,
+       "attack": 8,
+       "release": 120,
+       "makeup": 6
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 5,
+       "low_gain": -3,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "vocal_dist",
+      "mix": 0.7,
+      "params": {
+       "type": "hard_clip",
+       "drive": 24,
+       "bits": 8
+      }
+     },
+     {
+      "type": "harmony",
+      "mix": 0.5,
+      "params": {
+       "v1_interval": "unison",
+       "v1_level": -3,
+       "v1_pan": -1,
+       "v1_detune": -8,
+       "v1_delay": 14,
+       "v2_on": true,
+       "v2_interval": "unison",
+       "v2_level": -3,
+       "v2_pan": 1,
+       "v2_detune": 8,
+       "v2_delay": 23
+      }
+     },
+     {
+      "type": "delay",
+      "mix": 0.15,
+      "params": {
+       "sync": "1/8."
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.1,
+      "params": {
+       "decay": 1.8
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 5
+      }
+     }
+    ]
+   },
+   "hard_tune": {
+    "name": "Hard Tune",
+    "name_ja": "ハードチューン",
+    "description_ja": "音程が段になって変わる、機械的な声",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 90
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "hard",
+       "speed": 0,
+       "amount": 1,
+       "humanize": 0,
+       "vibrato": 0
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.12,
+      "params": {
+       "decay": 1.8
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "robot_voice": {
+    "name": "Robot Voice",
+    "name_ja": "ロボット",
+    "description_ja": "ロボットのような声",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 90
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "robot",
+       "speed": 0,
+       "amount": 1,
+       "humanize": 0,
+       "vibrato": 0
+      }
+     },
+     {
+      "type": "vocoder",
+      "mix": 0.7,
+      "params": {
+       "carrier": "robot",
+       "source": "fixed",
+       "note": 48
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "chipmunk": {
+    "name": "Chipmunk",
+    "name_ja": "チップマンク",
+    "description_ja": "とても高い声",
+    "chain": [
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 150
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "pitch": 12,
+       "formant_preserve": false
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "deep_voice": {
+    "name": "Deep Voice",
+    "name_ja": "ディープボイス",
+    "description_ja": "低く太い声",
+    "chain": [
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 50
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "pitch": -5,
+       "formant": -4
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -24,
+       "ratio": 4,
+       "attack": 8,
+       "release": 120,
+       "makeup": 5
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 1,
+       "low_gain": 3,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "glitch_vocal": {
+    "name": "Glitch Vocal",
+    "name_ja": "グリッチ",
+    "description_ja": "音の断片とデジタルの粗さ",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 130
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "hard",
+       "speed": 0,
+       "amount": 1,
+       "humanize": 0
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "glitch",
+      "mix": 1,
+      "params": {
+       "chance": 0.5
+      }
+     },
+     {
+      "type": "delay",
+      "mix": 0.12,
+      "params": {
+       "sync": "1/16"
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "lofi_vocal": {
+    "name": "Lo-Fi Vocal",
+    "name_ja": "ローファイ",
+    "description_ja": "古い録音のような声",
+    "chain": [
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 180
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -26,
+       "ratio": 5,
+       "attack": 8,
+       "release": 120,
+       "makeup": 5
+      }
+     },
+     {
+      "type": "vocal_dist",
+      "mix": 1,
+      "params": {
+       "type": "tube",
+       "drive": 6,
+       "bits": 10,
+       "rate": 11025,
+       "tone": 5000
+      }
+     },
+     {
+      "type": "speaker",
+      "mix": 0.5,
+      "params": {
+       "type": "radio",
+       "drive": 3,
+       "noise": 0.15
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   },
+   "broken_speaker": {
+    "name": "Broken Speaker",
+    "name_ja": "壊れたスピーカー",
+    "description_ja": "壊れたスピーカーのような音割れ",
+    "chain": [
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 150
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -26,
+       "ratio": 5,
+       "attack": 8,
+       "release": 120,
+       "makeup": 5
+      }
+     },
+     {
+      "type": "vocal_dist",
+      "mix": 0.6,
+      "params": {
+       "type": "wavefold",
+       "drive": 18
+      }
+     },
+     {
+      "type": "speaker",
+      "mix": 1,
+      "params": {
+       "type": "broken",
+       "drive": 18
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 1
+      }
+     }
+    ]
+   },
+   "dreamy_vocal": {
+    "name": "Dreamy Vocal",
+    "name_ja": "ドリーミー",
+    "description_ja": "深いリバーブと浮遊感",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 130
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "natural",
+       "speed": 60,
+       "amount": 0.7,
+       "humanize": 0.6
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "harmony",
+      "mix": 0.5,
+      "params": {
+       "v1_interval": "unison",
+       "v1_level": -3,
+       "v1_pan": -1,
+       "v1_detune": -8,
+       "v1_delay": 14,
+       "v2_on": true,
+       "v2_interval": "unison",
+       "v2_level": -3,
+       "v2_pan": 1,
+       "v2_detune": 8,
+       "v2_delay": 23
+      }
+     },
+     {
+      "type": "chorus",
+      "mix": 0.3,
+      "params": {}
+     },
+     {
+      "type": "delay",
+      "mix": 0.25,
+      "params": {
+       "sync": "1/4."
+      }
+     },
+     {
+      "type": "reverb",
+      "mix": 0.45,
+      "params": {
+       "decay": 5
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 5
+      }
+     }
+    ]
+   },
+   "wide_chorus": {
+    "name": "Wide Chorus",
+    "name_ja": "ワイドコーラス",
+    "description_ja": "声が重なる、広い歌声",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -55,
+       "range": -24,
+       "release": 180
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 90
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "natural",
+       "speed": 40,
+       "amount": 0.8,
+       "humanize": 0.5
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -22,
+       "ratio": 3,
+       "attack": 8,
+       "release": 120,
+       "makeup": 4
+      }
+     },
+     {
+      "type": "harmony",
+      "mix": 1,
+      "params": {
+       "v1_interval": "third_up",
+       "v2_on": true,
+       "v2_interval": "third_down",
+       "v3_on": true,
+       "v3_interval": "fifth_up",
+       "v4_on": true,
+       "v4_interval": "octave_down"
+      }
+     },
+     {
+      "type": "chorus",
+      "mix": 0.25,
+      "params": {}
+     },
+     {
+      "type": "reverb",
+      "mix": 0.2,
+      "params": {
+       "decay": 1.8
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1,
+       "gain": 2.5
+      }
+     }
+    ]
+   },
+   "vocal_chop": {
+    "name": "Vocal Chop",
+    "name_ja": "ボーカルチョップ",
+    "description_ja": "サンプリング向けに整えた声",
+    "chain": [
+     {
+      "type": "gate",
+      "mix": 1,
+      "params": {
+       "threshold": -42
+      }
+     },
+     {
+      "type": "highpass",
+      "mix": 1,
+      "params": {
+       "freq": 150
+      }
+     },
+     {
+      "type": "vocal_tune",
+      "mix": 1,
+      "params": {
+       "mode": "hard",
+       "speed": 0,
+       "amount": 1,
+       "humanize": 0
+      }
+     },
+     {
+      "type": "voice",
+      "mix": 1,
+      "params": {
+       "formant": 3
+      }
+     },
+     {
+      "type": "deesser",
+      "mix": 1,
+      "params": {
+       "threshold": -32,
+       "range": 8
+      }
+     },
+     {
+      "type": "compressor",
+      "mix": 1,
+      "params": {
+       "threshold": -26,
+       "ratio": 6,
+       "attack": 8,
+       "release": 120,
+       "makeup": 6
+      }
+     },
+     {
+      "type": "eq",
+      "mix": 1,
+      "params": {
+       "high_gain": 4,
+       "low_gain": -3,
+       "mid2_gain": 0
+      }
+     },
+     {
+      "type": "limiter",
+      "mix": 1,
+      "params": {
+       "ceiling": -1
+      }
+     }
+    ]
+   }
+  }
+ },
  "slicer": {
   "params": {
    "mode": {
@@ -10,6 +1482,8 @@
      "transient",
      "peak",
      "pitch",
+     "phrase",
+     "syllable",
      "grid",
      "hybrid",
      "manual"
@@ -370,6 +1844,28 @@
     "pre_roll_ms": 8,
     "post_roll_ms": 20,
     "hybrid_pitch": true
+   },
+   "Vocal Syllables": {
+    "mode": "syllable",
+    "sensitivity": 0.75,
+    "min_onset_interval_ms": 90,
+    "threshold_db": -42,
+    "release_threshold_db": -50,
+    "min_silence_ms": 60,
+    "min_duration_ms": 70,
+    "short_policy": "merge",
+    "pre_roll_ms": 5,
+    "post_roll_ms": 30
+   },
+   "Vocal Phrases": {
+    "mode": "phrase",
+    "threshold_db": -42,
+    "release_threshold_db": -52,
+    "min_silence_ms": 160,
+    "min_duration_ms": 250,
+    "max_duration_ms": 20000,
+    "pre_roll_ms": 20,
+    "post_roll_ms": 60
    },
    "Field Recording": {
     "mode": "silence",
@@ -1701,6 +3197,2092 @@
      "curve": 2
     }
    }
+  },
+  "trance_gate": {
+   "label": "Trance Gate",
+   "label_ja": "トランスゲート",
+   "params": {
+    "sync": {
+     "type": "bool",
+     "label": "Sync",
+     "label_ja": "テンポに同期",
+     "default": true
+    },
+    "rate": {
+     "type": "enum",
+     "label": "Rate",
+     "label_ja": "レート",
+     "options": [
+      "1/1.",
+      "1/1",
+      "1/2.",
+      "1/1t",
+      "1/2",
+      "1/4.",
+      "1/2t",
+      "1/4",
+      "1/8.",
+      "1/4t",
+      "1/8",
+      "1/16.",
+      "1/8t",
+      "1/16",
+      "1/32.",
+      "1/16t",
+      "1/32",
+      "1/64.",
+      "1/32t",
+      "1/64",
+      "1/64t"
+     ],
+     "default": "1/16",
+     "step": true
+    },
+    "frequency": {
+     "type": "float",
+     "label": "Frequency",
+     "label_ja": "周波数",
+     "min": 0.1,
+     "max": 50,
+     "default": 8,
+     "unit": "Hz",
+     "log": true
+    },
+    "gate_length": {
+     "type": "float",
+     "label": "Gate Length",
+     "label_ja": "ゲートの長さ",
+     "min": 0.01,
+     "max": 1,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    },
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "attack": {
+     "type": "float",
+     "label": "Attack",
+     "label_ja": "アタック",
+     "min": 0,
+     "max": 100,
+     "default": 2,
+     "unit": "ms",
+     "log": false
+    },
+    "release": {
+     "type": "float",
+     "label": "Release",
+     "label_ja": "リリース",
+     "min": 0,
+     "max": 200,
+     "default": 5,
+     "unit": "ms",
+     "log": false
+    },
+    "swing": {
+     "type": "float",
+     "label": "Swing",
+     "label_ja": "スウィング",
+     "min": 0,
+     "max": 0.75,
+     "default": 0,
+     "unit": "",
+     "log": false
+    },
+    "shape": {
+     "type": "enum",
+     "label": "Shape",
+     "label_ja": "形",
+     "options": [
+      "hard",
+      "soft",
+      "linear",
+      "exponential",
+      "pump"
+     ],
+     "default": "soft"
+    },
+    "steps": {
+     "type": "enum",
+     "label": "Steps",
+     "label_ja": "ステップ数",
+     "options": [
+      "4",
+      "8",
+      "16",
+      "32",
+      "64"
+     ],
+     "default": "16"
+    },
+    "offset": {
+     "type": "float",
+     "label": "Offset",
+     "label_ja": "開始位置",
+     "min": 0,
+     "max": 63,
+     "default": 0,
+     "unit": "",
+     "log": false
+    },
+    "pattern": {
+     "type": "pattern",
+     "label": "Pattern",
+     "label_ja": "パターン",
+     "default": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1",
+     "description": "ステップごとの音量。0〜1をカンマで並べた文字列(1〜64個)。APIでは数値の配列や \"1101 1011\" の形でも渡せる。ステップ数より短い時は、くり返す"
+    }
+   },
+   "presets": {
+    "Classic Trance": {
+     "rate": "1/16",
+     "gate_length": 0.5,
+     "depth": 1,
+     "attack": 2,
+     "release": 5,
+     "shape": "hard",
+     "pattern": "1,1,0,1,1,0,1,1,1,1,0,1,1,0,1,0"
+    },
+    "Vocal Chop": {
+     "rate": "1/8",
+     "gate_length": 0.6,
+     "depth": 1,
+     "attack": 3,
+     "release": 10,
+     "shape": "soft",
+     "pattern": "1,1,1,0,1,1,0,1,1,1,1,0,1,0,1,1"
+    },
+    "Kawaii Chop": {
+     "rate": "1/16",
+     "gate_length": 0.4,
+     "depth": 1,
+     "attack": 2,
+     "release": 8,
+     "shape": "soft",
+     "pattern": "1,0,1,1,1,0,1,0,1,1,0,1,1,0,1,0"
+    },
+    "HyperPop Cut": {
+     "rate": "1/32",
+     "gate_length": 0.35,
+     "depth": 1,
+     "attack": 1,
+     "release": 2,
+     "shape": "hard",
+     "pattern": "1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1"
+    },
+    "Future Bass": {
+     "rate": "1/8",
+     "gate_length": 0.75,
+     "depth": 0.85,
+     "attack": 10,
+     "release": 25,
+     "shape": "exponential",
+     "pattern": "1,1,1,0,1,0,0,1,1,1,0,0,1,0,1,0"
+    },
+    "Machine Gun": {
+     "rate": "1/32",
+     "gate_length": 0.5,
+     "depth": 1,
+     "attack": 1,
+     "release": 1,
+     "shape": "hard",
+     "pattern": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"
+    },
+    "Soft Pulse": {
+     "rate": "1/8",
+     "gate_length": 0.7,
+     "depth": 0.6,
+     "attack": 20,
+     "release": 40,
+     "shape": "soft",
+     "pattern": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"
+    },
+    "Sidechain Pump": {
+     "rate": "1/4",
+     "gate_length": 1,
+     "depth": 0.9,
+     "attack": 0,
+     "release": 150,
+     "shape": "pump",
+     "pattern": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"
+    },
+    "Glitch Gate": {
+     "rate": "1/32",
+     "gate_length": 0.3,
+     "depth": 1,
+     "attack": 1,
+     "release": 3,
+     "shape": "linear",
+     "pattern": "1,0,0,1,0,1,1,1,0,0,1,0,1,1,0,1"
+    },
+    "Triplet Gate": {
+     "rate": "1/16t",
+     "gate_length": 0.5,
+     "depth": 1,
+     "attack": 2,
+     "release": 5,
+     "shape": "soft",
+     "pattern": "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1"
+    }
+   }
+  },
+  "vocal_tune": {
+   "label": "Auto Pitch Correction",
+   "label_ja": "ボーカル音程補正",
+   "params": {
+    "mode": {
+     "type": "enum",
+     "label": "Mode",
+     "label_ja": "モード",
+     "options": [
+      "natural",
+      "smooth",
+      "hard",
+      "robot",
+      "midi"
+     ],
+     "default": "natural"
+    },
+    "key": {
+     "type": "enum",
+     "label": "Key",
+     "label_ja": "キー",
+     "options": [
+      "project",
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B"
+     ],
+     "default": "project"
+    },
+    "scale": {
+     "type": "enum",
+     "label": "Scale",
+     "label_ja": "スケール",
+     "options": [
+      "project",
+      "chromatic",
+      "major",
+      "minor",
+      "harmonic_minor",
+      "dorian",
+      "mixolydian",
+      "lydian",
+      "phrygian",
+      "major_pentatonic",
+      "minor_pentatonic",
+      "custom"
+     ],
+     "default": "project"
+    },
+    "speed": {
+     "type": "float",
+     "label": "Retune Speed",
+     "label_ja": "リチューン速度",
+     "min": 0,
+     "max": 400,
+     "default": 80,
+     "unit": "ms",
+     "log": false
+    },
+    "amount": {
+     "type": "float",
+     "label": "Correction",
+     "label_ja": "補正量",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "unit": "",
+     "log": false
+    },
+    "humanize": {
+     "type": "float",
+     "label": "Humanize",
+     "label_ja": "ヒューマナイズ",
+     "min": 0,
+     "max": 1,
+     "default": 0.8,
+     "unit": "",
+     "log": false
+    },
+    "vibrato": {
+     "type": "float",
+     "label": "Vibrato",
+     "label_ja": "ビブラート",
+     "min": 0,
+     "max": 2,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "offset": {
+     "type": "float",
+     "label": "Pitch Offset",
+     "label_ja": "音程の微調整",
+     "min": -100,
+     "max": 100,
+     "default": 0,
+     "unit": "cent",
+     "log": false
+    },
+    "formant_preserve": {
+     "type": "bool",
+     "label": "Formant Preserve",
+     "label_ja": "声質を保つ",
+     "default": true
+    },
+    "midi": {
+     "type": "track",
+     "label": "MIDI Source",
+     "label_ja": "音程を取るトラック",
+     "default": ""
+    },
+    "robot_note": {
+     "type": "float",
+     "label": "Robot Note",
+     "label_ja": "ロボットの音高",
+     "min": 24,
+     "max": 84,
+     "default": 48,
+     "unit": "",
+     "log": false
+    },
+    "quality": {
+     "type": "enum",
+     "label": "Quality",
+     "label_ja": "品質",
+     "options": [
+      "low_latency",
+      "balanced",
+      "high"
+     ],
+     "default": "balanced"
+    },
+    "note_0": {
+     "type": "bool",
+     "label": "C",
+     "label_ja": "C",
+     "default": true
+    },
+    "note_1": {
+     "type": "bool",
+     "label": "C#",
+     "label_ja": "C#",
+     "default": true
+    },
+    "note_2": {
+     "type": "bool",
+     "label": "D",
+     "label_ja": "D",
+     "default": true
+    },
+    "note_3": {
+     "type": "bool",
+     "label": "D#",
+     "label_ja": "D#",
+     "default": true
+    },
+    "note_4": {
+     "type": "bool",
+     "label": "E",
+     "label_ja": "E",
+     "default": true
+    },
+    "note_5": {
+     "type": "bool",
+     "label": "F",
+     "label_ja": "F",
+     "default": true
+    },
+    "note_6": {
+     "type": "bool",
+     "label": "F#",
+     "label_ja": "F#",
+     "default": true
+    },
+    "note_7": {
+     "type": "bool",
+     "label": "G",
+     "label_ja": "G",
+     "default": true
+    },
+    "note_8": {
+     "type": "bool",
+     "label": "G#",
+     "label_ja": "G#",
+     "default": true
+    },
+    "note_9": {
+     "type": "bool",
+     "label": "A",
+     "label_ja": "A",
+     "default": true
+    },
+    "note_10": {
+     "type": "bool",
+     "label": "A#",
+     "label_ja": "A#",
+     "default": true
+    },
+    "note_11": {
+     "type": "bool",
+     "label": "B",
+     "label_ja": "B",
+     "default": true
+    }
+   },
+   "presets": {
+    "Natural": {
+     "mode": "natural",
+     "speed": 80,
+     "amount": 0.6,
+     "humanize": 0.8
+    },
+    "Smooth": {
+     "mode": "smooth",
+     "speed": 160,
+     "amount": 0.8,
+     "humanize": 0.5
+    },
+    "Hard Tune": {
+     "mode": "hard",
+     "speed": 0,
+     "amount": 1,
+     "humanize": 0,
+     "vibrato": 0
+    },
+    "Robot": {
+     "mode": "robot",
+     "speed": 0,
+     "amount": 1,
+     "humanize": 0,
+     "vibrato": 0
+    }
+   },
+   "group": "vocal"
+  },
+  "voice": {
+   "label": "Pitch / Formant Shift",
+   "label_ja": "ピッチ・フォルマント",
+   "params": {
+    "pitch": {
+     "type": "float",
+     "label": "Pitch",
+     "label_ja": "ピッチ",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "fine": {
+     "type": "float",
+     "label": "Fine",
+     "label_ja": "微調整",
+     "min": -100,
+     "max": 100,
+     "default": 0,
+     "unit": "cent",
+     "log": false
+    },
+    "formant": {
+     "type": "float",
+     "label": "Formant",
+     "label_ja": "フォルマント",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "formant_preserve": {
+     "type": "bool",
+     "label": "Formant Preserve",
+     "label_ja": "声質を保つ",
+     "default": true
+    },
+    "quality": {
+     "type": "enum",
+     "label": "Quality",
+     "label_ja": "品質",
+     "options": [
+      "low_latency",
+      "balanced",
+      "high"
+     ],
+     "default": "balanced"
+    }
+   },
+   "presets": {
+    "Kawaii": {
+     "formant": 3
+    },
+    "Deep Voice": {
+     "pitch": -5,
+     "formant": -4
+    },
+    "Chipmunk": {
+     "pitch": 12,
+     "formant_preserve": false
+    },
+    "Anime": {
+     "pitch": 4,
+     "formant": 3
+    },
+    "Monster": {
+     "pitch": -12,
+     "formant": -8
+    },
+    "Artificial": {
+     "formant": 9
+    }
+   },
+   "group": "vocal"
+  },
+  "vocal_dist": {
+   "label": "Vocal Distortion",
+   "label_ja": "ボーカル歪み",
+   "params": {
+    "type": {
+     "type": "enum",
+     "label": "Type",
+     "label_ja": "種類",
+     "options": [
+      "soft_clip",
+      "hard_clip",
+      "overdrive",
+      "tube",
+      "wavefold",
+      "digital"
+     ],
+     "default": "soft_clip"
+    },
+    "input": {
+     "type": "float",
+     "label": "Input Gain",
+     "label_ja": "入力ゲイン",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "drive": {
+     "type": "float",
+     "label": "Drive",
+     "label_ja": "ドライブ",
+     "min": 0,
+     "max": 48,
+     "default": 6,
+     "unit": "dB",
+     "log": false
+    },
+    "threshold": {
+     "type": "float",
+     "label": "Threshold",
+     "label_ja": "スレッショルド",
+     "min": -36,
+     "max": 0,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "bits": {
+     "type": "float",
+     "label": "Bit Depth",
+     "label_ja": "ビット",
+     "min": 1,
+     "max": 24,
+     "default": 24,
+     "unit": "bit",
+     "log": false
+    },
+    "rate": {
+     "type": "float",
+     "label": "Downsample Rate",
+     "label_ja": "サンプルレート",
+     "min": 500,
+     "max": 48000,
+     "default": 48000,
+     "unit": "Hz",
+     "log": true
+    },
+    "tone": {
+     "type": "float",
+     "label": "Tone",
+     "label_ja": "トーン",
+     "min": 20,
+     "max": 20000,
+     "default": 16000,
+     "unit": "Hz",
+     "log": true
+    },
+    "oversampling": {
+     "type": "enum",
+     "label": "Oversampling",
+     "label_ja": "オーバーサンプリング",
+     "options": [
+      "off",
+      "2x",
+      "4x"
+     ],
+     "default": "4x"
+    },
+    "auto_gain": {
+     "type": "bool",
+     "label": "Auto Gain",
+     "label_ja": "音量を自動で合わせる",
+     "default": true
+    },
+    "output": {
+     "type": "float",
+     "label": "Output Gain",
+     "label_ja": "出力ゲイン",
+     "min": -36,
+     "max": 12,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {
+    "Warm": {
+     "type": "tube",
+     "drive": 8
+    },
+    "Hyperpop": {
+     "type": "hard_clip",
+     "drive": 18,
+     "bits": 12
+    },
+    "Blown": {
+     "type": "wavefold",
+     "drive": 24
+    },
+    "8bit": {
+     "type": "digital",
+     "drive": 6,
+     "bits": 8,
+     "rate": 11025
+    }
+   },
+   "group": "vocal"
+  },
+  "deesser": {
+   "label": "De-Esser",
+   "label_ja": "ディエッサー",
+   "params": {
+    "freq": {
+     "type": "float",
+     "label": "Frequency",
+     "label_ja": "周波数",
+     "min": 2000,
+     "max": 14000,
+     "default": 6500,
+     "unit": "Hz",
+     "log": true
+    },
+    "threshold": {
+     "type": "float",
+     "label": "Threshold",
+     "label_ja": "スレッショルド",
+     "min": -60,
+     "max": 0,
+     "default": -30,
+     "unit": "dB",
+     "log": false
+    },
+    "range": {
+     "type": "float",
+     "label": "Range",
+     "label_ja": "最大の減衰",
+     "min": 0,
+     "max": 24,
+     "default": 8,
+     "unit": "dB",
+     "log": false
+    },
+    "listen": {
+     "type": "bool",
+     "label": "Listen",
+     "label_ja": "削る音を聴く",
+     "default": false
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "breath": {
+   "label": "Breath Reduction",
+   "label_ja": "ブレス除去",
+   "params": {
+    "amount": {
+     "type": "float",
+     "label": "Reduction",
+     "label_ja": "減衰量",
+     "min": 0,
+     "max": 40,
+     "default": 12,
+     "unit": "dB",
+     "log": false
+    },
+    "sensitivity": {
+     "type": "float",
+     "label": "Sensitivity",
+     "label_ja": "感度",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "plosive": {
+   "label": "Plosive Reduction",
+   "label_ja": "ポップノイズ除去",
+   "params": {
+    "amount": {
+     "type": "float",
+     "label": "Reduction",
+     "label_ja": "減衰量",
+     "min": 0,
+     "max": 30,
+     "default": 15,
+     "unit": "dB",
+     "log": false
+    },
+    "sensitivity": {
+     "type": "float",
+     "label": "Sensitivity",
+     "label_ja": "感度",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    },
+    "freq": {
+     "type": "float",
+     "label": "Frequency",
+     "label_ja": "周波数",
+     "min": 60,
+     "max": 300,
+     "default": 150,
+     "unit": "Hz",
+     "log": true
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "leveler": {
+   "label": "Volume Leveling",
+   "label_ja": "音量そろえ",
+   "params": {
+    "target": {
+     "type": "float",
+     "label": "Target",
+     "label_ja": "目標の音量",
+     "min": -36,
+     "max": -6,
+     "default": -18,
+     "unit": "dB",
+     "log": false
+    },
+    "range": {
+     "type": "float",
+     "label": "Range",
+     "label_ja": "動かす幅",
+     "min": 0,
+     "max": 18,
+     "default": 9,
+     "unit": "dB",
+     "log": false
+    },
+    "speed": {
+     "type": "float",
+     "label": "Speed",
+     "label_ja": "速さ",
+     "min": 50,
+     "max": 2000,
+     "default": 400,
+     "unit": "ms",
+     "log": true
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "harmony": {
+   "label": "Doubler / Harmony",
+   "label_ja": "ダブラー・ハーモニー",
+   "params": {
+    "key": {
+     "type": "enum",
+     "label": "Key",
+     "label_ja": "キー",
+     "options": [
+      "project",
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B"
+     ],
+     "default": "project"
+    },
+    "scale": {
+     "type": "enum",
+     "label": "Scale",
+     "label_ja": "スケール",
+     "options": [
+      "project",
+      "chromatic",
+      "major",
+      "minor",
+      "harmonic_minor",
+      "dorian",
+      "mixolydian",
+      "lydian",
+      "phrygian",
+      "major_pentatonic",
+      "minor_pentatonic",
+      "custom"
+     ],
+     "default": "project"
+    },
+    "dry": {
+     "type": "float",
+     "label": "Lead Level",
+     "label_ja": "元の声の音量",
+     "min": -60,
+     "max": 6,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    },
+    "midi": {
+     "type": "track",
+     "label": "MIDI Source",
+     "label_ja": "音程を取るトラック",
+     "default": ""
+    },
+    "width": {
+     "type": "float",
+     "label": "Width",
+     "label_ja": "広がり",
+     "min": 0,
+     "max": 2,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "v1_on": {
+     "type": "bool",
+     "label": "Voice 1",
+     "label_ja": "声1",
+     "default": true
+    },
+    "v1_interval": {
+     "type": "enum",
+     "label": "V1 Interval",
+     "label_ja": "声1 音程",
+     "options": [
+      "unison",
+      "octave_up",
+      "octave_down",
+      "third_up",
+      "third_down",
+      "fifth_up",
+      "fifth_down",
+      "custom",
+      "midi"
+     ],
+     "default": "third_up"
+    },
+    "v1_pitch": {
+     "type": "float",
+     "label": "V1 Pitch",
+     "label_ja": "声1 移調",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v1_formant": {
+     "type": "float",
+     "label": "V1 Formant",
+     "label_ja": "声1 フォルマント",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v1_level": {
+     "type": "float",
+     "label": "V1 Level",
+     "label_ja": "声1 音量",
+     "min": -48,
+     "max": 12,
+     "default": -8,
+     "unit": "dB",
+     "log": false
+    },
+    "v1_pan": {
+     "type": "float",
+     "label": "V1 Pan",
+     "label_ja": "声1 パン",
+     "min": -1,
+     "max": 1,
+     "default": -0.5,
+     "unit": "",
+     "log": false
+    },
+    "v1_delay": {
+     "type": "float",
+     "label": "V1 Delay",
+     "label_ja": "声1 遅れ",
+     "min": 0,
+     "max": 100,
+     "default": 12,
+     "unit": "ms",
+     "log": false
+    },
+    "v1_detune": {
+     "type": "float",
+     "label": "V1 Detune",
+     "label_ja": "声1 デチューン",
+     "min": -100,
+     "max": 100,
+     "default": 0,
+     "unit": "cent",
+     "log": false
+    },
+    "v1_humanize": {
+     "type": "float",
+     "label": "V1 Humanize",
+     "label_ja": "声1 ゆらぎ",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "unit": "",
+     "log": false
+    },
+    "v2_on": {
+     "type": "bool",
+     "label": "Voice 2",
+     "label_ja": "声2",
+     "default": false
+    },
+    "v2_interval": {
+     "type": "enum",
+     "label": "V2 Interval",
+     "label_ja": "声2 音程",
+     "options": [
+      "unison",
+      "octave_up",
+      "octave_down",
+      "third_up",
+      "third_down",
+      "fifth_up",
+      "fifth_down",
+      "custom",
+      "midi"
+     ],
+     "default": "third_down"
+    },
+    "v2_pitch": {
+     "type": "float",
+     "label": "V2 Pitch",
+     "label_ja": "声2 移調",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v2_formant": {
+     "type": "float",
+     "label": "V2 Formant",
+     "label_ja": "声2 フォルマント",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v2_level": {
+     "type": "float",
+     "label": "V2 Level",
+     "label_ja": "声2 音量",
+     "min": -48,
+     "max": 12,
+     "default": -8,
+     "unit": "dB",
+     "log": false
+    },
+    "v2_pan": {
+     "type": "float",
+     "label": "V2 Pan",
+     "label_ja": "声2 パン",
+     "min": -1,
+     "max": 1,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    },
+    "v2_delay": {
+     "type": "float",
+     "label": "V2 Delay",
+     "label_ja": "声2 遅れ",
+     "min": 0,
+     "max": 100,
+     "default": 18,
+     "unit": "ms",
+     "log": false
+    },
+    "v2_detune": {
+     "type": "float",
+     "label": "V2 Detune",
+     "label_ja": "声2 デチューン",
+     "min": -100,
+     "max": 100,
+     "default": 0,
+     "unit": "cent",
+     "log": false
+    },
+    "v2_humanize": {
+     "type": "float",
+     "label": "V2 Humanize",
+     "label_ja": "声2 ゆらぎ",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "unit": "",
+     "log": false
+    },
+    "v3_on": {
+     "type": "bool",
+     "label": "Voice 3",
+     "label_ja": "声3",
+     "default": false
+    },
+    "v3_interval": {
+     "type": "enum",
+     "label": "V3 Interval",
+     "label_ja": "声3 音程",
+     "options": [
+      "unison",
+      "octave_up",
+      "octave_down",
+      "third_up",
+      "third_down",
+      "fifth_up",
+      "fifth_down",
+      "custom",
+      "midi"
+     ],
+     "default": "fifth_up"
+    },
+    "v3_pitch": {
+     "type": "float",
+     "label": "V3 Pitch",
+     "label_ja": "声3 移調",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v3_formant": {
+     "type": "float",
+     "label": "V3 Formant",
+     "label_ja": "声3 フォルマント",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v3_level": {
+     "type": "float",
+     "label": "V3 Level",
+     "label_ja": "声3 音量",
+     "min": -48,
+     "max": 12,
+     "default": -10,
+     "unit": "dB",
+     "log": false
+    },
+    "v3_pan": {
+     "type": "float",
+     "label": "V3 Pan",
+     "label_ja": "声3 パン",
+     "min": -1,
+     "max": 1,
+     "default": -0.8,
+     "unit": "",
+     "log": false
+    },
+    "v3_delay": {
+     "type": "float",
+     "label": "V3 Delay",
+     "label_ja": "声3 遅れ",
+     "min": 0,
+     "max": 100,
+     "default": 22,
+     "unit": "ms",
+     "log": false
+    },
+    "v3_detune": {
+     "type": "float",
+     "label": "V3 Detune",
+     "label_ja": "声3 デチューン",
+     "min": -100,
+     "max": 100,
+     "default": 0,
+     "unit": "cent",
+     "log": false
+    },
+    "v3_humanize": {
+     "type": "float",
+     "label": "V3 Humanize",
+     "label_ja": "声3 ゆらぎ",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "unit": "",
+     "log": false
+    },
+    "v4_on": {
+     "type": "bool",
+     "label": "Voice 4",
+     "label_ja": "声4",
+     "default": false
+    },
+    "v4_interval": {
+     "type": "enum",
+     "label": "V4 Interval",
+     "label_ja": "声4 音程",
+     "options": [
+      "unison",
+      "octave_up",
+      "octave_down",
+      "third_up",
+      "third_down",
+      "fifth_up",
+      "fifth_down",
+      "custom",
+      "midi"
+     ],
+     "default": "octave_down"
+    },
+    "v4_pitch": {
+     "type": "float",
+     "label": "V4 Pitch",
+     "label_ja": "声4 移調",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v4_formant": {
+     "type": "float",
+     "label": "V4 Formant",
+     "label_ja": "声4 フォルマント",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "v4_level": {
+     "type": "float",
+     "label": "V4 Level",
+     "label_ja": "声4 音量",
+     "min": -48,
+     "max": 12,
+     "default": -10,
+     "unit": "dB",
+     "log": false
+    },
+    "v4_pan": {
+     "type": "float",
+     "label": "V4 Pan",
+     "label_ja": "声4 パン",
+     "min": -1,
+     "max": 1,
+     "default": 0.8,
+     "unit": "",
+     "log": false
+    },
+    "v4_delay": {
+     "type": "float",
+     "label": "V4 Delay",
+     "label_ja": "声4 遅れ",
+     "min": 0,
+     "max": 100,
+     "default": 28,
+     "unit": "ms",
+     "log": false
+    },
+    "v4_detune": {
+     "type": "float",
+     "label": "V4 Detune",
+     "label_ja": "声4 デチューン",
+     "min": -100,
+     "max": 100,
+     "default": 0,
+     "unit": "cent",
+     "log": false
+    },
+    "v4_humanize": {
+     "type": "float",
+     "label": "V4 Humanize",
+     "label_ja": "声4 ゆらぎ",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "unit": "",
+     "log": false
+    },
+    "quality": {
+     "type": "enum",
+     "label": "Quality",
+     "label_ja": "品質",
+     "options": [
+      "low_latency",
+      "balanced",
+      "high"
+     ],
+     "default": "balanced"
+    },
+    "note_0": {
+     "type": "bool",
+     "label": "C",
+     "label_ja": "C",
+     "default": true
+    },
+    "note_1": {
+     "type": "bool",
+     "label": "C#",
+     "label_ja": "C#",
+     "default": true
+    },
+    "note_2": {
+     "type": "bool",
+     "label": "D",
+     "label_ja": "D",
+     "default": true
+    },
+    "note_3": {
+     "type": "bool",
+     "label": "D#",
+     "label_ja": "D#",
+     "default": true
+    },
+    "note_4": {
+     "type": "bool",
+     "label": "E",
+     "label_ja": "E",
+     "default": true
+    },
+    "note_5": {
+     "type": "bool",
+     "label": "F",
+     "label_ja": "F",
+     "default": true
+    },
+    "note_6": {
+     "type": "bool",
+     "label": "F#",
+     "label_ja": "F#",
+     "default": true
+    },
+    "note_7": {
+     "type": "bool",
+     "label": "G",
+     "label_ja": "G",
+     "default": true
+    },
+    "note_8": {
+     "type": "bool",
+     "label": "G#",
+     "label_ja": "G#",
+     "default": true
+    },
+    "note_9": {
+     "type": "bool",
+     "label": "A",
+     "label_ja": "A",
+     "default": true
+    },
+    "note_10": {
+     "type": "bool",
+     "label": "A#",
+     "label_ja": "A#",
+     "default": true
+    },
+    "note_11": {
+     "type": "bool",
+     "label": "B",
+     "label_ja": "B",
+     "default": true
+    }
+   },
+   "presets": {
+    "Third Up": {
+     "v1_interval": "third_up"
+    },
+    "Third Down": {
+     "v1_interval": "third_down"
+    },
+    "Octave Down": {
+     "v1_interval": "octave_down",
+     "v1_pan": 0
+    },
+    "Octave Up": {
+     "v1_interval": "octave_up",
+     "v1_pan": 0
+    },
+    "Double": {
+     "v1_interval": "unison",
+     "v1_level": -3,
+     "v1_pan": -1,
+     "v1_detune": -8,
+     "v1_delay": 14,
+     "v2_on": true,
+     "v2_interval": "unison",
+     "v2_level": -3,
+     "v2_pan": 1,
+     "v2_detune": 8,
+     "v2_delay": 23
+    },
+    "Thirds and Fifths": {
+     "v2_on": true,
+     "v2_interval": "fifth_up"
+    },
+    "Choir": {
+     "v1_interval": "third_up",
+     "v2_on": true,
+     "v2_interval": "third_down",
+     "v3_on": true,
+     "v3_interval": "fifth_up",
+     "v4_on": true,
+     "v4_interval": "octave_down"
+    }
+   },
+   "group": "vocal"
+  },
+  "vocoder": {
+   "label": "Vocoder",
+   "label_ja": "ボコーダー",
+   "params": {
+    "carrier": {
+     "type": "enum",
+     "label": "Carrier",
+     "label_ja": "元になる音",
+     "options": [
+      "saw",
+      "square",
+      "supersaw",
+      "noise",
+      "robot",
+      "talkbox"
+     ],
+     "default": "saw"
+    },
+    "source": {
+     "type": "enum",
+     "label": "Notes",
+     "label_ja": "音程",
+     "options": [
+      "voice",
+      "fixed",
+      "midi"
+     ],
+     "default": "voice"
+    },
+    "midi": {
+     "type": "track",
+     "label": "MIDI Source",
+     "label_ja": "音程を取るトラック",
+     "default": ""
+    },
+    "note": {
+     "type": "float",
+     "label": "Fixed Note",
+     "label_ja": "固定の音高",
+     "min": 24,
+     "max": 84,
+     "default": 48,
+     "unit": "",
+     "log": false
+    },
+    "chord": {
+     "type": "enum",
+     "label": "Chord",
+     "label_ja": "和音",
+     "options": [
+      "single",
+      "octaves",
+      "fifth",
+      "major",
+      "minor",
+      "project_triad"
+     ],
+     "default": "single"
+    },
+    "key": {
+     "type": "enum",
+     "label": "Key",
+     "label_ja": "キー",
+     "options": [
+      "project",
+      "C",
+      "C#",
+      "D",
+      "D#",
+      "E",
+      "F",
+      "F#",
+      "G",
+      "G#",
+      "A",
+      "A#",
+      "B"
+     ],
+     "default": "project"
+    },
+    "scale": {
+     "type": "enum",
+     "label": "Scale",
+     "label_ja": "スケール",
+     "options": [
+      "project",
+      "chromatic",
+      "major",
+      "minor",
+      "harmonic_minor",
+      "dorian",
+      "mixolydian",
+      "lydian",
+      "phrygian",
+      "major_pentatonic",
+      "minor_pentatonic",
+      "custom"
+     ],
+     "default": "project"
+    },
+    "bands": {
+     "type": "float",
+     "label": "Bands",
+     "label_ja": "バンド数",
+     "min": 8,
+     "max": 32,
+     "default": 20,
+     "unit": "",
+     "log": false
+    },
+    "attack": {
+     "type": "float",
+     "label": "Attack",
+     "label_ja": "アタック",
+     "min": 0.5,
+     "max": 50,
+     "default": 3,
+     "unit": "ms",
+     "log": true
+    },
+    "release": {
+     "type": "float",
+     "label": "Release",
+     "label_ja": "リリース",
+     "min": 5,
+     "max": 300,
+     "default": 30,
+     "unit": "ms",
+     "log": true
+    },
+    "formant": {
+     "type": "float",
+     "label": "Formant",
+     "label_ja": "フォルマント",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "sibilance": {
+     "type": "float",
+     "label": "Sibilance",
+     "label_ja": "子音の量",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "unit": "",
+     "log": false
+    },
+    "output": {
+     "type": "float",
+     "label": "Output",
+     "label_ja": "出力",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {
+    "Classic": {
+     "carrier": "saw",
+     "chord": "octaves"
+    },
+    "Talkbox": {
+     "carrier": "talkbox",
+     "source": "voice"
+    },
+    "Robot": {
+     "carrier": "robot",
+     "source": "fixed",
+     "note": 45
+    },
+    "Whisper": {
+     "carrier": "noise",
+     "sibilance": 0.8
+    },
+    "Chord Pad": {
+     "carrier": "supersaw",
+     "source": "fixed",
+     "chord": "project_triad"
+    }
+   },
+   "group": "vocal"
+  },
+  "speaker": {
+   "label": "Telephone / Radio",
+   "label_ja": "電話・ラジオ・拡声器",
+   "params": {
+    "type": {
+     "type": "enum",
+     "label": "Type",
+     "label_ja": "種類",
+     "options": [
+      "telephone",
+      "megaphone",
+      "radio",
+      "broken"
+     ],
+     "default": "telephone"
+    },
+    "drive": {
+     "type": "float",
+     "label": "Drive",
+     "label_ja": "ドライブ",
+     "min": 0,
+     "max": 36,
+     "default": 6,
+     "unit": "dB",
+     "log": false
+    },
+    "noise": {
+     "type": "float",
+     "label": "Noise",
+     "label_ja": "ノイズ",
+     "min": 0,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false
+    },
+    "tone": {
+     "type": "float",
+     "label": "Tone",
+     "label_ja": "明るさ",
+     "min": -1,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false
+    },
+    "output": {
+     "type": "float",
+     "label": "Output",
+     "label_ja": "出力",
+     "min": -24,
+     "max": 12,
+     "default": 0,
+     "unit": "dB",
+     "log": false
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "reverse": {
+   "label": "Reverse",
+   "label_ja": "リバース",
+   "params": {
+    "sync": {
+     "type": "enum",
+     "label": "Length",
+     "label_ja": "長さ",
+     "options": [
+      "1/16",
+      "1/8",
+      "1/4",
+      "1/2",
+      "1/1"
+     ],
+     "default": "1/4"
+    },
+    "fade": {
+     "type": "float",
+     "label": "Fade",
+     "label_ja": "つなぎ",
+     "min": 1,
+     "max": 50,
+     "default": 8,
+     "unit": "ms",
+     "log": false
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "stutter": {
+   "label": "Stutter",
+   "label_ja": "スタッター",
+   "params": {
+    "on": {
+     "type": "float",
+     "label": "On",
+     "label_ja": "オン",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "rate": {
+     "type": "enum",
+     "label": "Rate",
+     "label_ja": "細かさ",
+     "options": [
+      "1/4",
+      "1/8",
+      "1/8t",
+      "1/16",
+      "1/16t",
+      "1/32",
+      "1/64"
+     ],
+     "default": "1/16"
+    },
+    "window": {
+     "type": "enum",
+     "label": "Window",
+     "label_ja": "くり返す長さ",
+     "options": [
+      "1/4",
+      "1/2",
+      "1/1",
+      "hold"
+     ],
+     "default": "1/2"
+    },
+    "gate": {
+     "type": "float",
+     "label": "Gate",
+     "label_ja": "音の長さ",
+     "min": 0.1,
+     "max": 1,
+     "default": 0.9,
+     "unit": "",
+     "log": false
+    },
+    "pitch": {
+     "type": "float",
+     "label": "Pitch Step",
+     "label_ja": "1回ごとの移調",
+     "min": -12,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "at_end": {
+     "type": "bool",
+     "label": "Only at Clip End",
+     "label_ja": "クリップの終わりだけ",
+     "default": false,
+     "only": "clip"
+    },
+    "length": {
+     "type": "enum",
+     "label": "End Length",
+     "label_ja": "終わりの長さ",
+     "options": [
+      "1/8",
+      "1/4",
+      "1/2",
+      "1/1"
+     ],
+     "default": "1/4",
+     "only": "clip"
+    }
+   },
+   "presets": {
+    "Last Beat": {
+     "at_end": true,
+     "rate": "1/16",
+     "length": "1/4"
+    }
+   },
+   "group": "vocal"
+  },
+  "glitch": {
+   "label": "Glitch",
+   "label_ja": "グリッチ",
+   "params": {
+    "rate": {
+     "type": "enum",
+     "label": "Rate",
+     "label_ja": "細かさ",
+     "options": [
+      "1/4",
+      "1/8",
+      "1/16",
+      "1/32"
+     ],
+     "default": "1/16"
+    },
+    "chance": {
+     "type": "float",
+     "label": "Chance",
+     "label_ja": "起きる割合",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "unit": "",
+     "log": false
+    },
+    "repeat": {
+     "type": "float",
+     "label": "Repeat",
+     "label_ja": "くり返し",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "unit": "",
+     "log": false
+    },
+    "reverse": {
+     "type": "float",
+     "label": "Reverse",
+     "label_ja": "逆再生",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "unit": "",
+     "log": false
+    },
+    "crush": {
+     "type": "float",
+     "label": "Crush",
+     "label_ja": "粗さ",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "unit": "",
+     "log": false
+    },
+    "pitch": {
+     "type": "float",
+     "label": "Pitch",
+     "label_ja": "音程の跳び",
+     "min": 0,
+     "max": 24,
+     "default": 12,
+     "unit": "st",
+     "log": false
+    },
+    "seed": {
+     "type": "float",
+     "label": "Seed",
+     "label_ja": "パターン",
+     "min": 1,
+     "max": 99,
+     "default": 1,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "pitch_bend": {
+   "label": "Pitch Drop / Rise",
+   "label_ja": "ピッチドロップ・ライズ",
+   "params": {
+    "direction": {
+     "type": "enum",
+     "label": "Direction",
+     "label_ja": "向き",
+     "options": [
+      "drop",
+      "rise"
+     ],
+     "default": "drop"
+    },
+    "range": {
+     "type": "float",
+     "label": "Range",
+     "label_ja": "幅",
+     "min": 1,
+     "max": 36,
+     "default": 12,
+     "unit": "st",
+     "log": false
+    },
+    "length": {
+     "type": "enum",
+     "label": "Length",
+     "label_ja": "長さ",
+     "options": [
+      "1/8",
+      "1/4",
+      "1/2",
+      "1/1",
+      "2/1"
+     ],
+     "default": "1/2"
+    },
+    "curve": {
+     "type": "float",
+     "label": "Curve",
+     "label_ja": "カーブ",
+     "min": 0.3,
+     "max": 4,
+     "default": 1.5,
+     "unit": "",
+     "log": true
+    },
+    "at_end": {
+     "type": "bool",
+     "label": "At Clip End",
+     "label_ja": "クリップの終わりで動かす",
+     "default": true,
+     "only": "clip"
+    },
+    "amount": {
+     "type": "float",
+     "label": "Amount",
+     "label_ja": "かかり具合",
+     "min": 0,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false,
+     "only": "track"
+    }
+   },
+   "presets": {
+    "Rise": {
+     "direction": "rise"
+    },
+    "Drop": {
+     "direction": "drop"
+    }
+   },
+   "group": "vocal"
+  },
+  "granular": {
+   "label": "Granular",
+   "label_ja": "グラニュラー",
+   "params": {
+    "size": {
+     "type": "float",
+     "label": "Grain Size",
+     "label_ja": "粒の長さ",
+     "min": 10,
+     "max": 300,
+     "default": 80,
+     "unit": "ms",
+     "log": true
+    },
+    "density": {
+     "type": "float",
+     "label": "Density",
+     "label_ja": "粒の密度",
+     "min": 1,
+     "max": 16,
+     "default": 6,
+     "unit": "",
+     "log": false
+    },
+    "spray": {
+     "type": "float",
+     "label": "Spray",
+     "label_ja": "散らばり",
+     "min": 0,
+     "max": 500,
+     "default": 60,
+     "unit": "ms",
+     "log": false
+    },
+    "pitch": {
+     "type": "float",
+     "label": "Pitch",
+     "label_ja": "ピッチ",
+     "min": -24,
+     "max": 24,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "pitch_random": {
+     "type": "float",
+     "label": "Pitch Random",
+     "label_ja": "ピッチのばらつき",
+     "min": 0,
+     "max": 12,
+     "default": 0,
+     "unit": "st",
+     "log": false
+    },
+    "spread": {
+     "type": "float",
+     "label": "Spread",
+     "label_ja": "広がり",
+     "min": 0,
+     "max": 1,
+     "default": 0.7,
+     "unit": "",
+     "log": false
+    },
+    "freeze": {
+     "type": "float",
+     "label": "Freeze",
+     "label_ja": "停止",
+     "min": 0,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false
+    },
+    "reverse": {
+     "type": "float",
+     "label": "Reverse",
+     "label_ja": "逆再生の割合",
+     "min": 0,
+     "max": 1,
+     "default": 0,
+     "unit": "",
+     "log": false
+    }
+   },
+   "presets": {},
+   "group": "vocal"
+  },
+  "rhythm_gate": {
+   "label": "Rhythm Gate",
+   "label_ja": "リズムゲート",
+   "params": {
+    "rate": {
+     "type": "enum",
+     "label": "Rate",
+     "label_ja": "細かさ",
+     "options": [
+      "1/4",
+      "1/8",
+      "1/8t",
+      "1/16",
+      "1/16t",
+      "1/32"
+     ],
+     "default": "1/16"
+    },
+    "pattern": {
+     "type": "enum",
+     "label": "Pattern",
+     "label_ja": "パターン",
+     "options": [
+      "all",
+      "offbeat",
+      "gallop",
+      "tresillo",
+      "dotted",
+      "build"
+     ],
+     "default": "all"
+    },
+    "depth": {
+     "type": "float",
+     "label": "Depth",
+     "label_ja": "デプス",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "unit": "",
+     "log": false
+    },
+    "length": {
+     "type": "float",
+     "label": "Length",
+     "label_ja": "音の長さ",
+     "min": 0.05,
+     "max": 1,
+     "default": 0.5,
+     "unit": "",
+     "log": false
+    },
+    "smooth": {
+     "type": "float",
+     "label": "Smooth",
+     "label_ja": "なめらかさ",
+     "min": 0.5,
+     "max": 50,
+     "default": 3,
+     "unit": "ms",
+     "log": true
+    }
+   },
+   "presets": {},
+   "group": "vocal"
   }
  },
  "synth": {
@@ -2692,6 +6274,26 @@
     "max": 5000,
     "default": 0,
     "unit": "ms",
+    "log": false
+   },
+   "formant": {
+    "type": "float",
+    "label": "Formant",
+    "label_ja": "フォルマント",
+    "min": -12,
+    "max": 12,
+    "default": 0,
+    "unit": "st",
+    "log": false
+   },
+   "drive": {
+    "type": "float",
+    "label": "Drive",
+    "label_ja": "ドライブ",
+    "min": 0,
+    "max": 36,
+    "default": 0,
+    "unit": "dB",
     "log": false
    },
    "reverse": {

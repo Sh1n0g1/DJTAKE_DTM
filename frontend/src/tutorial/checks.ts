@@ -1,5 +1,7 @@
 /** 達成判定の登録表。画面座標や表示文には依存せず、練習プロジェクトのIDと文書・発音の記録だけで決める。 */
-import { automationAt, type AudioClip, type Project, type Track } from '@engine';
+import { automationAt, spec, withDefaults, type AudioClip, type Project, type Track } from '@engine';
+import { findFx, ordered, voicesOf } from '../vocal/knobs.ts';
+import { optionName } from '../vocal/names.ts';
 import { AUDIBLE, covered } from './probe.ts';
 import { midiNotes, type Args, type Ctx, type Result, type Sound } from './types.ts';
 
@@ -31,6 +33,8 @@ const soundOf = (c: Ctx, z: { media_id: string; start: number; end: number }) =>
 const takeOf = (c: Ctx, k: string): string | undefined => { const l = Object.entries(c.doc.clips); for (const m of [...c.recMade].reverse().concat(c.vars.rec ?? [])) { const o = l.find(([, x]) => x.type === 'audio' && !x.muted && x.media_id === m && x.track_id === id(c, k)); if (o) { c.set('rec', m); return o[0]; } } };
 /** 練習動画の全体ではなく、一部を選んでいるか(秒) */
 const partial = (c: Ctx, sec: number) => sec > 0 && sec < c.materials.five.frames / 48000 * .9;
+/** チョップの入った鍵盤 */
+const chopKeys = (c: Ctx) => new Set(Object.values(c.doc.samplers[c.doc.tracks[c.vars.chops]?.sampler_id ?? '']?.zones ?? {}).filter(z => z.media_id === c.vars.voiceMedia).map(z => z.key_low));
 const result = (c: Ctx, f: (a: Ctx['p']['api'][number]) => boolean) => [...c.p.api].reverse().find(f);
 
 export const CHECKS: Record<string, (c: Ctx, a: Args) => Result> = {
@@ -81,6 +85,73 @@ export const CHECKS: Record<string, (c: Ctx, a: Args) => Result> = {
   },
   faded: (c, a) => { const v = (c.doc.clips[c.vars.clip] as AudioClip | undefined)?.[a.key as 'fade_in'] ?? 0; return v > 0 && v <= 48000 ? yes(`${(v / 48).toFixed(0)} ms`) : no(v > 48000 ? '1秒以下の短さにしてみましょう' : undefined); },
   clipPlayed: (c, a) => { const k = c.doc.clips[c.vars.clip] as AudioClip | undefined; if (!k) return no(); const bpm = c.doc.tempo_map[0].bpm, end = k.start + k.length * k.stretch / 48000 * bpm / 60 * 960, r = covered(c.p, k.start, end); return r > .8 && c.p.cover.has(Math.floor((end - 60) / 240)) && (c.p.peak[id(c, a.track)] ?? 0) > AUDIBLE ? yes('編集したクリップを最後まで再生しました') : no(r > 0 ? `${Math.round(r * 100)}% 再生しました` : undefined); },
+
+  // ---- 13〜18 ボーカル。曲を変えると、それまでに聴いた記録は消える(store.ts) ----
+  vocalMode: (c, a) => { const t = tr(c, a.track); if (t?.vocal?.enabled) return yes('ボーカルモードになりました'); const o = Object.entries(c.doc.tracks).find(([i, x]) => x.vocal?.enabled && i !== id(c, a.track)); return no(o && `「${o[1].name}」がボーカルモードです。「${t?.name}」を選んで切り替えましょう`); },
+  /** 案内のボタンでも、画面の「マイクを開く」でもよい */
+  vocalMic: c => { if (c.audio.inputOpen && c.vars.mic === undefined) c.set('mic', true); return CHECKS.micChoice(c, {}); },
+  /** 録音する大きさが合っているか。画面のマイクチェックの答えをそのまま使う */
+  micLevel: c => {
+    const r = c.micCheck; if (r === 'quiet') return no('1.5秒、静かにしましょう'); if (r === 'voice') return no('歌う大きさで、声を出しましょう'); if (!r) return no();
+    const bad = r.lines[0]?.kind !== 'ok' ? r.lines[0] : r.lines.find(l => l.kind === 'bad'); return bad ? no(`${bad.text}。直したら、もう一度マイクチェックを押しましょう`) : yes(`ちょうどよい大きさです(いちばん大きい所で ${r.peak_db.toFixed(1)} dB)`);
+  },
+  songPlaced: (c, a) => { const l = Object.entries(c.doc.clips).filter(([, k]) => k.type === 'audio' && k.track_id === id(c, a.track)), o = l.find(([, k]) => (k as AudioClip).media_id === c.materials[a.material]?.media_id); if (!o) return no(l.length ? 'トラックにあるのは別の素材です。「練習用の歌を置く」を押しましょう' : undefined); c.set('clip', o[0]); return yes('歌を置きました'); },
+  /** 歌のクリップを、決めた割合だけ、音を出して再生した */
+  songHeard: (c, a) => {
+    const i = c.vars.clip ?? c.refs.voice, k = c.doc.clips[i] as AudioClip | undefined, t = id(c, a.track); if (!k) return no(); if (tr(c, a.track)?.mute) return no(`「${name(c.doc, t)}」がミュートされています`);
+    const end = k.start + k.length * k.stretch / 48000 * c.doc.tempo_map[0].bpm / 60 * 960, r = covered(c.p, k.start, end), need = a.min ?? .5; if (r < need || !((c.p.peak[t] ?? 0) > AUDIBLE)) return no(r >= need ? 'トラックから音が出ていません。音量を確かめましょう' : r > 0 ? `${Math.round(r * 100)}% 再生しました(${Math.round(need * 100)}% まで聴きます)` : a.wait);
+    for (const n of (a.with ?? []) as string[]) if (!((c.p.peak[id(c, n)] ?? 0) > AUDIBLE)) return no(`「${name(c.doc, id(c, n))}」の音が出ていません。ミュートとソロを確かめましょう`);
+    const m = c.p.peak[c.refs.master] ?? 0; if (a.safe && m > 1) return no(`全体の音が上限を${(20 * Math.log10(m)).toFixed(1)} dB超えて、割れています。リミッターの「シーリング」を下げましょう`); return yes(a.safe ? `割れずに鳴りました(いちばん大きい所で ${(20 * Math.log10(Math.max(m, 1e-6))).toFixed(1)} dB)` : '再生して聴けました');
+  },
+  /** 歌の音程の線が出ているか、音符を選んだか(曲は変わらないので、画面の状態を見る) */
+  curve: (c, a) => { if (c.ui.clipIds[0] !== id(c, a.clip)) return no('「練習用の歌」のクリップを選びましょう'); if (!c.panel('vocal:pitch') || !c.seen('pitch-editor')) return no(); return a.note ? c.seen('vocal-loop', true) ? yes('音符を選びました') : no() : yes('音程の線が出ました'); },
+  /** トラックに挿したエフェクトの種類と値。heard があれば、その設定にしてから聴いたことも確かめる */
+  fx: (c, a) => {
+    const t = tr(c, a.track), f = findFx(t?.effects ?? {}, a.type), defs = spec.effects[a.type].params; if (!t) return no();
+    if (!f) return no(Object.values(c.doc.clips).some(k => k.track_id === id(c, a.track) && Object.values(k.effects ?? {}).some(e => e.type === a.type)) ? 'クリップだけにかかっています。左上の「トラック全体」を選んで、もう一度かけましょう' : undefined);
+    if (f[1].bypass) return no(`「${spec.effects[a.type].label_ja}」がオフ(バイパス中)です。オンにしましょう`); const p = withDefaults(defs, f[1].params), show = (k: string) => { const v = p[k]; return typeof v === 'number' ? `${+v.toFixed(2)}${defs[k].unit ? ' ' + defs[k].unit : ''}` : typeof v === 'boolean' ? v ? 'オン' : 'オフ' : optionName(k, String(v)); }, now = (k: string) => `「${defs[k].label_ja}」は、いま ${show(k)} です`;
+    for (const [k, v] of Object.entries(a.is ?? {})) if (typeof v === 'number' ? Math.abs(Number(p[k]) - v) > .05 : p[k] !== v) return no(now(k)); for (const [k, v] of Object.entries(a.min ?? {})) if (Number(p[k]) < (v as number)) return no(now(k) + '。もっと上げましょう'); for (const [k, v] of Object.entries(a.max ?? {})) if (Number(p[k]) > (v as number)) return no(now(k) + '。もっと下げましょう');
+    if (a.mix && f[1].mix < a.mix) return no(`かかり具合(Wet/Dry)は、いま ${Math.round(f[1].mix * 100)}% です。もっと上げましょう`);
+    if (a.last) { const l = ordered(t.effects).filter(([, e]) => !e.bypass); if (l.at(-1)![0] !== f[0]) return no(`「${spec.effects[l.at(-1)![1].type].label_ja}」が後ろにあります。「${spec.effects[a.type].label_ja}」の見出しをドラッグして、一番下に置きましょう`); }
+    if (a.heard) { const h = CHECKS.songHeard(c, { track: a.track, min: a.heard, wait: '設定できました。再生して、変わった声を聴きましょう' }); if (!h.ok) return h; } return yes(a.ok ?? 'できました');
+  },
+  /** 補正に使うキーとスケール。「曲の設定」のままなら、曲のキーで見る */
+  tuneKey: (c, a) => {
+    const f = findFx(tr(c, a.track)?.effects ?? {}, 'vocal_tune'); if (!f) return no(); const p = withDefaults(spec.effects.vocal_tune.params, f[1].params), key = p.key === 'project' ? c.doc.key : String(p.key), sc = p.scale === 'project' ? c.doc.scale : String(p.scale);
+    return key === a.key && sc === a.scale ? yes(`${key} ${optionName('scale', sc)} に合わせます`) : no(`いまは ${key} ${optionName('scale', sc)} に合わせています。${key !== a.key ? `「キー」を ${a.key} にしましょう` : `「スケール」を ${optionName('scale', a.scale)} にしましょう`}`);
+  },
+  /** 効いているハモリの声の中に、求める音程がある */
+  harmony: (c, a) => {
+    const f = findFx(tr(c, a.track)?.effects ?? {}, 'harmony'); if (!f) return no(); if (f[1].bypass) return no('「ハモリとダブリング」がオフ(バイパス中)です。オンにしましょう'); const on = voicesOf(f[1].params).map(v => v.interval), miss = (a.voices as string[]).find(v => !on.includes(v));
+    if (miss) return no(on.length ? `いまの声: ${on.map(v => optionName('', String(v))).join('、')}。「${optionName('', miss)}」も足しましょう` : undefined); if (a.heard) { const h = CHECKS.songHeard(c, { track: a.track, min: a.heard, wait: '声が増えました。再生して、重なりを聴きましょう' }); if (!h.ok) return h; } return yes(`いまの声: ${on.map(v => optionName('', String(v))).join('、')}`);
+  },
+  /** 同じ歌を、左右に1本ずつ重ねた新しいトラック */
+  doubled: (c, a) => {
+    const src = c.doc.clips[c.vars.clip ?? c.refs.voice] as AudioClip | undefined; if (!src) return no(); const own = Object.values(c.refs), l = Object.entries(c.doc.tracks).filter(([i, t]) => !own.includes(i) && t.type === 'audio' && Object.values(c.doc.clips).some(k => k.type === 'audio' && k.track_id === i && k.media_id === src.media_id)), L = l.find(([, t]) => t.pan <= -.5), R = l.find(([, t]) => t.pan >= .5);
+    if (!L || !R) return no(l.length ? `歌を重ねたトラックは${l.length}本です。左と右に1本ずつ置きましょう` : undefined); c.set('doubles', [L[0], R[0]]); if (a.heard) { const h = CHECKS.songHeard(c, { track: a.track, min: a.heard, wait: '左右のトラックができました。再生して、広がりを聴きましょう' }); if (!h.ok) return h; for (const [i, t] of [L, R]) if (!((c.p.peak[i] ?? 0) > AUDIBLE)) return no(`「${t.name}」の音が出ていません。ミュートとソロを確かめましょう`); } return yes('左右に1本ずつ重なりました');
+  },
+  /** この歌から作った素材を、自動スライスで開いている */
+  voiceSliced: c => {
+    const clip = c.vars.clip, p = result(c, x => x.method === 'POST' && x.path === `/clips/${clip}/vocal/render` && x.result?.id); if (p) c.set('render', p.result.id); const j = result(c, x => x.path === `/jobs/${c.vars.render}` && x.result?.status === 'done')?.result?.result?.media_id; if (j) c.set('voiceMedia', j);
+    if (!c.vars.voiceMedia) return no(c.vars.render && p ? '歌声を素材にしています…' : undefined); if (!c.ui.slicerSession) return no('素材はできました。もう一度「自動スライスへ」を押して開きましょう'); if (c.slice?.id !== c.ui.slicerSession) return no('開いています…'); if (c.slice.media_id !== c.vars.voiceMedia) return no('別の素材を開いています。閉じてから「自動スライスへ」を押しましょう');
+    c.set('session', c.slice.id); return yes(`${c.slice.count}個に分かれました`);
+  },
+  /** 声の粒に切り分けられたか */
+  chopped: (c, a) => { if (!c.slice || c.slice.id !== c.vars.session) return no(c.ui.slicerSession ? '別の素材を開いています。閉じて、この歌の自動スライスを開きましょう' : undefined); const n = c.slice.slices.filter(s => s.enabled).length; return c.slice.preset !== a.preset ? no(`いまは${n}個です。プリセットを選びましょう`) : n >= a.n ? yes(`${n}個のチョップになりました`) : no(`${n}個しかありません。「スレッショルド」を下げるか、「感度」を上げて、${a.n}個以上にしましょう`); },
+  chopsMapped: (c, a) => {
+    let msg: string | undefined; for (const [i, s] of Object.entries(c.doc.samplers)) { const z = Object.values(s.zones).filter(q => q.media_id === c.vars.voiceMedia), t = Object.entries(c.doc.tracks).find(([, x]) => x.sampler_id === i); if (!t || !z.length) continue;
+      const keys = new Set(z.filter(q => q.key_low === q.key_high).map(q => q.key_low)); if (keys.size < a.n) { msg = keys.size ? `入ったチョップは${keys.size}個です。${a.n}個以上に分けてから作りましょう` : '1つの声が全部の鍵盤に入っています。割り当て方を「半音ずつ順番に」にして作り直しましょう'; continue; } if (Math.min(...keys) < a.from) { msg = '鍵盤の低い所に並んでいます。「開始の鍵盤」を C4 にして、もう一度作りましょう'; continue; } c.set('chops', t[0]); return yes(`${keys.size}個のチョップが、鍵盤に並びました`); }
+    return no(msg);
+  },
+  chopsPlayed: (c, a) => { const k = chopKeys(c), n = new Set(c.p.live.filter(l => l.track === c.vars.chops && l.peak > AUDIBLE && k.has(l.pitch)).map(l => l.pitch)).size; return n >= a.n ? yes(`${n}種類の声を鳴らしました`) : no(n ? `${n}種類。別の鍵盤も弾きましょう` : c.p.live.length ? '色の付いた鍵盤を弾きましょう。C4から右へ並んでいます' : undefined); },
+  chopClip: c => { const o = Object.entries(c.doc.clips).find(([, k]) => k.type === 'midi' && k.track_id === c.vars.chops); if (!o) return no(); if (o[1].start !== 0) return no('クリップが途中から始まっています。Ctrl+Zで戻し、Enterキーで先頭に戻してから作りましょう'); c.set('chopClip', o[0]); return yes('クリップができました'); },
+  /** チョップのある鍵盤の高さに置いた音。offbeat は、拍と拍の真ん中で始まる音の数 */
+  chopNotes: (c, a) => {
+    const k = chopKeys(c), all = Object.values(midiNotes(c.doc, c.vars.chopClip)), l = all.filter(n => k.has(n.pitch)), kinds = new Set(l.map(n => n.pitch)).size, off = l.filter(n => Math.abs(((n.start % 960) + 960) % 960 - 480) <= 60).length; if (!l.length) return no(all.length ? 'チョップの無い高さに置かれています。色の付いた鍵盤と同じ高さに置きましょう' : undefined);
+    if (l.length < a.n) return no(`${l.length}個。あと${a.n - l.length}個置きましょう`); if (kinds < 2) return no('違う高さの音も置きましょう'); return a.offbeat && off < a.offbeat ? no(`拍と拍の間の音は、いま${off}個です。${a.offbeat}個以上にしましょう`) : yes(a.offbeat ? `拍と拍の間に${off}個あります` : `${l.length}個の音を置きました`);
+  },
+  /** チョップと伴奏が、1つのフレーズとして一緒に鳴った */
+  chopSong: (c, a) => { const r = covered(c.p, 0, a.bars * 3840); for (const t of ['chops', ...a.with as string[]]) if (r > .5 && !(c.p.seq.some(s => s.track === id(c, t)) && (c.p.peak[id(c, t)] ?? 0) > AUDIBLE)) return no(`「${name(c.doc, id(c, t))}」の音が出ていません。ミュートとソロを確かめましょう`); return r >= .95 ? yes('チョップと伴奏が、一緒に鳴りました') : no(r > 0 ? `${Math.round(r * 100)}% 再生しました` : undefined); },
 
   // ---- 03 動画 ----
   videoDialog: c => c.ui.dialog?.type === 'import' && c.ui.dialog.files?.[0]?.name === 'practice-video.webm' || c.vars.video ? yes('練習動画を読み込みました') : CHECKS.videoImported(c, {}),
@@ -154,7 +225,7 @@ export const CHECKS: Record<string, (c: Ctx, a: Args) => Result> = {
   /** 指定したトラックの音が、この手順の間に再生された */
   trackPlayed: (c, a) => { const t = id(c, a.track), ok = c.p.seq.some(s => s.track === t) && (c.p.peak[t] ?? 0) > AUDIBLE; return ok ? yes('再生して聴けました') : no(c.audio.playing && c.doc.tracks[t]?.mute ? `「${name(c.doc, t)}」がミュートされています` : undefined); },
   presetSaved: (c, a) => { const all = (x: Ctx['p']['api'][number]) => x.path === '/presets' && String(x.body?.kind).startsWith('pack:'), k = packOf(tr(c, a.track))?.instrument_id, r = result(c, x => all(x) && x.body.kind === 'pack:' + k)?.result; if (!r && result(c, all)) return no(`別の音源の音色を保存しました。「${tr(c, a.track)?.name}」を選んで保存しましょう`); return r ? yes(`「${r.name}」を保存しました。音源一覧の「自作」から使えます`) : no(); },
-  compared: c => { const { A, B } = c.p.ab; return A[1] > AB_N && B[1] > AB_N ? quiet(c) ? no(QUIET) : yes(abText(c)) : no(`調整後 ${Math.min(100, Math.round(A[1] / AB_N * 100))}% / 加工前 ${Math.min(100, Math.round(B[1] / AB_N * 100))}% を測りました。再生しながら、両方を聴きましょう`); },
+  compared: (c, a) => { const { A, B } = c.p.ab, [x, y] = (a.names ?? ['調整後', '加工前']) as [string, string]; return A[1] > AB_N && B[1] > AB_N ? quiet(c) ? no(QUIET) : yes(abText(c, x, y)) : no(`${x} ${Math.min(100, Math.round(A[1] / AB_N * 100))}% / ${y} ${Math.min(100, Math.round(B[1] / AB_N * 100))}% を測りました。再生しながら、両方を聴きましょう`); },
   matched: (c, a) => { const { A, B } = c.p.ab; if (A[1] <= AB_N || B[1] <= AB_N) return no(`調整後 ${Math.min(100, Math.round(A[1] / AB_N * 100))}% / 加工前 ${Math.min(100, Math.round(B[1] / AB_N * 100))}% を測りました。再生しながら、両方を聴きましょう`); if (quiet(c)) return no(QUIET); return Math.abs(rmsDb(A) - rmsDb(B)) <= a.db ? yes(abText(c)) : no(`${abText(c)}。枠の中の「音量」を${rmsDb(A) > rmsDb(B) ? '下げ' : '上げ'}て、${a.db} dB以内に揃えましょう`); },
 
   // ---- 09 ミックス。ソロや音量を変えると、それまでに聴いた記録は消える(store.ts) ----
@@ -228,7 +299,7 @@ const moved = (c: Ctx, t: string, k: 'pan' | 'volume_db') => { const o = Object.
 const fmt = (v: unknown) => typeof v === 'number' ? String(+v.toFixed(2)) : String(v);
 /** ミュートなどで聞こえない時は、聴き比べたことにしない */
 const quiet = (c: Ctx) => rmsDb(c.p.ab.A) < -60 || rmsDb(c.p.ab.B) < -60, QUIET = '音がほとんど出ていません。トラックのミュートや音量を確かめましょう';
-const abText = (c: Ctx) => `調整後 ${rmsDb(c.p.ab.A).toFixed(1)} dB / 加工前 ${rmsDb(c.p.ab.B).toFixed(1)} dB`;
+const abText = (c: Ctx, a = '調整後', b = '加工前') => `${a} ${rmsDb(c.p.ab.A).toFixed(1)} dB / ${b} ${rmsDb(c.p.ab.B).toFixed(1)} dB`;
 /** 解析の依頼は素材かクリップで来る */
 const mediaOf = (c: Ctx, b: any): string => b?.media_id ?? (c.doc.clips[b?.clip_id] as AudioClip | undefined)?.media_id ?? '';
 

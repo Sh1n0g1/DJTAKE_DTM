@@ -11,6 +11,7 @@ import { monitor } from './Arrangement.tsx';
 import { autoOptions } from './automation.ts';
 import { useAudioState } from './Transport.tsx';
 import { HelpButton } from '../tutorial/HelpButton.tsx';
+import { ModeSwitch } from '../vocal/VocalEditor.tsx';
 
 const Sec = ({ title, children, open = true }: { title: string; children: ReactNode; open?: boolean }) => <details open={open} className="border-b border-line"><summary className="px-2 h-6 flex items-center cursor-pointer text-dim hover:text-ink">{title}</summary><div className="px-2 pb-2 flex flex-col gap-1.5">{children}</div></details>;
 const Row = ({ l, children }: { l: string; children: ReactNode }) => <label className="grid grid-cols-[72px_1fr] items-center gap-1"><span className="lbl truncate" title={l}>{l}</span>{children}</label>;
@@ -28,6 +29,7 @@ export function Inspector() {
       <div className="flex justify-center gap-3"><Knob def={VOL as any} value={Math.max(-60, k.volume_db)} onLive={v => audio.live(id, 'volume', v)} onChange={v => void exec(cmd('set_track_volume', { track_id: id, volume_db: v <= -60 ? -96 : v }), t('音量'))} /><Knob def={PAN as any} value={k.pan} onLive={v => audio.live(id, 'pan', v)} onChange={v => void exec(cmd('set_track_pan', { track_id: id, pan: v }), t('パン'))} /></div>
       <div className="flex gap-1">{T('ミュート', k.mute, () => A.toggle('mute', id))}{!master && T('ソロ', k.solo, () => A.toggle('solo', id))}</div>
       {rec && <div className="flex gap-1" data-tour="insp:arm">{T('録音待機', k.record_arm, () => A.toggle('record_arm', id))}{k.type === 'audio' && T('モニター', k.monitor, () => void monitor(id, k.monitor))}</div>}
+      {k.type === 'audio' && <div className="grid grid-cols-[72px_1fr] items-center gap-1"><span className="lbl">{t('モード')}</span><ModeSwitch id={id} /></div>}
       {k.type === 'audio' && <><Row l={t('入力デバイス')}><select className="min-w-0" data-tour="insp:input" value={inputDevice} onChange={e => { setUI({ inputDevice: e.target.value }); if (audio.inputOpen) void run(audio.openInput(e.target.value)); }}><option value="">{t('既定のデバイス')}</option>{inputs.filter(d => d.deviceId).map(d => <option key={d.deviceId} value={d.deviceId}>{d.label || t('(許可後に名前を表示)')}</option>)}</select></Row>
         <Row l={t('録音')}><select value={recChannels} onChange={e => { setUI({ recChannels: +e.target.value as 1 | 2 }); if (audio.inputOpen) void run(audio.openInput(undefined, +e.target.value as 1 | 2)); }}><option value={1}>{t('モノラル')}</option><option value={2}>{t('ステレオ')}</option></select></Row><Row l={t('モニター入力')}><select value={k.input} onChange={e => upd({ input: e.target.value })}>{[['stereo', 'ステレオ'], ['left', '左'], ['right', '右'], ['mono', 'モノラル']].map(([v, n]) => <option key={v} value={v}>{t(n)}</option>)}</select></Row></>}
       {k.type === 'midi' ? <Row l={t('MIDI送り先')}><select value={k.midi_out ?? ''} onChange={e => upd({ midi_out: e.target.value })}><option value="">{t('なし(無音)')}</option>{orderedTracks(doc).filter(([, x]) => x.type === 'instrument' || x.type === 'sampler').map(([i, x]) => <option key={i} value={i}>{x.name}</option>)}</select></Row>

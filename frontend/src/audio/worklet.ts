@@ -1,8 +1,9 @@
 /// <reference types="audioworklet" />
 import { Engine, type Asset } from '../../../engine/src/index.ts';
+import { Tap } from './tap.ts';
 
 class WaveForge extends AudioWorkletProcessor {
-  e = new Engine(sampleRate); n = 0; rec: { ch: number; buf: Float32Array; w: number; pos: number; started: boolean } | null = null; zero = new Float32Array(128);
+  e = new Engine(sampleRate); n = 0; rec: { ch: number; buf: Float32Array; w: number; pos: number; started: boolean } | null = null; zero = new Float32Array(128); tap: Tap | null = null;
   constructor() {
     super();
     this.e.onMissing = key => this.port.postMessage({ t: 'missing', key });
@@ -13,6 +14,7 @@ class WaveForge extends AudioWorkletProcessor {
         case 'doc': e.setProject(m.doc); break;
         case 'patch': e.patch(m.ops); break;
         case 'asset': e.addAsset(m.key, m.asset as Asset); break;
+        case 'drop': e.dropAsset(m.key); break;
         case 'def': e.setDefinition(m.id, m.def); break;
         case 'play': e.play(m.pos ?? e.pos, m.countIn ?? 0); break;
         case 'stop': e.stop(); this.flush(true); break;
@@ -26,6 +28,7 @@ class WaveForge extends AudioWorkletProcessor {
         case 'stopPreview': e.stopPreview(); break;
         case 'watch': e.watch = m.on ? ev => this.port.postMessage({ t: 'watch', ev }) : null; break;
         case 'panic': e.panic(); break;
+        case 'tap': if (!m.track) this.tap = null; else { this.tap ??= new Tap(sampleRate); this.tap.track = m.track; this.tap.source = m.source; } break;
         case 'rec': this.rec = m.on ? { ch: m.channels, buf: new Float32Array(4096 * m.channels), w: 0, pos: 0, started: false } : (this.flush(true), null); break;
       }
     };
@@ -43,8 +46,9 @@ class WaveForge extends AudioWorkletProcessor {
       for (let i = 0; i < L.length; i++) { r.buf[r.w++] = a[i]; if (r.ch === 2) r.buf[r.w++] = b[i]; }
       if (r.w >= r.buf.length) this.flush();
     }
+    this.tap?.push(e, iL, L.length); // 位置が進む前に読む
     e.process(L, R, L.length, iL, iR);
-    if (++this.n % 8 === 0) this.port.postMessage({ t: 'pos', pos: e.pos, playing: e.playing, countIn: e.countIn, time: currentTime + L.length / sampleRate, preview: e.previewPos, meters: e.readMeters(), ...(this.n % 40 === 0 ? { loud: e.loud.read() } : {}) });
+    if (++this.n % 8 === 0) this.port.postMessage({ t: 'pos', pos: e.pos, playing: e.playing, countIn: e.countIn, time: currentTime + L.length / sampleRate, preview: e.previewPos, meters: e.readMeters(), ...(this.tap ? { tap: this.tap.read(e) } : {}), ...(this.n % 40 === 0 ? { loud: e.loud.read() } : {}) });
     return true;
   }
 }

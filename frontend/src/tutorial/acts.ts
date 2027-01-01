@@ -7,12 +7,17 @@ import { cmd, doc, exec, tempo, useProject } from '../stores/project.ts';
 import { pickMapMode } from '../stores/signals.ts';
 import { setUI, ui } from '../stores/ui.ts';
 import { slicing, verifyWav } from './checks.ts';
-import type { Args, Materials, Refs } from './types.ts';
+/** 1拍目が小節の頭に来るように、歌を置く */
+const placeSong = (track: string, m: Material) => cmd('create_audio_clip', { track_id: track, media_id: m.media_id, start: 0, offset: m.first_beat ?? 0, length: Math.min(m.frames, (m.voice?.[1] ?? m.frames) + 4800) - (m.first_beat ?? 0), name: '練習用の歌' });
+import { openVocal, setVocal } from '../vocal/store.ts';
+import type { Material, Args, Materials, Refs } from './types.ts';
 
 export interface Act { demo: boolean; refs: Refs; vars: Record<string, any>; materials: Materials; pid: string; set: (k: string, v: unknown) => void; wait: (ms: number) => Promise<void> }
 const id = (c: Act, k: string): string => c.refs[k] ?? c.vars[k];
 const need = <T,>(x: T | null | undefined): T => { if (!x) throw new Error('操作を実行できませんでした'); return x; };
 const pack = (t: string) => { const i = doc().tracks[t]?.instrument; return i?.type === 'pack' ? i : null; };
+/** チョップの入った鍵盤(低い順) */
+const keysOf = (c: Act) => Object.values(doc().samplers[doc().tracks[id(c, 'chops')]?.sampler_id ?? '']?.zones ?? {}).map(z => z.key_low).sort((x, y) => x - y);
 const ear = async (c: Act, media: string, a = 0, b = 0) => { if (!c.demo) return; await audio.preview(media, a, b); await c.wait(b > a ? (b - a) / 48 + 200 : 1600); };
 const until = async (f: () => boolean, ms = 5000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await new Promise(r => setTimeout(r, 40)); };
 /** 実録音源は、曲に音符がある鍵の録音しか先に読み込まれず、鍵盤で弾くと最初の1打が鳴らない。弾く前に読み込んでおく */
@@ -68,6 +73,22 @@ export const ACTS: Record<string, (c: Act, a: Args) => Promise<void>> = {
     setUI({ dialog: null }); await new Promise(r => setTimeout(r, 100)); setUI({ dialog: { type: 'video', media, ...(range ? { range } : {}) } }); if (a.play && c.demo) { await c.wait(700); document.querySelector<HTMLElement>('[data-tour="video:play"]')?.click(); await c.wait(1800); } },
   videoSave: async c => { const s = c.materials.five.sounds![0], r = c.vars.range?.media === c.vars.video ? c.vars.range : { start: s.start / 48000, end: s.end / 48000 }, x = await api.post<Media>(`/media/${c.vars.video}/slice`, { start_frame: Math.round(r.start * 48000), end_frame: Math.round(r.end * 48000), name: '切り出した音' }); c.set('sample', x.id); useProject.setState(q => ({ mediaTick: q.mediaTick + 1 })); setUI({ dialog: null, rightTab: 'media', showRight: true }); },
   hear: async (c, a) => ear(c, c.vars[a.var] ?? c.materials[a.material]?.media_id),
+
+  // ---- 13〜18 ボーカル ----
+  vocalMode: async (c, a) => { const t = id(c, a.track); setUI({ trackId: t }); await c.wait(500); need(await exec(cmd('set_vocal_mode', { track_id: t, enabled: true }), 'お手本: ボーカルモード')); openVocal('record'); await c.wait(900); },
+  placeVoice: async c => { const t = id(c, 'track'), old = Object.entries(doc().clips).filter(([, k]) => k.type === 'audio' && k.track_id === t).map(([i]) => i), r = need(await exec([...(old.length ? [cmd('delete_clips', { clip_ids: old })] : []), placeSong(t, c.materials.voice_female)], '練習用の歌を置く')), i = r.results.at(-1).clip_id; c.set('clip', i); setUI({ trackId: t, clipIds: [i] }); },
+  curve: async (c, a) => { const i = id(c, a.clip); setUI({ clipIds: [i] }); openVocal('pitch'); const j = await api.post(`/clips/${i}/vocal/analyze`); if (j.id && j.status !== 'done') await waitJob(j.id); setVocal({ panel: 'record' }); await new Promise(r => setTimeout(r, 60)); openVocal('pitch'); await until(() => !!document.querySelector('[data-testid="pitch-editor"]')); await c.wait(1500);
+    if (a.note) { document.querySelector('[data-testid="pitch-editor"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, bubbles: true })); await c.wait(1500); } },
+  /** エフェクトを挿して値を決める。画面のボタンやつまみと同じコマンド */
+  vfx: async (c, a) => { const t = id(c, a.track); setUI({ trackId: t }); openVocal(a.panel); await c.wait(600); need(await exec(a.knob ? cmd('set_vocal_knob', { track_id: t, knob: a.knob, value: a.value }) : cmd('set_vocal_effect', { track_id: t, type: a.type, params: a.params ?? {}, bypass: false }), 'お手本: 声の加工')); await c.wait(600); if (a.ms) await ACTS.play(c, { ms: a.ms }); },
+  double: async (c, a) => { const t = id(c, a.track); setUI({ trackId: t }); openVocal('harmony'); await c.wait(600); c.set('doubles', need(await exec(cmd('create_double', { track_id: t }), 'お手本: ダブリング')).results[0].track_ids); await ACTS.play(c, { ms: 4000 }); },
+  voiceSlice: async c => { const j = await api.post(`/clips/${c.vars.clip}/vocal/render`, { source: 'processed' }), m = (await waitJob(j.id)).media_id as string; c.set('voiceMedia', m); useProject.setState(s => ({ mediaTick: s.mediaTick + 1 })); const s = await sessionOf(m, { preset: 'Vocal Syllables' }); c.set('session', s); setUI({ slicerSession: s }); },
+  chop: async c => { const s = need(c.vars.session); await api.post(`/slice-sessions/${s}/reanalyze`, { preset: 'Vocal Syllables' }); setUI({ slicerSession: s }); },
+  chopMap: async c => { const r = await api.post(`/slice-sessions/${need(c.vars.session)}/auto-map`, { project_id: c.pid, create_track: true, mapping: { mode: 'chromatic', start_note: 60 } }); await until(() => useProject.getState().revision >= r.revision); c.set('chops', r.track_id); setUI({ slicerSession: null, trackId: r.track_id, trackIds: [], clipIds: [], samplerId: r.sampler_id, zoneId: null, lowerTab: 'sampler', showLower: true, showKeyboard: true }); await c.wait(500); },
+  chopKeys: async (c, a) => ACTS.keys(c, { track: 'chops', notes: keysOf(c).slice(0, a.n).map(p => [p, 100, 420]) }),
+  chopClip: async c => { const t = id(c, 'chops'); setUI({ trackId: t, clipIds: [], lowerTab: 'piano', showLower: true }); await c.wait(600); const i = need(await exec(cmd('create_midi_clip', { track_id: t, start: 0, length: 3840 * 4 }), 'お手本: MIDIクリップ')).results[0].clip_id; c.set('chopClip', i); setUI({ clipIds: [i] }); await c.wait(600); },
+  /** チョップのある鍵盤だけを使って並べる。notes は [何番目のチョップか, 位置, 長さ] */
+  phrase: async (c, a) => { const i = id(c, 'chopClip'), k = keysOf(c); if (!k.length) throw new Error('チョップがありません。前の手順に戻りましょう'); setUI({ clipIds: [i], lowerTab: 'piano', showLower: true }); await c.wait(500); need(await exec(cmd('add_notes', { clip_id: i, notes: a.notes.map(([n, start, duration]: number[]) => ({ pitch: k[n % k.length], start, duration, velocity: 100 })) }), 'お手本: チョップを並べる')); await c.wait(600); },
 
   // ---- 04 ----
   openSlicer: async c => { setUI({ slicerSession: id(c, 'session') }); },

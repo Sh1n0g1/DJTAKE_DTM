@@ -9,7 +9,7 @@ from app.practice_assets import SR, build
 from app.services import tutorial as T
 
 V = "/api/v1"
-LESSONS = [f"{i:02d}" for i in range(1, 13)]
+LESSONS = [f"{i:02d}" for i in range(1, 19)]
 
 
 @pytest.fixture(scope="module")
@@ -85,3 +85,11 @@ def test_unknown_lesson_and_unreachable_mcp(client, monkeypatch):
 def test_regenerate_assets(tmp_path):
     from app.practice_assets import write
     m = write(tmp_path); assert (tmp_path / "practice-video.webm").stat().st_size > 10000 and m["materials"]["five"]["sounds"]
+
+
+def test_vocal_lessons(client):
+    """歌のレッスンは、歌の1拍目を小節の頭に合わせ、曲の速さを歌に合わせる"""
+    for i in range(13, 19):
+        d = client.post(f"{V}/tutorial/projects", json={"lesson": str(i)}).json(); doc = client.get(f"{V}/projects/{d['id']}").json()["document"]; m = d["materials"]["voice_female"]; r = d["refs"]
+        assert doc["tempo_map"][0]["bpm"] == m["bpm"] and doc["key"] == ("F#" if i == 14 else m["key"]); assert bool((doc["tracks"][r["track"]].get("vocal") or {}).get("enabled")) == (i != 13); assert ("voice" in r) == (14 <= i <= 17)
+        if "voice" in r: c = doc["clips"][r["voice"]]; assert (c["start"], c["offset"], c["media_id"]) == (0, m["first_beat"], m["media_id"])

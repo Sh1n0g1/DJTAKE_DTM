@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { const m = new Map<string, string>(); (globalThis as any).localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k) }; Object.assign(globalThis, { window: globalThis, addEventListener: () => {} }); });
 import { Engine, type Project } from '@engine';
 import PROMPT from '../../../PROMPT.md?raw';
+import PROMPT2 from '../../../PROMPT_formant.md?raw';
 import PY from '../../../backend/app/services/tutorial.py?raw';
 import { setUI, ui } from '../stores/ui.ts';
 import { ACTS } from './acts.ts';
@@ -15,25 +16,27 @@ import { arrow, dock, narrow, overlap, place, type Rect } from './place.ts';
 import { covered, newProbe, onMeters, onWatch } from './probe.ts';
 import { applies, BUTTONS, fill, lost, notesOf } from './store.ts';
 import STORE_SRC from './store.ts?raw';
-import type { Ctx, Run, Step } from './types.ts';
+import type { Ctx, Materials, Run, Step } from './types.ts';
 import { diagnose } from './Welcome.tsx';
 
 const each = (f: (s: Step, at: string, l: (typeof LESSONS)[number]) => void) => { for (const l of LESSONS) for (const s of l.steps) f(s, `${l.id}/${s.id}`, l); };
 /** 練習プロジェクトの作り方(Python)から、そのレッスンで決まる参照名を読む */
-const refsOf = (id: string) => {
+const refsOf = (id: string): Set<string> => {
   const a = PY.indexOf(`if lesson == "${id}": return`), b = PY.indexOf('\n    if lesson ==', a + 1), t = PY.slice(a, b < 0 ? PY.indexOf('raise not_found', a) : b), out = new Set(['master']); expect(a, id).toBeGreaterThan(0);
   for (const m of t.matchAll(/"(\w+)": "(?:track|clip|sampler)_id"/g)) out.add(m[1]); for (const m of t.matchAll(/\b(?:audio|place)\("(\w+)"/g)) out.add(m[1]);
-  for (const m of t.matchAll(/\*inst\("(\w+)", "[\w.]+", "[^"]+", -?\d+(,)?/g)) { out.add(m[1]); if (m[2]) out.add(m[1] + '_clip'); } if (id === '04') { out.add('session'); expect(STORE_SRC).toContain("lesson === '04' ? { five: "); out.add('five'); } return out;
+  for (const m of t.matchAll(/\*inst\("(\w+)", "[\w.]+", "[^"]+", -?\d+(,)?/g)) { out.add(m[1]); if (m[2]) out.add(m[1] + '_clip'); } if (/\*sing\(/.test(t)) out.add('track'); if (/ song\(/.test(t)) out.add('voice'); if (id === '04') { out.add('session'); expect(STORE_SRC).toContain("lesson === '04' ? { five: "); out.add('five'); } return out;
 };
+/** 練習用の歌の代わり */
+const SONG: Materials = { voice_female: { name: '練習素材 歌(女声)', media_id: 'mv', frames: 403201, bpm: 115.8, key: 'C', scale: 'major', first_beat: 5313, bars: 4, voice: [6224, 387840], credit: { title: 'VocalSet 1.2', author: 'A', license: 'CC BY 4.0', license_url: 'l', url: 'u', changes: 'c' } } };
 /** 途中で決まる名前(判定とお手本が set で残すもの) */
 const VARS = new Set([...[CHECKS_SRC, ACTS_SRC].flatMap(t => [...t.matchAll(/c\.set\('(\w+)'/g)].map(m => m[1])), ...[...STORE_SRC.matchAll(/setVar\('(\w+)'/g)].map(m => m[1]), 'tx', ...LESSONS.flatMap(l => l.steps.flatMap(s => s.check.args?.as ?? []))]);
 
 describe('レッスンの定義', () => {
-  it('12レッスンがあり、IDと手順のIDが重ならず、次のおすすめが実在する', () => {
-    expect(LESSONS.map(l => l.id)).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0')));
+  it('18レッスンがあり、IDと手順のIDが重ならず、次のおすすめが実在する', () => {
+    expect(LESSONS.map(l => l.id)).toEqual(Array.from({ length: 18 }, (_, i) => String(i + 1).padStart(2, '0')));
     for (const l of LESSONS) { expect(new Set(l.steps.map(s => s.id)).size, l.id).toBe(l.steps.length); expect(lessonOf(l.next), l.id).toBeTruthy(); expect(l.next).not.toBe(l.id); expect(l.learned.length, l.id).toBeGreaterThan(1); expect(l.version).toBeGreaterThan(0); }
   });
-  it('題名と時間が仕様の一覧と同じ(12は、仕様の後に足したレッスン)', () => { expect(LESSONS.slice(11).map(l => [l.id, l.title, l.minutes])).toEqual([['12', 'オートメーションで音を動かす', 6]]); for (const l of LESSONS.slice(0, 11)) { const m = PROMPT.match(new RegExp(`^\\| ${l.id} \\| (.+?)・(\\d+)分 \\|`, 'm')); expect(m && [m[1], +m[2]], l.id).toEqual([l.title, l.minutes]); } });
+  it('題名と時間が仕様の一覧と同じ(12は、仕様の後に足したレッスン)', () => { expect(LESSONS.slice(11, 12).map(l => [l.id, l.title, l.minutes])).toEqual([['12', 'オートメーションで音を動かす', 6]]); for (const l of LESSONS.slice(0, 11)) { const m = PROMPT.match(new RegExp(`^\\| ${l.id} \\| (.+?)・(\\d+)分 \\|`, 'm')); expect(m && [m[1], +m[2]], l.id).toEqual([l.title, l.minutes]); } });
   it('判定・お手本・ボタンの名前が登録されている', () => each((s, at) => { expect(CHECKS[s.check.fn], at).toBeTypeOf('function'); if (s.keep) expect(CHECKS[s.keep.fn], at).toBeTypeOf('function'); if (s.act) expect(ACTS[s.act.fn], at).toBeTypeOf('function'); for (const b of s.buttons ?? []) { expect(BUTTONS[b.fn], at).toBeTypeOf('function'); expect(b.label, at).toBeTruthy(); } }));
   it('お手本か、お手本が無い理由のどちらかがある', () => each((s, at) => { expect(!!s.act || !!s.noDemo, at).toBe(true); }));
   it('本文・どう変わる・なぜが全手順にあり、本文は一文か二文の短さ', () => each((s, at) => { for (const k of ['text', 'effect', 'why'] as const) expect(s[k]?.trim().length ?? 0, `${at}.${k}`).toBeGreaterThan(5); expect(s.target.length, at).toBeGreaterThan(0); expect(s.text.length, at).toBeLessThanOrEqual(110); }));
@@ -58,7 +61,7 @@ const pack = (id: string, params: any = {}, pads: any = undefined) => ({ type: '
 const project = (): any => ({ tempo_map: [{ tick: 0, bpm: 120 }], loop: { enabled: false, start: 0, end: 3840 }, tracks: { T: track(), O: track({ name: '別のトラック' }), M: track({ name: 'マスター', type: 'master' }) }, clips: { C: { type: 'midi', track_id: 'T', start: 0, notes: {} }, D: { type: 'midi', track_id: 'O', start: 0, notes: {} } }, samplers: {} });
 type Env = Ctx & { doc: any; base: { doc: any; slices: any }; ui: any };
 const ctx = (f?: (c: Env) => void): Env => {
-  const d = project(), c: any = { doc: d, refs: { track: 'T', clip: 'C', master: 'M' }, vars: {}, base: { doc: structuredClone(d), slices: null }, materials: P0, p: newProbe(), slice: null, mapMode: null, recMade: [], ui: { trackId: null, clipIds: [], dialog: null, slicerSession: null, showAutomation: {} }, audio: { enabled: false, playing: false, inputOpen: false, inputLabel: '' }, rec: 'idle', panel: () => false }; c.set = (k: string, v: unknown) => { c.vars[k] = v; }; f?.(c); return c;
+  const d = project(), c: any = { doc: d, refs: { track: 'T', clip: 'C', master: 'M' }, vars: {}, base: { doc: structuredClone(d), slices: null }, materials: P0, p: newProbe(), slice: null, mapMode: null, micCheck: null, seen: () => false, recMade: [], ui: { trackId: null, clipIds: [], dialog: null, slicerSession: null, showAutomation: {} }, audio: { enabled: false, playing: false, inputOpen: false, inputLabel: '' }, rec: 'idle', panel: () => false }; c.set = (k: string, v: unknown) => { c.vars[k] = v; }; f?.(c); return c;
 };
 const run = (fn: string, c: Ctx, a: any = {}) => CHECKS[fn](c, a), live = (track: string, pitch: number, peak = .3) => ({ track, pitch, vel: 90, at: 0, peak });
 const api = (path: string, body: any, result: any) => ({ method: 'POST', path, body, result });
@@ -243,4 +246,35 @@ describe('音が出ない時の診断', () => {
 
 it('狭い画面: 避けたい物に少しかかるだけなら、再生ボタンのある上端へは移らない', () => {
   const v = { w: 900, h: 700 }, s = { x: 57, y: 450, w: 24, h: 26 }; expect(dock(s, [{ x: 40, y: 388, w: 80, h: 246 }], 70, v)).toBe(630); expect(dock({ x: 0, y: 60, w: 900, h: 640 }, [], 70, v)).toBe(0);
+});
+
+describe('歌のレッスン(13〜18)', () => {
+  const V = LESSONS.filter(l => l.voice), fx = (type: string, params: any = {}, o: any = {}) => ({ type, order: 0, bypass: false, mix: 1, params, ...o });
+  /** 歌のクリップ(1秒=8マス)を置いた状態。heardなら最後まで聴いた */
+  const vc = (effects: any, heard = false, more?: (c: any) => void) => ctx((c: any) => { c.refs.voice = 'A'; c.doc.key = 'F#'; c.doc.scale = 'major'; c.doc.tracks.T.effects = effects; c.doc.clips.A = { type: 'audio', track_id: 'T', media_id: 'mv', offset: 0, length: 48000, start: 0, stretch: 1 }; if (heard) { for (let i = 0; i < 8; i++) c.p.cover.add(i); c.p.peak.T = .3; } more?.(c); });
+  it('題名と順番が仕様(PROMPT_formant 31.1)と同じ', () => { expect(V.map(l => l.id)).toEqual(['13', '14', '15', '16', '17', '18']); const at = V.map(l => PROMPT2.indexOf(l.title)); expect(at.every(i => i > 0), at.join()).toBe(true); expect([...at].sort((a, b) => a - b)).toEqual(at); });
+  it('マイクが無くても最後まで進め、録音は未実施として残る', () => { for (const id of ['13', '18']) { const l = lessonOf(id), v = { mic: false }, s = l.steps.filter(x => applies(x, v)); expect(s.map(x => x.id)).toContain('take'); expect(s.some(x => ['recording', 'recorded', 'micLevel'].includes(x.check.fn))).toBe(false); expect(notesOf({ lesson: id, vars: v, marks: Object.fromEntries(l.steps.map(x => [x.id, 'self'])) } as any).join()).toContain('録音は未実施'); } });
+  it('マイクを使うレッスンは、声の返しが切であることと、イヤホンの注意を書いている', () => { for (const id of ['13', '18']) { const s = lessonOf(id).steps.find(x => x.id === 'mic')!; expect(s.why).toContain('「切」'); expect(s.why).toContain('イヤホン'); } });
+  it('エフェクト: 値・オフ・かかり具合・聴いたかを、それぞれ見る', () => {
+    const a = { track: 'track', type: 'voice', is: { pitch: 0 }, min: { formant: 2 }, heard: .25 }, ok = { f: fx('voice', { formant: 3 }) }; expect(run('fx', vc(ok, true), a).ok).toBe(true); expect(run('fx', vc(ok), a)).toMatchObject({ ok: false, msg: expect.stringContaining('再生して') }); expect(run('fx', vc({}, true), a).ok).toBe(false);
+    expect(run('fx', vc({ f: fx('voice', { formant: 3 }, { bypass: true }) }, true), a).msg).toContain('オフ'); expect(run('fx', vc({ f: fx('voice', { formant: 1 }) }, true), a).msg).toContain('フォルマント'); expect(run('fx', vc({ f: fx('voice', { formant: 3, pitch: 5 }) }, true), a).msg).toContain('ピッチ'); expect(run('fx', vc(ok, true, c => { c.p.peak.T = 0; }), a).ok).toBe(false);
+    expect(run('fx', vc({ f: fx('vocoder', {}, { mix: .3 }) }, true), { track: 'track', type: 'vocoder', mix: .6 }).msg).toContain('30%'); expect(run('fx', vc({}, true, c => { c.doc.clips.A.effects = ok; }), a).msg).toContain('クリップだけ');
+    const l = { track: 'track', type: 'limiter', last: true }, lim = fx('limiter', {}, { order: 0 }), comp = fx('compressor', {}, { order: 1 }); expect(run('fx', vc({ a: lim, b: comp }), l).msg).toContain('コンプレッサー'); expect(run('fx', vc({ a: { ...lim, order: 2 }, b: comp }), l).ok).toBe(true);
+  });
+  it('キー: 「曲の設定」のままなら曲のキーで見る', () => { const a = { track: 'track', key: 'C', scale: 'major' }; expect(run('tuneKey', vc({ f: fx('vocal_tune') }), a).msg).toContain('F#'); expect(run('tuneKey', vc({ f: fx('vocal_tune', { key: 'C' }) }), a).ok).toBe(true); expect(run('tuneKey', vc({ f: fx('vocal_tune', { key: 'C', scale: 'minor' }) }), a).msg).toContain('スケール'); expect(run('tuneKey', vc({ f: fx('vocal_tune') }, false, c => { c.doc.key = 'C'; }), a).ok).toBe(true); });
+  it('ハモリとダブリング: 求めた声が全部あり、左右に1本ずつある時だけ合格', () => {
+    const h = (p: any) => vc({ f: fx('harmony', p) }, true), a = { track: 'track', voices: ['third_up', 'octave_down'], heard: .25 }; expect(run('harmony', h({ v1_interval: 'third_up' }), a).msg).toContain('オクターブ下'); expect(run('harmony', h({ v1_interval: 'third_up', v2_on: true, v2_interval: 'octave_down' }), a).ok).toBe(true);
+    const d = (l: number, r: number, peak = .2) => vc({}, true, c => { for (const [k, pan] of [['L', l], ['R', r]] as const) { c.doc.tracks[k] = { ...track({ name: k, type: 'audio', pan }) }; c.doc.clips['c' + k] = { ...c.doc.clips.A, track_id: k }; c.p.peak[k] = peak; } }), x = d(-1, 1); expect(run('doubled', x, { track: 'track', heard: .25 }).ok).toBe(true); expect(x.vars.doubles).toEqual(['L', 'R']); expect(run('doubled', d(1, 1), { track: 'track' }).ok).toBe(false); expect(run('doubled', d(-1, 1, 0), { track: 'track', heard: .25 }).msg).toContain('音が出ていません');
+  });
+  it('マイクチェック: 大きさが合い、雑音に埋もれていない時だけ合格', () => { const m = (...k: string[]) => ctx((c: any) => { c.micCheck = { ok: false, noise_db: -60, voice_db: -20, peak_db: -9, lines: k.map(kind => ({ kind, text: 'わけ' })) }; }); expect(run('micLevel', m('ok', 'ok')).ok).toBe(true); expect(run('micLevel', m('ok', 'warn')).ok).toBe(true); expect(run('micLevel', m('warn', 'ok')).msg).toContain('わけ'); expect(run('micLevel', m('ok', 'bad')).ok).toBe(false); expect(run('micLevel', ctx((c: any) => { c.micCheck = 'voice'; })).ok).toBe(false); });
+  it('歌の再生: 割合・伴奏・上限を超えた音を見る', () => { const a = { track: 'track', min: .5 }; expect(run('songHeard', vc({}, true), a).ok).toBe(true); expect(run('songHeard', vc({}, true, c => { c.p.cover = new Set([0, 1]); }), a).msg).toContain('25%'); expect(run('songHeard', vc({}, true), { ...a, with: ['other'] }).ok).toBe(false); expect(run('songHeard', vc({}, true, c => { c.p.peak.M = 1.5; }), { ...a, safe: true }).msg).toContain('割れて'); });
+  it('チョップ: この歌から作った素材だけを数え、低い鍵盤・少ない数・裏拍の不足を教える', () => {
+    const made = (preset: string | null, n = 4) => ctx((c: any) => { c.vars.clip = 'A'; c.ui.slicerSession = 's'; c.slice = { id: 's', media_id: 'mr', count: n, preset, slices: Array.from({ length: n }, () => ({ enabled: true })) }; c.p.api.push(api('/clips/A/vocal/render', {}, { id: 'j' }), api('/jobs/j', undefined, { id: 'j', status: 'done', result: { media_id: 'mr' } })); }), x = made(null);
+    expect(run('voiceSliced', x).ok).toBe(true); expect(x.vars).toMatchObject({ voiceMedia: 'mr', session: 's' }); const other = made(null); (other as any).slice.media_id = 'zz'; expect(run('voiceSliced', other).msg).toContain('別の素材'); const c4 = { preset: 'Vocal Syllables', n: 3 }; expect(run('chopped', x, c4).ok).toBe(false); for (const [n, ok] of [[4, true], [2, false]] as const) { const y = made('Vocal Syllables', n); run('voiceSliced', y); expect(run('chopped', y, c4).ok).toBe(ok); }
+    const keys = (from: number, n = 4, notes: any = {}) => ctx((c: any) => { c.vars.voiceMedia = 'mr'; c.doc.samplers.S = { params: {}, zones: Object.fromEntries(Array.from({ length: n }, (_, i) => ['z' + i, { media_id: 'mr', key_low: from + i, key_high: from + i }])) }; c.doc.tracks.K = track({ type: 'sampler', sampler_id: 'S' }); c.doc.clips.N = { type: 'midi', track_id: 'K', start: 0, notes }; }), a = { n: 3, from: 60 };
+    const k = keys(60); expect(run('chopsMapped', k, a).ok).toBe(true); expect(k.vars.chops).toBe('K'); expect(run('chopsMapped', keys(36), a).msg).toContain('C4'); expect(run('chopsMapped', keys(60, 2), a).ok).toBe(false);
+    for (const p of [60, 61, 90]) k.p.live.push(live('K', p)); expect(run('chopsPlayed', k, { n: 3 }).ok).toBe(false); k.p.live.push(live('K', 62)); expect(run('chopsPlayed', k, { n: 3 }).ok).toBe(true);
+    const roll = (l: [number, number][]) => { const c = keys(60, 4, Object.fromEntries(l.map(([pitch, start], i) => ['n' + i, { pitch, start, duration: 200 }]))); run('chopsMapped', c, a); run('chopClip', c); return c; }, on: [number, number][] = [[60, 0], [61, 960], [62, 1920], [60, 2880]]; expect(run('chopNotes', roll(on), { n: 4 }).ok).toBe(true); expect(run('chopNotes', roll(on.map(([, s]) => [90, s])), { n: 4 }).ok).toBe(false); expect(run('chopNotes', roll([...on, [60, 240], [60, 720]]), { n: 6, offbeat: 2 }).msg).toContain('0個'); expect(run('chopNotes', roll([...on, [60, 480], [61, 1440]]), { n: 6, offbeat: 2 }).ok).toBe(true);
+  });
+  it('お手本の値は、その手順の判定に合格する(聴く部分を除く)', () => { for (const l of V) for (const s of l.steps) { if (s.act?.fn !== 'vfx' || !['fx', 'tuneKey'].includes(s.check.fn) || s.act.args!.knob) continue; const { heard: _h, ...a } = s.check.args!, prev = l.steps.slice(0, l.steps.indexOf(s)).filter(x => x.act?.args?.type === s.act!.args!.type).map(x => x.act!.args!.params ?? {}); expect(run(s.check.fn, vc({ f: fx(s.act.args!.type, Object.assign({}, ...prev, s.act.args!.params)) }), a), `${l.id}/${s.id}`).toMatchObject({ ok: true }); } });
 });

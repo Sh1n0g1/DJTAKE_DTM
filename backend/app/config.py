@@ -37,7 +37,7 @@ AI_SHARED_USER_USD = float(os.environ.get("WAVEFORGE_AI_SHARED_USER_USD") or 50)
 AI_SHARED_USD = float(os.environ.get("WAVEFORGE_AI_SHARED_USD") or 500)             # 同じく、全員の合計
 VOCAL_FOR = os.environ.get("WAVEFORGE_VOCAL_FOR", "").strip() or "admin"   # admin / all / off (公開モードだけ)
 
-for d in ("media", "originals", "cache", "exports", "recordings", "tmp"):
+for d in ("media", "originals", "cache", "exports", "recordings", "tmp", "derived"):
     (DATA / d).mkdir(parents=True, exist_ok=True)
 
 SPEC = json.loads(SPEC_PATH.read_text(encoding="utf-8"))

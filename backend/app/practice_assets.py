@@ -1,8 +1,8 @@
-"""チュートリアル用の練習素材を合成する。乱数の種を固定してあるので、何度作っても同じ音になる。
+"""チュートリアル用の練習素材を作る。歌2本のほかは合成で、乱数の種を固定してあるので、何度作っても同じ音になる。
 
     python -m app.practice_assets <出力フォルダ>
 
-録音や第三者の素材は使わない。画面の数字も自前で描くので、フォントに依存しない。
+歌(voice_female / voice_male)だけは、人が歌った録音(app/voice/、CC BY 4.0)を使う。出典はCREDITS.md。画面の数字も自前で描くので、フォントに依存しない。
 """
 import json
 import subprocess
@@ -13,7 +13,7 @@ import numpy as np
 import soundfile as sf
 
 SR = 48000
-VERSION = 1
+VERSION = 2  # フォルダの版。素材ごとの版は各素材の version(無ければ1)。中身を変えた素材だけ上げる
 FPS, W, H = 25, 640, 360
 sec = lambda v: int(round(v * SR))
 db = lambda v: 10 ** (v / 20)
@@ -63,6 +63,18 @@ def hit():
     x *= np.minimum(1, t / .001); return x / np.abs(x).max() * db(-8)
 
 
+VOICE_CREDIT = {
+    "title": "VocalSet: A Singing Voice Dataset (1.2)", "author": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "url": "https://zenodo.org/records/1442513", "changes": "冒頭の2フレーズの切り出し、44.1kHzから48kHzへの変換、全体の音量の調整"}
+
+
+def singing(name, bpm, first_beat, voice):
+    """人が歌った加工前の録音。曲は「Row, Row, Row Your Boat」(Public Domain)の前半で、4/4の4小節ぶん(1音節の最小単位は1拍の2/3)。
+    bpm は歌から測った平均で、メトロノームには合っていない(±70msほど揺れる)。first_beat は1拍目のフレーム。"""
+    x, sr = sf.read(Path(__file__).parent / "voice" / f"{name}.flac", dtype="float64"); assert sr == SR
+    return x, {"voice": voice, "bpm": bpm, "key": "C", "scale": "major", "first_beat": first_beat, "bars": 4, "credit": VOICE_CREDIT}
+
+
 def build():
     x, info = five(); clicks = np.zeros(len(x)); c = note(1500, .03, .002, .02) * db(-14)
     for a in range(0, len(x) - len(c), sec(.5)): clicks[a:a + len(c)] += c
@@ -73,6 +85,8 @@ def build():
         "silence": ("練習素材 無音", zeros(1.5), {}),
         "hit": ("練習素材 打音", hit(), {}),
         "take": ("練習素材 録音の代わり", np.concatenate([zeros(1), voice([64, 67, 69, 67, 64, 62, 60, 62], .5) * db(-12), zeros(1)]), {"voice": [sec(1), sec(5)]}),
+        "voice_female": ("練習素材 歌(女声)", *singing("voice_female", 115.8, 5313, [6224, 387840])),
+        "voice_male": ("練習素材 歌(男声)", *singing("voice_male", 131.9, 10402, [5661, 344159])),
     }
 
 

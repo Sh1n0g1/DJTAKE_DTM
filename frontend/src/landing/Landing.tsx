@@ -9,7 +9,7 @@ import heroSmall from './img/daw-1200.webp';
 import hero from './img/daw-2400.webp';
 import mixer from './img/mixer.webp';
 import slicer from './img/slicer.webp';
-import vocal from './img/vocal.webp';
+import vocal from './img/vocal.webp'; import pitch from './img/pitch.webp';
 import './landing.css';
 import { ChatImage, Chords, Files, Icon, Keys, Spectrum, Wave, type IconName } from './visuals.tsx';
 
@@ -43,6 +43,7 @@ function Features() {
       {sing && <Card no={no()} area="sing" icon="mic" name="Vocal Synthesis" title={t('歌詞を書けば、|そのまま歌声に。')} body={t('ピアノロールの音符に歌詞を入力し、声を選ぶだけ。ほかのソフトを行き来せずに、DAWの中で歌声を直接生成。できあがった歌声は、そのままボーカルトラックとして編集できます。')} note={t('歌声合成にはVOICEVOXを使用しています。') + (v === 'admin' ? t('現在は一部のユーザーに限定して提供しています。') : '')}><img src={vocal} width={1624} height={616} loading="lazy" alt={t('ピアノロールの画面。音符の一つひとつに歌詞が入力されている')} /></Card>}
       <Card no={no()} area="mix" icon="sliders" name="Mixing & Effects" title={t('一音ずつ、|理想のサウンドへ。')} body={t('ピアノロールでの打ち込みやMIDIファイルの読み込みから、ミキサーによる音量・定位の調整まで。ピッチ補正をはじめとする{n}種類のエフェクトは、トラック全体にも、クリップひとつだけにもかけられます。', { n: N.fx })}><img src={mixer} width={1670} height={486} loading="lazy" alt={t('ミキサーの画面。フェーダーとレベルメーターがトラックごとに並んでいる')} /></Card>
       <Card no={no()} area="learn" icon="cap" name="Learning" title={t('作りながら、|音楽を学ぶ。')} body={t('実際に操作しながら学べる{n}本のチュートリアルを収録。リズムやコード進行などの作曲の基礎や、エフェクトの使い方を学べる講座も用意しています。', { n: N.tut })}><Chords /></Card>
+      <Card no={no()} area="sing" icon="mic" name="Vocal Mode" title={t('自分の歌声を、|思いのままに。')} body={t('マイクで歌を録音し、音程を画面で見ながら一音ずつ修正。声の高さと声質は別々に変えられ、ケロケロ声やロボット声、ハモリも作れます。元の録音は残るので、いつでもやり直せます。')} note={t('画面の歌声: VocalSet 1.2(CC BY 4.0)')}><img src={pitch} width={1624} height={604} loading="lazy" alt={t('音程エディタの画面。歌った音程が線で描かれ、一音ごとに音名が付いている')} /></Card>
       <Card no={no()} area="exp" icon="file" name="Export" title={t('完成した音楽を、|好きな形式で。')} body={t('WAV、FLAC、MP3に加えて、歌詞を表示できるMP4動画の書き出しにも対応。動画は縦と横から選べます。トラックごとの書き出しや、使用した音源のライセンス情報の出力も可能です。')}><Files formats={FORMATS} /></Card>
       <Card no={no()} area="ai" icon="chat" name="AI Assistant" title={t('アイデアを、|チャットで編集案に。')} body={t('やりたいことをチャットで伝えると、AIが編集案を提案します。内容を確認してから、楽曲に反映できます。')} note={t('Claude Haiku 5.5は、APIキーなしで使えます(月の上限あり)。他のモデルには、ご自身のAnthropic APIキーが必要です。')}><ChatImage /></Card>
     </div></div></section>;

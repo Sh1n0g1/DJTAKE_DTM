@@ -2,6 +2,7 @@ import { ADSR, Rand, SVF, hermite, polyBlep } from './dsp.ts';
 import { dbToGain, midiToFreq } from './music.ts';
 import { spec, withDefaults } from './spec.ts';
 import { divisionTicks } from './time.ts';
+import { zoneKey } from './vocal/keys.ts';
 import type { FxContext } from './effects.ts';
 import type { Asset, Params, Sampler, Zone } from './types.ts';
 
@@ -164,7 +165,7 @@ export function assetKey(media: string, stretch = 1, pitch = 0) {
   const s = Number(stretch.toFixed(5)), p = Number(pitch.toFixed(3));
   return s === 1 && p === 0 ? media : `${media}|${s}|${p}`;
 }
-interface SmpVoice { id: number; pitch: number; cur: number; env: ADSR; age: number; z: Zone; a: Asset; pos: number; dir: number; offset: number; g: number; pl: number; pr: number; fl: SVF; fr: SVF; hl: SVF; hr: SVF; oneShot: boolean }
+interface SmpVoice { id: number; pitch: number; cur: number; env: ADSR; age: number; z: Zone; a: Asset; pos: number; dir: number; offset: number; g: number; /** 波形の丸め。0=しない */ drive: number; pl: number; pr: number; fl: SVF; fr: SVF; hl: SVF; hr: SVF; oneShot: boolean }
 export class SamplerInst extends Base<SmpVoice> {
   private zones: Zone[] = []; private rr = new Map<number, number>();
   /** 再生のたびに同じ順で選ばれるよう、開始時に戻す */
@@ -189,14 +190,16 @@ export class SamplerInst extends Base<SmpVoice> {
     if (p.mode === 'pitch_shift') {
       const want = Math.round(pitch + offset);
       if (!this.assets.has(assetKey(z.media_id, 1, want))) this.missing(assetKey(z.media_id, 1, want));
-      for (let d = 0; d <= 60 && !a; d++) for (const s of [want - d, want + d]) if ((a = this.assets.get(assetKey(z.media_id, 1, s)))) { offset -= s; break; }
-    } else a = this.assets.get(z.media_id);
+      for (let d = 0; d <= 60 && !a; d++) for (const s of [want - d, want + d]) if ((a = this.find(z, assetKey(z.media_id, 1, s)))) { offset -= s; break; }
+    } else a = this.find(z, z.media_id);
     if (!a) { this.missing(z.media_id); return null; }
     const pan = Math.max(-1, Math.min(1, z.pan + p.pan));
     const env = new ADSR(this.sr); env.set(p.attack, p.decay, p.sustain, p.release);
-    return { id, pitch, cur: pitch, env, age: 0, z, a, pos: 0, dir: 1, offset, g: dbToGain(z.gain + p.gain) * (1 - p.velocity_sens + p.velocity_sens * (vel / 127) ** 1.5),
+    return { id, pitch, cur: pitch, env, age: 0, z, a, pos: 0, dir: 1, offset, g: dbToGain(z.gain + p.gain) * (1 - p.velocity_sens + p.velocity_sens * (vel / 127) ** 1.5), drive: z.drive && z.drive > 0 ? dbToGain(z.drive) : 0,
       pl: Math.min(1, 1 - pan), pr: Math.min(1, 1 + pan), fl: new SVF(), fr: new SVF(), hl: new SVF(), hr: new SVF(), oneShot: z.one_shot || p.drum_mode };
   }
+  /** 声質を変えた素材。まだ計算中なら、元の素材で鳴らす */
+  private find(z: Zone, base: string) { const k = zoneKey(z, base), a = this.assets.get(k); if (a || k === base) return a; const b = this.assets.get(base); if (b) this.missing(k); return b; }
   protected release(v: SmpVoice) { if (!v.oneShot) v.env.off(); }
   render(L: Buf, R: Buf, from: number, to: number) {
     const p = this.p, gl = this.glide(), lpOn = p.lowpass < 19900 || this.bright < 0, hpOn = p.highpass > 21, step = 48000 / this.sr;
@@ -230,6 +233,7 @@ export class SamplerInst extends Base<SmpVoice> {
           if (v.dir > 0 && v.pos >= le) { if (ping) { v.dir = -1; v.pos = 2 * le - v.pos - 1; } else v.pos -= le - ls; }
           else if (v.dir < 0 && v.pos <= ls) { v.dir = 1; v.pos = 2 * ls - v.pos; }
         }
+        if (v.drive) { const q = Math.sqrt(v.drive); l = Math.tanh(l * v.drive) / q; r = Math.tanh(r * v.drive) / q; }
         if (lpOn) { l = v.fl.run(l, 0); r = v.fr.run(r, 0); }
         if (hpOn) { l = v.hl.run(l, 1); r = v.hr.run(r, 1); }
         // 素材の終わりでのプチノイズ防止(1.5ms)

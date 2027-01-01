@@ -261,5 +261,6 @@ def remove_files(r: MediaRow):
     mid = r.id; wav_path(mid).unlink(missing_ok=True); (DATA / "media" / f"{mid}.pk").unlink(missing_ok=True)
     if r.original:
         (DATA / "originals" / r.original).unlink(missing_ok=True)
+    (DATA / "derived" / f"{mid}.voice.json").unlink(missing_ok=True)   # 声の解析
     for p in (DATA / "cache").glob(f"{mid}_*"):
         p.unlink(missing_ok=True)

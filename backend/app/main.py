@@ -83,7 +83,7 @@ app.add_middleware(Edge)
 V1, auth = "/api/v1", [Depends(security.require), Depends(security.guard)]
 app.include_router(accounts.open_, prefix=V1); app.include_router(accounts.pages)
 for m in (accounts, projects, entities, media, analysis, render, chat): app.include_router(m.router, prefix=V1, dependencies=auth)
-for name in ("slices", "instruments", "tutorial", "vocal"):
+for name in ("slices", "instruments", "tutorial", "vocal", "vocal_mode"):
     if importlib.util.find_spec(f"app.api.{name}"): app.include_router(importlib.import_module(f"app.api.{name}").router, prefix=V1, dependencies=auth)
 jobs.recover()
 tidy()

@@ -104,6 +104,7 @@ E2Eは起動中のスタックに対して実行する。`WAVEFORGE_E2E_MCP_URL`
 | `create_project` | 編集・実行 | 新しいプロジェクトを作る。Masterトラック(リミッター付き)が最初から入っている。 |
 | `get_project_summary` | 参照 | まず呼ぶ。テンポ・キー・長さ・トラック・クリップ・エフェクト・サンプラーの概要を返す(ノートの中身は含まない)。 |
 | `get_project_state` | 参照 | 文書の指定した部分の詳細を返す。ノートは件数だけなので get_midi_notes で取得する。 |
+| `get_tempo` | 参照 | テンポと拍子の一覧(tick・小節・拍・秒と、BPM)を返す。2つ目からが曲の途中の変更。消す時は `execute_commands` の `remove_tempo` に、その tick を渡す。 |
 | `set_tempo` | 編集・実行 | テンポを設定する。 |
 | `set_time_signature` | 編集・実行 | 拍子を設定する。 |
 | `update_project` | 編集・実行 | プロジェクト名・キー・スケールを変更する。 |
@@ -176,6 +177,29 @@ E2Eは起動中のスタックに対して実行する。`WAVEFORGE_E2E_MCP_URL`
 | `replace_pad_sample` | 編集・実行 | ドラムパッドの音を自作の素材やスライスに差し替える。reset=true で元に戻す。 |
 | `add_performance_events` | 編集・実行 | 音名(またはpad_id)・強さ0〜1・開始位置・長さで演奏を書き込む。音源の読み込みとパラメータ設定も同時にできる。 |
 
+### Vocal Mode (歌声の加工)
+
+加工は普通のエフェクトなので、`add_effect` / `set_effect_parameters` でも同じものを扱える。元の録音は変わらない。設計は [VOCAL.md](VOCAL.md)。
+
+| ツール | 種別 | 説明 |
+|---|---|---|
+| `enable_vocal_mode` | 編集・実行 | オーディオトラックの画面をボーカルモードに切り替える。音は変わらない(加工は他のツールで足す)。 |
+| `get_vocal_settings` | 参照 | 歌声の加工の今の設定。つまみ(0〜1)、エフェクトの並びと値、音程補正・声質・歪みの要点を返す。クリップだけの加工は get_project_state の clips で見る。 |
+| `analyze_vocal` | 編集・実行 | 歌声の音程を測る。音域、推定キー、音符ごとの音名・ずれ(cent)・自信・ビブラートを返す。素材ごとに1回だけ計算し、2回目からはすぐ返る。測れない値はnull。 |
+| `detect_vocal_key` | 編集・実行 | 歌声からキーを推定する。決められない時は key が null で reason に理由。曲のキーは変えない(変えるなら update_project)。 |
+| `get_vocal_pitch_curve` | 参照 | 歌声の音程の曲線(MIDI、小数)と、音程の編集を返す。midi[i] は start_frame + i×step_frames からの区間の中央値で、声の無い所はnull。編集を反映する前の、元の音程。先に analyze_vocal が必要。 |
+| `edit_vocal_pitch` | 編集・実行 | 歌声を音符ごとに直す(音程・位置・長さ・ビブラート・声質)。元の素材は変わらない。分割と結合は execute_commands の split_vocal_note / join_vocal_notes。 |
+| `apply_auto_tune` | 編集・実行 | 歌声の音程を音階に合わせる。live で省略した値は今の設定のまま。notes では、amount の省略は1で、自信の無い音符は変えずに skipped で返す。 |
+| `set_vocal_formant` | 編集・実行 | 音程を変えずに、声質(フォルマント)だけを変える。 |
+| `set_vocal_distortion` | 編集・実行 | 歌声を意図的に音割れさせる(vocal_dist)。enabled=false で切る。省略した値は今の設定のまま。 |
+| `generate_vocal_harmony` | 編集・実行 | 歌声からハモリを作る。声ごとに独立したオーディオトラックができる。3度・5度は曲のキーを使うので、先に合っているか確かめる。 |
+| `generate_vocal_double` | 編集・実行 | 歌声を左右に1本ずつ重ねる(ダブリング)。2本の独立したオーディオトラックになる。 |
+| `list_vocal_presets` | 参照 | 歌声のプリセット(内蔵と自作)のIDと説明を返す。 |
+| `apply_vocal_preset` | 編集・実行 | 歌声のプリセットをかける。ボーカル系のエフェクトの並びだけを置き換え、ほかのエフェクトは残す。 |
+| `save_vocal_preset` | 編集・実行 | トラックかクリップの、いまの歌声の加工を自作のプリセットとして保存する。バイパス中のものと、ボーカル系でないもの(skipped)は入らない。 |
+| `render_vocal` | 編集・実行 | 歌声のクリップを新しい素材にする。音量・パン・センド・マスターは通さない。dry と processed を作れば聴き比べられる。 |
+| `create_vocal_chops` | 編集・実行 | 歌声を自動で切り分け、鍵盤で弾けるサンプラーのトラックを作る。切り方を直すなら、返り値の session_id で update_slice などを使い、auto_map_slices で割り当て直す。 |
+
 ### Composition
 
 | ツール | 種別 | 説明 |
@@ -197,11 +221,11 @@ E2Eは起動中のスタックに対して実行する。`WAVEFORGE_E2E_MCP_URL`
 | `get_mixer_state` | 参照 | 全チャンネルの音量・パン・エフェクト(パラメータ込み)・センドを返す。 |
 | `set_track_volume` | 編集・実行 | トラック音量を設定する。 |
 | `set_track_pan` | 編集・実行 | トラックのパンを設定する。 |
-| `add_effect` | 編集・実行 | インサートエフェクトをトラック(`track_id`)か1つのクリップ(`clip_id`)に追加する。`tape_stop` をクリップに挿すと、その終わりで減速して止まる。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。 |
+| `add_effect` | 編集・実行 | インサートエフェクトをトラック(`track_id`)か1つのクリップ(`clip_id`)に追加する。`tape_stop` をクリップに挿すと、その終わりで減速して止まる。`trance_gate` は拍に合わせて音を刻む。autotuneやdistortionのプリセットは get_parameter_spec で確認できる。 |
 | `update_effect` | 編集・実行 | エフェクトのパラメータ・Wet/Dry・バイパス・順番を変更する。 |
 | `remove_effect` | 削除を含む | エフェクトを削除する(undo可)。 |
 | `add_send` | 編集・実行 | リバーブなどのFXトラックへセンドを追加する。 |
-| `set_automation` | 編集・実行 | オートメーションカーブを設定する。 |
+| `set_automation` | 編集・実行 | オートメーションカーブを設定する。`fx:<effect_id>:enabled` でエフェクトのオン・オフ、`trance_gate` の `rate` で細かさを、補間せず段階的に切り替えられる。 |
 | `analyze_track` | 編集・実行 | そのトラックだけをMaster経由で書き出して音響指標を測る(既定は先頭30秒まで)。 |
 | `analyze_master` | 編集・実行 | ミックス全体を書き出して音響指標を測る(既定は先頭30秒まで)。 |
 

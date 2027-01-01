@@ -16,8 +16,8 @@ import { SlicerWave, ViewBar } from './SlicerWave.tsx';
 import { mergeAt, mmss, paramsFor, planMapping, type Edge, type Mapping } from './util.ts';
 import { Loading } from '../components/Spinner.tsx';
 
-const MODES: Record<string, string> = { silence: '無音で分割', transient: '立ち上がりで分割', peak: '音量の山で分割', pitch: '音程の変化で分割', grid: '拍で分割', hybrid: '無音+立ち上がり', manual: '手動' };
-const LEVEL_MODES = ['silence', 'hybrid', 'peak'], num = (v: number | null, d = 1) => v === null ? '—' : v.toFixed(d);
+const MODES: Record<string, string> = { silence: '無音で分割', transient: '立ち上がりで分割', peak: '音量の山で分割', pitch: '音程の変化で分割', phrase: '歌のフレーズで分割(息継ぎ・休み)', syllable: '歌の音節で分割', grid: '拍で分割', hybrid: '無音+立ち上がり', manual: '手動' };
+const LEVEL_MODES = ['silence', 'hybrid', 'peak', 'phrase', 'syllable'], num = (v: number | null, d = 1) => v === null ? '—' : v.toFixed(d);
 type Thr = { noise_floor_db: number | null; snr_db: number | null; threshold_db: number | null; reliable: boolean; message: string; histogram: { db: number; count: number }[] };
 
 export function Slicer() { const id = useUI(s => s.slicerSession); return id ? <Editor key={id} id={id} /> : null; }

@@ -20,7 +20,7 @@ from mcp.client.streamable_http import streamable_http_client  # noqa: E402
 
 pytestmark = pytest.mark.anyio
 calls: list[httpx2.Request] = []
-NAMES = """list_projects create_project get_project_summary get_project_state set_tempo set_time_signature save_project create_snapshot restore_snapshot undo redo
+NAMES = """list_projects create_project get_project_summary get_project_state get_tempo set_tempo set_time_signature save_project create_snapshot restore_snapshot undo redo
 list_tracks create_track update_track duplicate_track group_tracks ungroup_tracks delete_track mute_track solo_track
 list_media import_media extract_audio slice_audio analyze_pitch analyze_spectrum analyze_loudness detect_onsets normalize_audio pitch_shift_audio
 create_sampler create_sampler_from_selection set_root_note set_sampler_parameters add_sampler_zone preview_sampler
@@ -29,7 +29,8 @@ get_mixer_state set_track_volume set_track_pan add_effect update_effect remove_e
 render_preview render_project render_video export_stems export_midi get_job_status validate_commands execute_commands get_operation_history
 auto_slice_media detect_silence detect_transients estimate_threshold list_slices get_slice_analysis update_slice split_slice merge_slices remove_slice normalize_slices
 analyze_slice_pitches auto_map_slices create_sampler_from_slices export_slices get_command_schema get_parameter_spec list_snapshots
-list_instruments get_instrument load_instrument preview_instrument set_instrument_params list_drum_pads replace_pad_sample add_performance_events install_instrument list_singers generate_vocal""".split()
+list_instruments get_instrument load_instrument preview_instrument set_instrument_params list_drum_pads replace_pad_sample add_performance_events install_instrument list_singers generate_vocal
+enable_vocal_mode get_vocal_settings analyze_vocal detect_vocal_key get_vocal_pitch_curve edit_vocal_pitch apply_auto_tune set_vocal_formant set_vocal_distortion generate_vocal_harmony generate_vocal_double apply_vocal_preset list_vocal_presets save_vocal_preset render_vocal create_vocal_chops""".split()
 
 
 def api(req: httpx2.Request) -> httpx2.Response:
@@ -49,6 +50,20 @@ def api(req: httpx2.Request) -> httpx2.Response:
         return ok({"id": "job_1", "kind": "preview", "status": "done", "progress": 1, "result": {"export_id": "exp_1", "url": "/api/v1/exports/exp_1", "analysis": {"lufs_integrated": -9.1, "estimated_bpm": None}}})
     if path == "/exports/exp_1":
         return httpx2.Response(200, content=b"ID3mp3")
+    if path == "/clips/v1/vocal/analyze":   # 済んでいる解析は、Jobにならない
+        return ok({"id": None, "kind": "vocal-analysis", "status": "done", "progress": 1, "result": {"key": None, "reason": "音符が足りません", "range": None, "note_count": 150, "notes": [{"id": f"n{i}"} for i in range(150)]}})
+    if path == "/clips/v1/vocal/pitch":
+        return ok({"media_id": "m1", "offset": 48000, "length": 96000, "reason": None, "edit": None, "analysis": {"hop": 480, "f0": [None] * 150 + [440.0] * 250, "notes": [{"id": "n72000", "start": 72000, "end": 192000}, {"id": "n0", "start": 0, "end": 4800}]}})
+    if path == "/clips/v2/vocal/pitch":
+        return ok({"media_id": "m2", "offset": 0, "length": 1, "reason": "not_analyzed", "edit": None, "analysis": None})
+    if path == "/clips/v1/vocal/render":
+        return ok({"id": "job_2", "kind": "vocal-render", "status": "queued", "progress": 0})
+    if path == "/jobs/job_2":
+        return ok({"id": "job_2", "kind": "vocal-render", "status": "done", "progress": 1, "result": {"media_id": "m1"}})
+    if path == "/vocal/presets":
+        return ok({"presets": [{"id": "hyperpop", "name": "Hyperpop", "name_ja": "ハイパーポップ", "description_ja": "", "builtin": True, "chain": [{"type": "voice", "mix": 1, "params": {}}]}], "echo": body})
+    if path == "/slice-sessions/ses_1/auto-map":
+        return ok({"sampler_id": "smp_1", "track_id": "trk_9", "echo": body})
     if path == "/media/m1/auto-slice":
         return ok({"id": "ses_1", "media_id": "m1", "revision": 0, "count": 80, "warnings": [], "slices": [{"id": f"s{i}", "index": i, "spectral_centroid_hz": 1} for i in range(80)], "echo": body})
     if path == "/instruments":
@@ -169,6 +184,46 @@ async def test_auto_slice(call):
     assert v["count"] == 80 and len(v["slices"]) == 50 and v["next_offset"] == 50 and "spectral_centroid_hz" not in v["slices"][0]
 
 
+async def test_vocal(call):
+    sent = lambda: json.loads(calls[-1].content)["commands"][0]
+    _, v = await call("detect_vocal_key", clip_id="v1")
+    assert v["status"] == "done" and v["result"] == {"key": None, "reason": "音符が足りません", "range": None, "note_count": 150}
+    _, v = await call("analyze_vocal", clip_id="v1")
+    assert len(v["result"]["notes"]) == 101 and v["result"]["notes"][-1] == {"_omitted": 50}
+    _, v = await call("get_vocal_pitch_curve", clip_id="v1", points=10)   # 使っている範囲(1〜3秒)を10点に間引く
+    assert (v["start_frame"], v["end_frame"], v["step_frames"]) == (48000, 144000, 9600) and v["midi"] == [None, None] + [69.0] * 8 and [n["id"] for n in v["notes"]] == ["n72000"]
+    _, v = await call("get_vocal_pitch_curve", clip_id="v1", start_frame=0, end_frame=9600)
+    assert v["midi"] == [None] * 20 and v["step_frames"] == 480
+    r, v = await call("get_vocal_pitch_curve", clip_id="v2")
+    assert r.is_error and v["error"]["code"] == "not_analyzed"
+    await call("edit_vocal_pitch", project_id="p1", clip_id="v1", notes={"n0": {"shift": 0.5, "vibrato": None}, "n1": None})
+    assert sent() == {"type": "edit_vocal_pitch", "parameters": {"clip_id": "v1", "notes": {"n0": {"shift": 0.5, "vibrato": None}, "n1": None}}}
+    await call("apply_auto_tune", project_id="p1", track_id="t", mode="hard", speed_ms=0)
+    assert sent() == {"type": "set_vocal_effect", "parameters": {"track_id": "t", "type": "vocal_tune", "bypass": False, "params": {"mode": "hard", "speed": 0}}}
+    await call("apply_auto_tune", project_id="p1", clip_id="v1", method="notes", amount=0.6)
+    assert [c.url.path.split("/")[-1] for c in calls[-2:]] == ["analyze", "commands"] and sent() == {"type": "auto_tune_clip", "parameters": {"clip_id": "v1", "amount": 0.6}}
+    await call("set_vocal_formant", project_id="p1", clip_id="v1", semitones=3)
+    assert sent()["parameters"] == {"clip_id": "v1", "type": "voice", "params": {"formant": 3}, "bypass": False}
+    await call("set_vocal_distortion", project_id="p1", track_id="t", drive_db=24, type="hard_clip")
+    assert sent()["parameters"] == {"track_id": "t", "type": "vocal_dist", "params": {"drive": 24, "type": "hard_clip"}, "bypass": False, "add": True}
+    await call("generate_vocal_harmony", project_id="p1", track_id="t", voices=[{"interval": "third_up"}])
+    assert sent() == {"type": "create_harmony", "parameters": {"track_id": "t", "voices": [{"interval": "third_up", "level_db": -8, "pan": 0}], "group": False, "copy_effects": False}}
+    for name, kw, type_ in (("enable_vocal_mode", {"track_id": "t"}, "set_vocal_mode"), ("generate_vocal_double", {"track_id": "t"}, "create_double"), ("apply_vocal_preset", {"track_id": "t", "preset": "hyperpop"}, "apply_vocal_preset")):
+        await call(name, project_id="p1", **kw)
+        assert sent()["type"] == type_, name
+    _, v = await call("list_vocal_presets")
+    assert v["presets"][0]["effects"] == ["voice"] and "chain" not in v["presets"][0]
+    await call("save_vocal_preset", name="x", clip_id="v1")
+    assert json.loads(calls[-1].content) == {"name": "x", "clip_id": "v1", "description": ""}
+    _, v = await call("render_vocal", clip_id="v1", source="dry")
+    assert v["result"]["url"] == "http://localhost:5041/api/v1/media/m1/audio"
+    _, v = await call("create_vocal_chops", project_id="p1", clip_id="v1", by="syllable")
+    assert v["sampler_id"] == "smp_1" and v["session_id"] == "ses_1" and v["slice_count"] == 80 and v["echo"]["project_id"] == "p1" and any(json.loads(c.content or b"{}").get("preset") == "Vocal Syllables" for c in calls)
+    for name, kw in (("apply_auto_tune", dict(project_id="p1", track_id="t", method="notes")), ("apply_auto_tune", dict(project_id="p1", clip_id="v1", method="notes", mode="hard")), ("save_vocal_preset", dict(name="x"))):
+        r, v = await call(name, **kw)
+        assert r.is_error and v["error"]["code"] == "invalid", name
+
+
 async def test_stdio():
     from mcp import StdioServerParameters
     p = StdioServerParameters(command=sys.executable, args=[str(Path(server.__file__)), "--stdio"], env={"WAVEFORGE_API_TOKEN": "x", "WAVEFORGE_API_URL": "http://127.0.0.1:9"})
@@ -184,7 +239,7 @@ async def test_command_parameters_match_backend(call):
     if not src or not Path(src).exists():
         pytest.skip("WAVEFORGE_COMMANDS_PY なし")
     import re
-    defined = set(re.findall(r"^def (\w+)\(doc, p\)", Path(src).read_text(encoding="utf-8"), re.M))
+    defined = {n for f in (Path(src), Path(src).with_name("vocal_mode.py")) if f.exists() for n in re.findall(r"^def (\w+)\(doc, p\)", f.read_text(encoding="utf-8"), re.M)}
     used = set(re.findall(r'run\(project_id, "(\w+)"', Path(server.__file__).read_text(encoding="utf-8")))
     assert used and used <= defined, used - defined
 

@@ -35,7 +35,7 @@
 
 ## Project
 `GET|POST /projects` (POST: `{name,bpm,key,scale}`)、`GET /projects/{id}` → `{revision, saved_revision, document}`、`PATCH`、`DELETE`、
-`GET …/summary`、`POST …/save|undo|redo`、`GET|POST …/snapshots` (`{name}`)、`POST …/snapshots/{sid}/restore`、
+`GET …/summary`、`GET …/tempo` (テンポと拍子の一覧。tick・小節・拍・秒)、`POST …/save|undo|redo`、`GET|POST …/snapshots` (`{name}`)、`POST …/snapshots/{sid}/restore`、
 `GET …/history?limit&before&actor`、`GET …/history/{txn}`、`GET …/export-zip`、`POST /projects/import-zip` (multipart file)、
 `GET …/export-midi` (`?track_id=` で1トラックだけ。歌詞は音符と同じ位置の歌詞イベント、UTF-8)、`POST …/import-midi` (multipart file, `?start=tick&set_tempo=true`。音色番号に合う音源を選び、CC 1/11/64/74、ベンド、音量・左右・残響も入る。`set_tempo` ならテンポ・拍子・マーカーも。応答の `import.tracks[]` に `{track_id, gm, level: exact・near・missing・none, instrument, notes, silent, replaced, not_installed}`)、`PATCH …/tempo` `{bpm,tick?}`
 
@@ -49,6 +49,9 @@
 `GET /clips/{id}/notes?start&end&limit`、`POST /clips/{id}/notes` (1件)、`POST /clips/{id}/notes/batch` (`{time_unit:"ticks",ppq,notes}`)、`PATCH|DELETE /notes/{id}`、
 `GET /projects/{id}/mixer`、`PATCH|DELETE /effects/{id}`。引数は対応するコマンドの `parameters` と同じ(対象IDはURLから補う)。
 エフェクトはトラック(`track_id`)か1つのクリップ(`clip_id`)に挿す。音は クリップ → トラック → グループ/FX → マスター の順に通る。
+
+`trance_gate` の `pattern` は、ステップごとの音量(0〜1、1〜64個)。`[1, 0.5, 0, 1]`、`"1,0.5,0,1"`、`"1101 1011"` のどれでも渡せて、`"1,0.5,0,1"` の形で保存される。`steps` より短い時はくり返す。
+オートメーションの `fx:<effect_id>:enabled`(1=オン、0=オフ。全エフェクト共通)と、定義に `step: true` のある選択肢(`trance_gate` の `rate`)は、点の間を補間せず、点の位置で切り替わる。値は `"1/8"` のような名前か番号で渡し、番号で保存される。
 
 ## Media
 | | |
@@ -89,7 +92,7 @@
 ## Auto Slice (スライスセッション)
 | | |
 |---|---|
-| `POST /media/{id}/auto-slice` | 分割パラメータ(spec.slicer)を平坦に + `start_frame?,end_frame?`, `preset?`, `detect_pitch?`(=pitch_detection), `mapping?` → `Session` |
+| `POST /media/{id}/auto-slice` | 分割パラメータ(spec.slicer)を平坦に + `start_frame?,end_frame?`, `preset?`, `detect_pitch?`(=pitch_detection), `mapping?` → `Session`。`mode` は silence / transient / peak / pitch / phrase(歌を息継ぎや休みで) / syllable(歌を音節で。子音は次の音に付く) / grid / hybrid / manual |
 | `POST /media/{id}/detect-silence` `…/detect-transients` `…/detect-threshold` | 保存せず検出だけ。`detect-threshold` → `{noise_floor_db, signal_db, snr_db, threshold_db, release_threshold_db, reliable, message, histogram:[{db,count}]}` |
 | `GET /slice-sessions/{id}?envelope=true` | `Session` + `envelope:{hop_frames, db:[…]}` |
 | `PATCH /slice-sessions/{id}` | `{op, …}` 下表。1回=1 Undo |
@@ -148,10 +151,33 @@ PATCH の op: `update`(`slices:[{id, start_frame?, end_frame?, name?, gain_db?, 
 
 歌声の素材は、最初の子音を切らないため頭に最大0.256秒の余白がある。`create_audio_clip` は `offset` を省くと、余白の分だけ早く置き、`start` に元クリップの頭を合わせる(結果の `start` が実際の位置)。`offset` を渡すと補正しない。`GET /media?vocal=true` で余白の分かる歌声だけを返す。
 
+## Vocal mode (歌声の加工)
+取り決めは [VOCAL.md](VOCAL.md)。加工は普通のエフェクト、音程の編集は `clip.vocal` で、録音した素材は変わらない。編集は全てCommandで、`base_revision` と `X-Actor` は他の編集と同じ。
+
+| メソッド・パス | 内容 |
+|---|---|
+| `GET /tracks/{id}/vocal` | `{track_id, project_id, revision, enabled, preset, knobs:{tune,robot,cute,deep,distortion,width,reverb,delay: 0〜1}, chain:[{effect_id,type,mix,bypass,params}], pitch_correction, formant_shift, distortion, bitcrusher, output_limiter, latency_ms, latency_reason}`。`latency_ms` は、エフェクトが動いていれば `null` と理由(遅れはエンジンだけが知る) |
+| `PATCH /tracks/{id}/vocal` | `{enabled?, preset?, knobs?, pitch_correction?:{enabled,mode,key,scale,retune_speed_ms,correction_amount,humanize}, formant_shift?, distortion?:{enabled,type,drive_db,mix}, bitcrusher?:{enabled,bit_depth}, output_limiter?}`。書いた項目だけを、プリセット→つまみ→個別の値の順に変える。1 Undo。戻り値に `vocal`(変更後の設定)が付く |
+| `POST /tracks/{id}/vocal/apply-preset` | `{preset か chain}` → Command `apply_vocal_preset` |
+| `POST /clips/{id}/vocal/analyze` | `{wait?}` → `Job`(202)。`result = {media_id, duration_sec, voiced_ratio, key, range, note_count, notes(200件まで), reason, cached}`。素材ごとに1回だけ計算し、済んでいれば `id:null, status:"done"` をすぐ返す |
+| `GET /clips/{id}/vocal/pitch` | `{clip_id, media_id, offset, length, stretch, pitch, analysis, edit, reason}`。`analysis` は VOCAL.md の `VoiceAnalysis` で、`notes` に `id`(`n<開始フレーム>`)が付く。未解析なら `null` と `reason:"not_analyzed"` |
+| `PATCH /clips/{id}/vocal/pitch` | `{notes?:{ID: 変える項目 か null}, replace?, bypass?}` → Command `edit_vocal_pitch` |
+| `POST /clips/{id}/vocal/auto-tune` | `{note_ids?, key?, scale?, amount?, vibrato?, drift?, snap?}` → `auto_tune_clip`。未解析なら `409 not_analyzed` |
+| `POST /clips/{id}/vocal/harmony` `…/double` | `{voices:[…], group?, copy_effects?}` / `{spread?, detune?, delay_ms?, level_db?, group?, copy_effects?}`。そのクリップだけを写す(201) |
+| `POST /clips/{id}/vocal/render` | `{source:"dry"\|"tuned"\|"processed", start_tick?, end_tick?, new_track?, wait?}` → `Job`(202)。`result = {media_id, name, source, frames, duration_sec, start_tick}`、`new_track` なら `track_id, clip_id, revision, transaction_id` も。トラックの音量・パン・センドとマスターは通さない。`processed` だけ、終わりに余韻が付く |
+| `GET\|POST /vocal/presets` | 一覧(内蔵+自作) / 保存 `{name, description?, chain \| track_id \| clip_id \| copy_from のどれか1つ}`。戻り値の `skipped` は、ボーカル系でないため入れなかったエフェクト |
+| `GET\|PATCH\|DELETE /vocal/presets/{id}`、`POST …/duplicate` | `{id, name, name_ja, description_ja, builtin, chain:[{type,mix,params}]}`。内蔵は変更・削除できない |
+| `GET /vocal/presets/{id}/export`、`POST /vocal/presets/import` | `{format:"djtk-vocal-preset", version:1, name, description, chain}`。知らない種類・項目や範囲外の値は `422` と理由 |
+
+Command: `set_vocal_mode` `apply_vocal_preset` `set_vocal_knob` `set_vocal_effect` `edit_vocal_pitch` `split_vocal_note` `join_vocal_notes` `auto_tune_clip` `create_harmony` `create_double` `comp_takes`。引数は `GET /commands/schema`。
+- `set_vocal_effect` `{track_id か clip_id, type, params?, mix?, bypass?, add?:true}`: 種類で指定して直し、無ければ標準の順の場所に足す。
+- 音程の編集が入ったクリップを `join_clips` で新しい素材にまとめる時や、`normalize_clips` で測る時は、エンジンで描いた音を使う。まとめた後のクリップには、直した音がそのまま入る。
+- 自作のプリセットは `/presets` の `kind:"vocal"` と同じ保存場所にある。
+
 ## Tutorial (31章)
 | | |
 |---|---|
-| `GET /tutorial/materials` | `{materials:{five,clicks,tone,silence,hit,take: {media_id,name,frames,…}}}`。`five` は5音の正解位置 `sounds`、休み `rest`、雑音 `noise`、5分割になるしきい値の実測範囲 `threshold_range` を持つ |
+| `GET /tutorial/materials` | `{materials:{five,clicks,tone,silence,hit,take,voice_female,voice_male: {media_id,name,frames,…}}}`。`five` は5音の正解位置 `sounds`、休み `rest`、雑音 `noise`、5分割になるしきい値の実測範囲 `threshold_range` を持つ。`voice_female` `voice_male`(人の歌)は `bpm` `key` `scale` `first_beat`(1拍目のフレーム) `bars` `voice`(歌っている範囲) `credit`(表示が必要なクレジット)を持つ |
 | `GET /tutorial/video` | 練習動画(WebM、音声2本) |
 | `POST /tutorial/projects` | `{lesson:"01"〜"12", version}` → `{id, lesson, refs, materials}`。準備済みの練習プロジェクトを作る。履歴は空から始まる |
 | `GET /tutorial/projects` | 練習プロジェクトの一覧 |
@@ -168,7 +194,7 @@ PATCH の op: `update`(`slices:[{id, start_frame?, end_frame?, name?, gain_db?, 
 `GET /projects` の各行と `GET /projects/{id}` の `practice` は、練習用ならレッスン番号(講座は `c01` など、作曲講座は `compose`)。`GET /media` は練習素材を除く(`?practice=true` で含める)。
 
 ## Preset / Chat
-`GET /presets?kind`、`POST /presets` `{kind:"effect:<type>"\|"synth"\|"sampler"\|"slicer", name, data}`、`DELETE /presets/{id}`。
+`GET /presets?kind`、`POST /presets` `{kind:"effect:<type>"\|"synth"\|"sampler"\|"slicer"\|"vocal", name, data}`、`DELETE /presets/{id}`。
 `GET /projects/{id}/chat` → `{messages:[{id,role,text,data,created_at}]}`、`POST` `{text, context:{track_id?,clip_id?,range?}}` → 追加された messages。モデルが考えの要約を返した時は、返事の `data.thinking`(文字列、2万文字まで)に残る。
 AIの編集案は `data.proposal = {commands, preview:{results,changes,error?}, status:"pending"\|"applied"\|"rejected"\|"undone", transaction_id}`。
 歌声の案は `commands:[]` と `vocal:{style_id, voice, mute_source, clips:[{clip_id,name,start,notes,without_lyric,overlapped,lowest_pitch,highest_pitch}]}` を持つ。`apply` と `rerun` は裏で作り、応答に `job` が付く。その間は `status:"running"` と `job_id`、終わると `applied` と `result:{replaced,credit}`、失敗すると元の状態と `error`。

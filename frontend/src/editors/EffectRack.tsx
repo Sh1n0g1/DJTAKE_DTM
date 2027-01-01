@@ -1,4 +1,4 @@
-import { spec, withDefaults, type Effect, type ParamValue } from '@engine';
+import { spec, withDefaults, type Effect, type ParamDef, type ParamValue } from '@engine';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
 import { audio } from '../audio/engine.ts';
@@ -8,6 +8,9 @@ import { t, useT } from '../i18n.ts';
 import { cmd, exec, useProject } from '../stores/project.ts';
 import { fail, toast, useUI } from '../stores/ui.ts';
 import './en.ts';
+import { GROUPED, groupsOf, NOTE_KEYS, optionName, OPTIONS } from '../vocal/names.ts';
+import '../vocal/en.ts';
+import { TranceGateEditor } from './TranceGate.tsx';
 import { EQ_TYPES, fx, responseDb, xf } from './eq.ts';
 
 const NONE: Record<string, Effect> = {};
@@ -17,7 +20,9 @@ export const sortedFx = (e: Record<string, Effect>) => Object.entries(e).sort((a
 /** 挿す先。トラックのID、またはクリップなら clip:<ID> (エンジンのチャンネル名と同じ) */
 export const clipFx = (clipId: string) => 'clip:' + clipId;
 const clipOf = (at: string) => at.startsWith('clip:') ? at.slice(5) : null;
-export const addFxMenu = (...at: string[]): MenuItem[] => Object.keys(spec.effects).map(type => ({ label: fxLabel(type), onClick: () => void exec(at.map(a => cmd('add_effect', { ...(clipOf(a) ? { clip_id: clipOf(a) } : { track_id: a }), type })), `${fxLabel(type)}を追加`) }));
+const addItem = (type: string, at: string[]): MenuItem => ({ label: fxLabel(type), onClick: () => void exec(at.map(a => cmd('add_effect', { ...(clipOf(a) ? { clip_id: clipOf(a) } : { track_id: a }), type })), `${fxLabel(type)}を追加`) });
+/** ボーカル用は数が多いので、一番上の「ボーカル」にまとめる */
+export const addFxMenu = (...at: string[]): MenuItem[] => { const all = Object.keys(spec.effects), vox = all.filter(k => spec.effects[k].group === 'vocal'); return [{ label: t('ボーカル'), sub: vox.map(k => addItem(k, at)) }, SEP, ...all.filter(k => !vox.includes(k)).map(k => addItem(k, at))]; };
 export function fxMenu(id: string, e: Effect, index: number, count: number): MenuItem[] {
   const up = (p: object, label: string) => () => void exec(cmd('update_effect', { effect_id: id, ...p }), label);
   return [{ label: t('バイパス'), checked: e.bypass, onClick: up({ bypass: !e.bypass }, 'エフェクトのバイパス') }, { label: t('上へ'), disabled: index === 0, onClick: up({ index: index - 1 }, 'エフェクトの並べ替え') }, { label: t('下へ'), disabled: index >= count - 1, onClick: up({ index: index + 1 }, 'エフェクトの並べ替え') }, SEP, { label: t('削除'), danger: true, onClick: () => void exec(cmd('remove_effect', { effect_id: id }), 'エフェクトを削除') }];
@@ -59,14 +64,24 @@ function PresetBar({ id, e }: { id: string; e: Effect }) {
     : <><button className="btn flex-1" onClick={ev => openMenu(ev, items())}>{T('プリセット')} ▾</button><button className="btn" onClick={() => setNaming(true)}>{T('保存')}</button></>}</div>;
 }
 
+/** 「自分で選ぶ」の音階。鍵盤の形で、使う音を選ぶ */
+function ScaleKeys({ p, set }: { p: Record<string, ParamValue>; set: (k: string, v: ParamValue) => void }) {
+  const T = useT(), none = NOTE_KEYS.every(k => p[k] === false);
+  return <div className="flex flex-col gap-0.5"><span className="lbl">{T('使う音')}</span><div className="flex gap-px" role="group" aria-label={T('使う音')}>{NOTE_KEYS.map((k, i) => { const on = p[k] !== false, black = spec.keys[i].length > 1; return <button key={k} aria-pressed={on} aria-label={spec.keys[i]} title={`${spec.keys[i]}: ${on ? T('使う') : T('使わない')}`} className={`w-[22px] flex flex-col justify-end items-center text-[10px] rounded-b-[2px] border ${black ? 'h-7' : 'h-10'} ${on ? 'bg-accent text-app border-accent' : black ? 'bg-app text-dim border-grid' : 'bg-bar text-dim border-grid'}`} onClick={() => set(k, !on)}><span>{on ? '●' : ''}</span>{spec.keys[i]}</button>; })}</div>{none && <span className="text-warn">{T('1つも選んでいない時は、全部の音を使います')}</span>}</div>;
+}
 export function EffectEditor({ trackId, id, e }: { trackId: string; id: string; e: Effect }) {
   const defs = spec.effects[e.type].params, p = withDefaults(defs, e.params), auto = useProject(s => s.doc!.tracks[trackId]?.automation);
   const set = (k: string, v: ParamValue) => void exec(cmd('update_effect', { effect_id: id, params: { [k]: v } }), `${fxLabel(e.type)}: ${useUI.getState().lang === 'ja' ? defs[k].label_ja : defs[k].label}`);
+  const vocal = spec.effects[e.type].group === 'vocal', automated = Object.keys(defs).filter(k => auto?.[`fx:${id}:${k}`]?.length), groups = GROUPED.includes(e.type) ? groupsOf(e.type, e.params, automated) : [{ keys: Object.keys(defs).filter(k => !defs[k].only || defs[k].only === (clipOf(trackId) ? 'clip' : 'track')) } as ReturnType<typeof groupsOf>[number]];
+  const cell = (k: string, d: ParamDef, voice?: number) => <div key={k} className={auto?.[`fx:${id}:${k}`] ? 'outline outline-1 outline-warn rounded-[3px]' : ''} title={auto?.[`fx:${id}:${k}`] ? t('オートメーションあり: 再生中はカーブの値が優先されます') : undefined}><Param def={voice ? { ...d, label: d.label.replace(/^(Voice |V)\d+ /, ''), label_ja: d.label_ja.replace(/^声\d+ /, '') } : d} value={p[k]} onChange={v => set(k, v)} onLive={v => audio.live(trackId, `fx:${id}:${k}`, v)} names={vocal ? o => OPTIONS[o] ? t(optionName(k, o)) : o : undefined} /></div>;
+  const mix = <Knob def={MIX} value={e.mix} onChange={v => void exec(cmd('update_effect', { effect_id: id, mix: v }), 'Wet/Dry')} onLive={v => audio.live(trackId, `fx:${id}:mix`, v)} />;
   return <div className="p-1.5 flex flex-col gap-1.5 bg-app/40">
     <PresetBar id={id} e={e} />
     {EQ_TYPES.includes(e.type) && <EqCurve trackId={trackId} id={id} e={e} />}
-    <div className="flex flex-wrap gap-x-1 gap-y-1.5">{Object.entries(defs).filter(([, d]) => !d.only || d.only === (clipOf(trackId) ? 'clip' : 'track')).map(([k, d]) => <div key={k} className={auto?.[`fx:${id}:${k}`] ? 'outline outline-1 outline-warn rounded-[3px]' : ''} title={auto?.[`fx:${id}:${k}`] ? t('オートメーションあり: 再生中はカーブの値が優先されます') : undefined}><Param def={d} value={p[k]} onChange={v => set(k, v)} onLive={v => audio.live(trackId, `fx:${id}:${k}`, v)} /></div>)}
-      <Knob def={MIX} value={e.mix} onChange={v => void exec(cmd('update_effect', { effect_id: id, mix: v }), 'Wet/Dry')} onLive={v => audio.live(trackId, `fx:${id}:mix`, v)} /></div>
+    {e.type === 'trance_gate' ? <TranceGateEditor trackId={trackId} id={id} e={e} /> : groups.map((g, i) => { const n = g.voice, on = n !== undefined && !!p[`v${n}_on`]; return <div key={i} role={n ? 'group' : undefined} aria-label={n ? `${t('声')}${n}` : undefined} className={n ? 'border-t border-grid pt-1 flex flex-col gap-1' : 'flex flex-col gap-1.5'}>
+      {n && <button className={'btn !h-5 self-start ' + (on ? 'on' : '')} aria-pressed={on} onClick={() => set(`v${n}_on`, !on)}>{t('声')}{n}: {on ? t('オン') : t('オフ')}</button>}
+      {g.keys.length > 0 && <div className="flex flex-wrap gap-x-1 gap-y-1.5">{g.keys.map(k => cell(k, defs[k], n))}{!n && mix}</div>}
+      {g.notes && <ScaleKeys p={p} set={set} />}</div>; })}
   </div>;
 }
 
