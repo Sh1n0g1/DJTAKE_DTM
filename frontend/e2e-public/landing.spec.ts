@@ -10,7 +10,7 @@ test('ログイン前のページ: 数が定義と合い、動画は押した時
   let referer = ''; await page.route('https://www.youtube-nocookie.com/**', r => { referer = r.request().headers().referer ?? ''; return r.fulfill({ contentType: 'text/html', body: '<p>player</p>' }); });
   await page.goto('/'); await expect(page).toHaveTitle(/^DJTK17-DTM \| /); await expect(page.getByRole('heading', { level: 1 })).toHaveText('音楽を、もっと自由に。'); await expect(login(page)).toBeInViewport({ ratio: 1 }); await expect(page.getByRole('link', { name: 'デモを見る' })).toBeInViewport({ ratio: 1 });
   expect(await page.locator('meta[name=description]').getAttribute('content')).toContain('64種類'); for (const f of ['/ogp.jpg', '/icon.svg', '/logo.png']) expect((await page.request.get(f)).headers()['content-type']).toContain('image');
-  for (const x of ['64種類の音源', '35種類のエフェクト', '18本のチュートリアル']) await expect(page.locator('.lp-bento')).toContainText(x);
+  for (const x of ['64種類の音源', '36種類のエフェクト', '18本のチュートリアル']) await expect(page.locator('.lp-bento')).toContainText(x);
   expect(await page.locator('main > section').evaluateAll(es => es.map(e => e.getAttribute('aria-labelledby') ?? e.id))).toEqual(['top', 'demo', 'features', 'faq', 'start']); await expect(page.locator('.lp-files')).toContainText('.mp4');
   // キーボード: スペースでスクロールでき、Enterでリンクを押せる
   const top = () => page.locator('.lp').evaluate(e => e.scrollTop); await page.locator('h1').click(); await page.keyboard.press('Space'); await expect.poll(top).toBeGreaterThan(100);
