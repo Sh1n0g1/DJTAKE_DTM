@@ -153,6 +153,87 @@ def test_warp_picture(client, upload):
         for o in video.SIZES:
             for style in ("circle", "bars", "clips"):
                 a, b = (video.Scene(o, style, "曲", "", [], video.sample_motion(240), 240, lanes=video.clip_lanes(doc, 0, 8, m), move=v) for m, v in ((moves, all_), ({}, None)))
-                assert a.frame(60).tobytes() == b.frame(60).tobytes() and a.frame(110).tobytes() != b.frame(110).tobytes() and a.frame(110).tobytes() == a.frame(110).tobytes()
+                assert a.frame(15).tobytes() == b.frame(15).tobytes() and a.frame(110).tobytes() != b.frame(110).tobytes() and a.frame(110).tobytes() == a.frame(110).tobytes()
                 if fx[0] == "tape_stop" and style != "clips":
                     tall = [np.count_nonzero((np.asarray(s._sway(s._draw_circle(119) if style == "circle" else s._draw_bars(119), 119 / 30, 119)[0]) > 120).any(1)) for s in (a, b)]; assert tall[0] < tall[1] * .2
+
+
+def test_warp_follows_midi_bend(client, tmp_path):
+    """ピアノロールに描いたピッチベンドでも動き、書き出した音の高さと合う。クリップの外や最初の点の前では動かない。"""
+    import soundfile as sf
+    from app.services import render, video
+    pid = new(client); run(client, pid, ("create_track", {"type": "instrument", "id": "L", "instrument": {"type": "synth", "params": {"osc1_wave": "sine", "filter_type": "off", "sustain": 1}}}), *[("create_midi_clip", {"id": i, "track_id": "L", "start": k * 7680, "length": 7680, "notes": [{"pitch": 69, "start": 0, "duration": 7680}]}) for k, i in enumerate(("m1", "m2"))],
+        ("set_cc", {"clip_id": "m1", "controller": "bend", "points": [{"tick": 1920, "value": 0}, {"tick": 3840, "value": -12}, {"tick": 5760, "value": 5}]}))
+    doc, moves, all_ = survey(client, pid); w = moves["m1"]; assert list(moves) == ["m1"] and [round(w.at(t)[2], 1) for t in (.5, 1.5, 2, 3.5, 4.1)] == [0, -6, -12, 5, 0] and abs(all_.at(2)[2] + 12) < .01
+    out = tmp_path / "x.wav"; render.render_docs(doc, [{"path": str(out)}], 0, 48000 * 4, 0, lambda *_: None, None); x = sf.read(out)[0].mean(1)
+    for t in (.5, 1.5, 2.5, 3.5): i = round(t * 48000); hz = np.abs(np.fft.rfft(x[i - 2048:i + 2048] * np.hanning(4096), 1 << 17)).argmax() * 48000 / (1 << 17); assert abs(12 * np.log2(hz / 440) - w.at(t)[2]) < .5, (t, hz)
+    sc = video.Scene("landscape", "clips", "", "", [], video.sample_motion(240), 240, lanes=video.clip_lanes(doc, 0, 8, moves), move=all_); p = sc.lanes[0].parts[0]; dy = sc._curl(p, 2, 100); assert dy[sc.head] == 70 and dy[0] >= 0 and sc._curl(p, .5, 100) is None
+
+
+def test_only_notes_bend():
+    """ピッチベンドで動くのは中の音符だけ。クリップの枠はその場に残る。"""
+    from app.services import video, warp
+    flat = np.ones(1200); a = []
+    for semi in (0, -12):
+        part = video.Part(0, 8, "", np.array((90, 200, 255.), np.float32), notes=np.array([[0, 8, 60]]), warp=warp.Warp(flat, flat * 0, flat * semi)); sc = video.Scene("landscape", "clips", "", "", [], video.sample_motion(240), 240, lanes=[video.Lane([part], [(0, 8)], 55, 65)]); x = np.asarray(sc._draw_clips(4)[0])[:, sc.head + 60]; _, _, y, n = sc._rows(4)[0]; a.append((x, y, n))
+    (x0, y, n), (x1, *_) = a; edge = lambda x: np.flatnonzero(x[y:y + 2] > 200).tolist(); bar = lambda x: np.flatnonzero(x[y + 4:] > 200).mean(); assert edge(x0) == edge(x1) != [] and bar(x1) - bar(x0) > n * .5 and (x1[y + 4:y + 20] == x0[y + 4:y + 20]).all()
+
+
+def test_stopped_clip_falls(client, upload):
+    """テープストップで止まったクリップは、画面の下へ落ちて見えなくなり、動き出すと元の場所に戻る。"""
+    from app.services import video
+    lit = lambda sc, t: int(np.count_nonzero(np.asarray(sc._draw_clips(t)[0])[:, sc.head + 10:sc.head + 60] > 40)); low = lambda sc, t: float(np.nonzero(np.asarray(sc._draw_clips(t)[0])[:, sc.head - 60:sc.head - 10] > 40)[0].mean())
+    pid = moving(client, upload, ("tape_stop", {"length": "1/2"})); doc, moves, all_ = survey(client, pid); scene = lambda: video.Scene("landscape", "clips", "", "", [], video.sample_motion(240), 240, lanes=video.clip_lanes(doc, 0, 8, moves), move=all_)
+    sc = scene(); p = sc.lanes[0].parts[0]; assert p.rests == [(4, float("inf"))] and p.back == [] and low(sc, 3.9) > low(sc, 2.5) + 10 and sc._drop(p, 4.3, 100, 0).min() > 100 and sc._drop(p, 2.5, 100, 0) is None
+    pid = moving(client, upload); run(client, pid, ("add_effect", {"track_id": "A", "type": "tape_stop", "id": "ts", "params": {"length": "1/4"}}), ("set_automation", {"track_id": "A", "param": "fx:ts:stop", "points": [{"tick": 1919, "value": 0}, {"tick": 1920, "value": 1}, {"tick": 5760, "value": 1}, {"tick": 5761, "value": 0}]}))
+    doc, moves, all_ = survey(client, pid); sc = scene(); p = sc.lanes[0].parts[0]; assert len(p.rests) == len(p.back) == 1 and abs(p.rests[0][0] - 1.5) < .02 and abs(p.back[0] - 3) < .02
+    assert lit(sc, 2.7) == 0 and lit(sc, 3.5) > 1000 and abs(low(sc, 3.9) - low(sc, .95)) < 2
+
+
+def looks(client, pid, e=8):
+    from app.services import video, warp
+    doc = client.get(f"{V}/projects/{pid}").json()["document"]; return doc, warp.looks(doc, 0, e, video.heard(doc))
+
+
+def test_look_matches_sound(client, upload, tmp_path):
+    """ゲートの開閉とスタッターのくり返しが、書き出した音と同じ時刻に起きる。"""
+    import soundfile as sf
+    from app.services import render
+    def sound(doc): out = tmp_path / "x.wav"; render.render_docs(doc, [{"path": str(out)}], 0, 48000 * 4, 0, lambda *_: None, None); return sf.read(out)[0].mean(1)
+    level = lambda x, t: float(np.sqrt(np.mean(x[round(t * 48000) - 240:round(t * 48000) + 240] ** 2)))
+    for kind, p in (("trance_gate", {"rate": "1/8", "pattern": "1,0,1,1,0,1,0,1", "steps": "8", "gate_length": .7}), ("trance_gate", {"rate": "1/8", "swing": .4, "offset": 3, "pattern": "1,0.4,0", "depth": .9}), ("trance_gate", {"sync": False, "frequency": 3}), ("rhythm_gate", {"rate": "1/8", "pattern": "tresillo"}), ("rhythm_gate", {"rate": "1/4", "pattern": "build"})):
+        doc, _ = looks(client, moving(client, upload)); dry = level(sound(doc), 1); pid = moving(client, upload, (kind, p)); doc, L = looks(client, pid); x = sound(doc); g = L["c1"].gate; near = lambda i: g[i - 3:i + 4]
+        at = [i for i in range(20, 460) if np.ptp(near(i)) < .01]; assert len(at) > 100 and len({round(g[i], 1) for i in at}) >= 2
+        for i in at[::7]: assert abs(level(x, (i + .5) / 120) / dry - g[i]) < .08, (kind, p, i / 120, level(x, (i + .5) / 120) / dry, g[i])
+    # だんだん高くなる音を使うと、音の高さから、いつの音が鳴っているかが分かる
+    t = np.arange(48000 * 4) / 48000; m = upload(np.sin(2 * np.pi * (300 * t + 100 * t * t)).astype(np.float32) * .4)
+    for p in ({"at_end": True, "rate": "1/4", "length": "1/1", "window": "1/1"}, {"at_end": False, "rate": "1/4", "window": "1/1"}):
+        pid = new(client); run(client, pid, ("create_track", {"type": "audio", "id": "A"}), ("create_audio_clip", {"id": "c", "track_id": "A", "media_id": m["id"]}), ("add_effect", {"clip_id": "c", "type": "stutter", "params": p})); doc, L = looks(client, pid); x = sound(doc); j = L["c"].jump
+        for at in (.2, 2.2, 2.7, 3.2, 3.7): i = round(at * 48000); hz = np.abs(np.fft.rfft(x[i - 2048:i + 2048] * np.hanning(4096), 1 << 16)).argmax() * 48000 / (1 << 16); assert abs((hz - 300) / 200 - (at + j[round(at * 120)])) < .05, (p, at, hz, j[round(at * 120)])
+        assert j.min() < -.9
+
+
+def test_glitch_random():
+    """engine の rnd と同じ値になる(engineで計算した値)。"""
+    from app.services.warp import rnd
+    assert [round(rnd(*a), 9) for a in ((1, 0, 0), (1, 5, 3), (42, 1000, 9), (99, 7, 1))] == [0.190015733,0.855885764,0.978050152,0.609561489]
+
+
+def test_looks_collect(client, upload):
+    """トラック・Master・センド先の分も、クリップの見え方に入る。切ってあるものは入らない。"""
+    pid = moving(client, upload, ("lowpass", {"freq": 400}), ("reverse", {"sync": "1/4"})); assert looks(client, pid)[1]["c1"].low[10] > .7 and "c2" not in looks(client, pid)[1] and looks(client, pid)[1]["c1"].scroll.min() < -.9
+    pid = moving(client, upload); assert looks(client, pid)[1] == {}
+    run(client, pid, ("create_track", {"type": "fx", "id": "F", "name": "space"}), ("add_effect", {"track_id": "F", "type": "reverb", "id": "rv"}), ("add_effect", {"track_id": "F", "type": "delay", "id": "dl", "params": {"sync": "1/4"}}), ("add_send", {"track_id": "A", "target": "F", "level_db": -6}), ("add_effect", {"track_id": "A", "type": "highpass", "params": {"freq": 2000}}))
+    L = looks(client, pid)[1]; assert set(L) == {"c1", "c2"} and len(L["c1"].room) == 1 and L["c1"].echo[0][0] == .5 and abs(L["c1"].echo[0][2][0] - .5) < .01 and L["c1"].high.max() > .5
+    run(client, pid, ("update_effect", {"effect_id": "rv", "bypass": True})); assert not looks(client, pid)[1]["c1"].room
+
+
+def test_look_picture(client, upload):
+    """それぞれのエフェクトで絵が変わり、時刻だけで決まる。効いていない時刻では元のまま。"""
+    from app.services import video
+    for fx in (("stutter", {"at_end": True, "window": "1/1", "length": "1/2"}), ("trance_gate", {"rate": "1/8"}), ("rhythm_gate", {}), ("glitch", {"chance": 1}), ("reverse", {"sync": "1/4"}), ("lowpass", {"freq": 300}), ("highpass", {"freq": 3000}), ("delay", {"sync": "1/8"}), ("reverb", {})):
+        pid = moving(client, upload, fx); doc, L = looks(client, pid)
+        for o in video.SIZES:
+            a, b = (video.Scene(o, "clips", "", "", [], video.sample_motion(240), 240, lanes=video.clip_lanes(doc, 0, 8, None, x)) for x in (L, None)); k = 10 if fx[0] == "reverse" else 113; f = a.frame(k).tobytes()
+            assert f != b.frame(k).tobytes() and f == a.frame(k).tobytes() and a.frame(190).tobytes() == b.frame(190).tobytes(), fx
+            if fx[0] == "stutter": assert a.frame(15).tobytes() == b.frame(15).tobytes()

@@ -6,7 +6,7 @@
 
 ## 守ること
 - 音を作る処理は `engine/`(TypeScript)だけに置く。ブラウザのAudioWorkletと書き出し用CLIが同じコードを使い、「再生=書き出し」を保つ。例外は歌声(`services/vocal.py`)で、外部エンジンの結果を素材として取り込む。
-- 動画の絵は `backend/app/services/video.py` だけで描く。音は `render.render_docs`(engine)のものをそのまま使い、画面の見本も同じコードで1枚描く。テープストップとピッチベンドの動きは `services/warp.py` が計算する。engineの式を変えたら、ここも合わせる。
+- 動画の絵は `backend/app/services/video.py` だけで描く。音は `render.render_docs`(engine)のものをそのまま使い、画面の見本も同じコードで1枚描く。テープストップ・ピッチベンドの動きと、スタッター・グリッチ・リバース・ゲート・フィルター・ディレイ・リバーブの見え方は `services/warp.py` が計算する。engineの式を変えたら、ここも合わせる。
 - 編集は必ずCommand(`backend/app/services/commands.py`)を通す。GUI・REST・MCP・AIチャットで別経路を作らない。
 - エフェクト/シンセ/サンプラー/スライサーの定義は `shared/gen_spec.py`、音源パックは `shared/gen_instruments.py`、講座の音と試聴版は `shared/gen_course.py`(作曲講座は `shared/gen_compose.py`、エフェクト講座の曲は `shared/gen_effects.py`)を直して再生成する。JSONを手で編集しない。
 - エフェクト付きのクリップは、エンジンでは `clip:<ID>` という専用のチャンネル(`engine.ts` の `lane`)を通る。クリップを作る・写す処理を足す時は、`effects` に新しいIDを振る(`_fresh_fx`)。

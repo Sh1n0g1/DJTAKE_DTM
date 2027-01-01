@@ -186,6 +186,7 @@ OPEN, SHUT = .12, .27                  # 段が、鳴る何秒前から開き、
 SMALL, WAIT = .44, .72                 # 待っている間に縮める割合(縦)と、そのうち普段から縮めておく分。残りは届く直前の「ため」
 SWING, DECAY, REACH = .13, .14, 170    # 行き過ぎの頂点までの秒数、弾みの減り方(秒)、横に伸び縮みする量(px)
 GONE, BURST = .23, .42                 # 抜けるクリップが消えるまでと、光の粒が消えるまでの秒数
+FALL = .75                             # テープストップで止まったクリップが、下へ落ちきるまでの秒数
 
 
 def _ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
@@ -194,6 +195,9 @@ def _ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
 def pop(u: float) -> float:
     """届いてからの秒数uでの大きさのずれ。-1が一番小さく、0が元の大きさ、+は行き過ぎ。"""
     return -WAIT - (1 - WAIT) * _ease((u + .1) / .1) if u < 0 else -math.exp(-u / DECAY) * math.cos(math.pi * u / SWING)
+
+
+def _sag(semi): """音程のずれ(半音)で、段の高さの何倍ずらすか。"""; return np.minimum(1.5, semi / 12) ** .55 * .7
 
 
 def leave(u: float) -> float:
@@ -212,6 +216,9 @@ class Part:
     force: float = 1.0                              # 光の強さ。細かく切り替わる時と、一度にたくさん出る時は弱める
     sparks: np.ndarray | None = None                # 光の粒 [粒, (向き, 飛ぶ距離, 大きさ)]
     warp: "warp.Warp | None" = None                 # テープストップとピッチベンドの動き
+    look: "warp.Look | None" = None                  # スタッターやフィルターなどの見え方
+    rests: list[tuple[float, float]] = field(default_factory=list)      # 止まっている間の(始まり, 終わり)。この間に下へ落ちる
+    back: list[float] = field(default_factory=list)                     # 止まった所から動き出す時刻
 
 
 @dataclass
@@ -235,7 +242,7 @@ def heard(doc: dict) -> set[str]:
     return out
 
 
-def clip_lanes(doc: dict, start: float, end: float, moves: dict | None = None) -> list[Lane]:
+def clip_lanes(doc: dict, start: float, end: float, moves: dict | None = None, looks: dict | None = None) -> list[Lane]:
     """範囲(秒)の中で鳴るクリップを、画面と同じトラック順の段に分ける。同じトラックで重なるものは段を増やす。"""
     tm = TempoMap(doc["tempo_map"]); T = doc["tracks"]; on = heard(doc); amps: dict = {}; by: dict = {}
     def wave(mid):
@@ -247,7 +254,7 @@ def clip_lanes(doc: dict, start: float, end: float, moves: dict | None = None) -
         if c["muted"] or c["track_id"] not in on: continue
         a = tm.to_sec(c["start"]) - start; b = tm.to_sec(clip_end(c, tm)) - start
         if b <= 0 or a >= end - start or b <= a: continue
-        t = T[c["track_id"]]; p = Part(a, b, clean(c["name"] or t["name"]), np.array(_rgb(c.get("color") or t["color"]), np.float32), warp=(moves or {}).get(cid))
+        t = T[c["track_id"]]; p = Part(a, b, clean(c["name"] or t["name"]), np.array(_rgb(c.get("color") or t["color"]), np.float32), warp=(moves or {}).get(cid), look=(looks or {}).get(cid))
         if c["type"] == "midi":
             p.notes = np.array(sorted((tm.to_sec(c["start"] + n["start"]) - start, min(b, tm.to_sec(c["start"] + n["start"] + n["duration"]) - start), n["pitch"]) for n in c["notes"].values() if 0 <= n["start"] < c["length"]), np.float64).reshape(-1, 3)
         elif (w := wave(c["media_id"])) is not None:
@@ -340,7 +347,7 @@ class Scene:
 
     def _pose(self, t):
         """時刻tのエコライザーの(横の倍率, 縦の倍率, 下へずらす量)。止まると一本の線につぶれ、戻る時は弾む。音程が落ちると沈んでつぶれ、上がると細く伸びる。"""
-        rate, _, bend = self.move.at(t); z = float(np.sign(bend)) * min(1, abs(bend) / 12) ** .8; sx, sy, dy = (1 - .16 * z, 1 + .04 * z, -.045 * z) if z > 0 else (1 - .05 * z, 1 + .3 * z, -.07 * z); sy *= 1 - .96 * (1 - rate) ** 1.5
+        rate, _, bend = self.move.at(t); z = float(np.sign(bend)) * min(1, abs(bend) / 12) ** .55; sx, sy, dy = (1 - .16 * z, 1 + .04 * z, -.045 * z) if z > 0 else (1 - .05 * z, 1 + .3 * z, -.07 * z); sy *= 1 - .96 * (1 - rate) ** 1.5
         u, hit = next(((t - at, v) for at, v in reversed(self.back) if 0 <= t - at < .9), (0, 0)); return sx * (1 + .03 * (1 - rate)), sy * (1 - .9 * hit * math.exp(-u / .14) * math.cos(math.pi * u / .13)), dy
 
     def _sway(self, a, t, i):
@@ -390,12 +397,33 @@ class Scene:
     # 鳴っているクリップ。右から左へ流れ、縦線の所がいまの音。縦線に届くと、ポンと飛び出して弾む。数が増えるほど1段を低くして、全部を枠に収める
     def _clips(self):
         w, h = self.box[2] - self.box[0], self.box[3] - self.box[1]; self.pps = 360 if self.tall else 480; self.head = round(w * .4); self.top = 190 if self.tall else 150; x = np.arange(w, dtype=np.float32); self.side = np.clip(np.minimum(x, w - 1 - x) / (w * .07), 0, 1)[None, :]; self._name: dict = {}
+        for x in self.lanes:
+            for p in x.parts:
+                if p.warp and p.warp.at(p.b - 1 / warp.RATE)[0] < .25: x.spans.append((p.b - .01, p.b + FALL - SHUT + .04))      # 落ちきるまで段を閉じない
         ps = [(p, q) for x in self.lanes for q, p in zip([None, *x.parts], x.parts)]
         when = np.array([(p.a, p.b) for p, _ in ps]).reshape(-1, 2)
         for k, (p, q) in enumerate(ps):
             def late(at): same = np.flatnonzero(np.abs(when[:, at] - when[k, at]) < .02); return int(np.searchsorted(same, k)) * min(.012, (.11, .05)[at] / max(1, len(same) - 1))
             g = np.random.default_rng(k + 11); n = 12; p.late = (late(0), late(1)); p.force = (min(1, (p.a - q.a) / .6) if q else 1.0) * min(1, 6 / np.count_nonzero(np.abs(when[:, 0] - p.a) < .02)) ** .6
+            self._stops(p)
             p.sparks = np.stack([(np.arange(n) + g.uniform(-.35, .35, n)) * 2 * np.pi / n, g.uniform(.6, 1.25, n), g.uniform(3.5, 7.5, n)], 1)
+
+    def _stops(self, p):
+        """テープストップで止まる時と、動き出す時を調べておく。"""
+        p.rests, p.back = [], []
+        if p.warp is None: return
+        k0, k1 = max(0, math.ceil(p.a * warp.RATE)), max(0, math.ceil(p.b * warp.RATE - 1e-6)); v = p.warp.speed[k0:k1]
+        if not len(v) or v.min() >= 1: return
+        e = np.flatnonzero(np.diff(np.concatenate([[0], v <= 0, [0]]).astype(int))); p.rests = [((k0 + a) / warp.RATE, math.inf if b == len(v) else (k0 + b) / warp.RATE) for a, b in zip(e[::2], e[1::2])]
+        if v[-1] < .25 and not (p.rests and p.rests[-1][1] == math.inf): p.rests.append((p.b, math.inf))      # クリップの終わりでちょうど止まる
+        p.back = [(k0 + k + 1) / warp.RATE for k in np.flatnonzero(np.diff(v) > .3)]
+
+    def _drop(self, p, t, n, turn):
+        """テープストップで、クリップを下へずらす量(列ごと)。減速の間は傾いて沈み、止まると落ちる。turnは上からの段の番号で、少しずつ遅らせる。"""
+        if p.warp is None or t < p.a: return None
+        stop = next((a for a, b in p.rests if a <= t < b), None); drain = 1 - p.warp.at(min(t, p.b - 1 / warp.RATE))[0]; u = max(0, t - stop - turn * .025) if stop is not None else 0
+        if not drain: return None
+        x = np.arange(self.box[2] - self.box[0]) - self.head; return np.round(drain ** 2 * .3 * n + x * (.035 * drain ** 2 + .16 * u) + 3.4 * (self.box[3] - self.box[1]) * u * u).astype(int)
 
     def _rows(self, t):
         """いま出す段と、その上端・高さ。"""
@@ -420,14 +448,14 @@ class Scene:
         for ang, far, big in p.sparks: put(self.head + math.cos(ang) * far * size * 1.5 * go, min(max(y + math.sin(ang) * far * size * .8 * go + 60 * u * u, 10), h - 11), big * left ** .6, 0, 255 * min(1, left * 1.8) * p.force)
 
     def _curl(self, p, t, n):
-        """音程が曲がった分だけ、クリップを上下にずらす量(列ごと)。縦線より左には、曲がった跡が残る。"""
+        """音程が曲がった分だけ、中の音符や波形を上下にずらす量(列ごと)。小さな曲がりも見えるように、小さいほど大きめに見せる。縦線より左には、曲がった跡が残る。"""
         if p.warp is None or t < p.a or not p.warp.bend.any(): return None
-        s = p.warp.read(p.warp.bend, np.minimum(t + (np.arange(self.box[2] - self.box[0]) - self.head) / self.pps, min(t, p.b - 1 / warp.RATE))); dy = np.round(-np.sign(s) * np.minimum(1.5, np.abs(s) / 12) ** .8 * .55 * n).astype(int); return dy if dy.any() else None
+        s = p.warp.read(p.warp.bend, np.minimum(t + (np.arange(self.box[2] - self.box[0]) - self.head) / self.pps, min(t, p.b - 1 / warp.RATE))); dy = np.round(-np.sign(s) * _sag(np.abs(s)) * n).astype(int); return dy if dy.any() else None
 
-    def _clip(self, a, col, t, org, full, lane, k, y, n, p, u, e):
-        """クリップ1つ。テープストップで遅れた分は、中身だけが枠の中で遅れ、止まると縦線の所に留まる。"""
-        h, w = a.shape; now = min(t, p.b - 1 / warp.RATE); rate, lag, _ = p.warp.at(now) if p.warp and u >= 0 else (1, 0, 0); drain = 1 - rate; hue = _mix(p.color, (118, 108, 128), .85 * drain); slow = p.warp is not None and p.warp.lag.any()
-        on, out = u >= 0 and e < 0, e >= 0; q = pop(u); shrink = leave(e) if out else 1; long = max(1, min(w - self.head, (p.b - p.a) * self.pps))
+    def _clip(self, a, col, dull, t, org, full, lane, k, y, n, p, u, e, ink=None, jump=0.0, scroll=0.0):
+        """クリップ1つ。テープストップで遅れた分は、中身だけが枠の中で遅れ、止まると縦線の所に留まる。inkがあれば、音符と波形だけをそちらに描く。jumpはクリップごと、scrollは中身だけをずらす秒数。"""
+        h, w = a.shape; org += jump * self.pps; now = min(t, p.b - 1 / warp.RATE); rate, lag, _ = p.warp.at(now) if p.warp and u >= 0 else (1, 0, 0); drain = 1 - rate; hue = _mix(p.color, (118, 108, 128), .85 * drain); slow = p.warp is not None and p.warp.lag.any()
+        on, out = u >= 0 and e < 0, e >= 0; u = next((t - x for x in reversed(p.back) if 0 <= t - x), u); q = pop(u); shrink = (1 if p.rests and t >= p.rests[-1][0] else leave(e)) if out else 1; long = max(1, min(w - self.head, (p.b - p.a) * self.pps))
         sy = (1 + SMALL * q) * shrink * (1 - .3 * drain); sx = (1 + min(SMALL, REACH / long) * q) * shrink; A, B = p.a * self.pps - org, p.b * self.pps - org; pin = min(max(self.head, A), B)   # 縦線の所を動かさずに拡大する
         X = lambda s: round(pin + (s * self.pps - org - pin) * sx); x0, x1 = X(p.a), X(p.b) - 1; mid = y + n / 2; ya, yb = max(0, round(mid - n * sy / 2)), min(h, round(mid + n * sy / 2)); m = yb - ya
         if x1 <= 0 or x0 >= w or m < 2: return
@@ -437,23 +465,23 @@ class Scene:
         if p.amp is not None:
             at = ((np.arange(l, r) + .5 - pin) / sx + pin - A) / self.pps
             if slow: at = at - p.warp.read(p.warp.lag, np.minimum(p.a + at, now))
-            v = np.where(at < -.02, 0, p.amp[np.clip((p.src[0] + at * p.src[1]).astype(int), 0, len(p.amp) - 1)]); v = np.minimum(1, v / max(.05, float(p.amp.max()))); c, half = (top + bot - 1) / 2, max(.5, (bot - top) / 2); ink = np.abs(np.arange(top, bot) - c)[:, None] <= np.maximum(v * half, .6)[None, :]
+            at = at + scroll; v = np.where(at < -.02, 0, p.amp[np.clip((p.src[0] + at * p.src[1]).astype(int), 0, len(p.amp) - 1)]); v = np.minimum(1, v / max(.05, float(p.amp.max()))); c, half = (top + bot - 1) / 2, max(.5, (bot - top) / 2); off, tall = np.abs(np.arange(top, bot) - c)[:, None], np.maximum(v * half, .6)[None, :]; shape = off <= tall; rim = shape & (off > tall - max(1.5, full / 50))
             if on: hit = float(v[min(len(v) - 1, max(0, self.head - l))]) * rate
-        a[ya:yb, l:r] = int((52 + 40 * hit + 60 * flash) * f)
-        if p.amp is not None: a[top:bot, l:r][ink] = int(235 * f)
+        a[ya:yb, l:r] = int(((52 + 40 * hit if p.amp is None else 30 + 16 * hit) + 60 * flash) * f); dull[ya:yb, l:r] = False; na, nc, nd = ink or (a, col, dull); tone = _mix(hue, (255, 255, 255), .35 * flash)
+        if p.amp is not None: na[top:bot, l:r][shape] = int(200 * f); nc[top:bot, l:r][shape] = tone; nd[top:bot, l:r][shape] = True; na[top:bot, l:r][rim] = int(255 * f); nc[top:bot, l:r][rim] = _mix(hue, (255, 255, 255), .45)      # 広く塗るので光は弱め、輪郭を明るい線で見せる
         elif p.notes is not None and len(p.notes):
-            N = p.notes; j = (bot - top) / (lane.high - lane.low + 1); lo, hi = t - (pin + 2) / sx / self.pps - 1, t + (w / sx) / self.pps + 1; G = None
+            N = p.notes - np.array([scroll, scroll, 0]) if scroll else p.notes; j = (bot - top) / (lane.high - lane.low + 1); lo, hi = t + jump - (pin + 2) / sx / self.pps - 1, t + jump + (w / sx) / self.pps + 1; G = None
             if slow:
                 G = np.linspace(lo, hi, 600); F = np.maximum.accumulate(G - p.warp.read(p.warp.lag, np.clip(G, p.a, now))); lo, hi = F[0], F[-1]
             for s, end, pitch in N[(N[:, 1] > lo) & (N[:, 0] < hi)]:
-                live = on and s <= t - lag < end
+                live = on and s <= t - lag + jump < end
                 if slow:
                     s, end = np.interp((s, end), F, G)
                     if (end - s) * self.pps < 1: continue               # 止まっている間に過ぎた音
                 th = max(j, (bot - top) * .16); yy = top + round((bot - top - th) * (lane.high - pitch) / max(1, lane.high - lane.low)); xa, xb = max(l, X(s)), min(r, max(X(end) - 2, X(s) + 3)); ye = min(bot, yy + max(1, round(th) - (1 if th > 5 else 0)))
                 if xb <= xa: continue
-                a[yy:ye, xa:xb] = int((255 if live else 205) * f)
-                if live: col[yy:ye, xa:xb] = _mix(hue, (255, 255, 255), .75)
+                na[yy:ye, xa:xb] = int((255 if live else 205) * f); nc[yy:ye, xa:xb] = tone
+                if live: nc[yy:ye, xa:xb] = _mix(hue, (255, 255, 255), .75)
         if on or out: a[ya:ya + 2, l:r] = int(255 * f)                      # 鳴っているクリップの上端に線を引く
         if flash > .04:                                                    # 届いた瞬間は、縁全体が光る
             d = min(m // 3, 2 + round(4 * flash)); c = _mix(hue, (255, 255, 255), .8); v = int(255 * min(1, flash * 1.6))
@@ -462,23 +490,72 @@ class Scene:
             M = self._label_of(p.name, z); xs = max(x0 + 8 - z // 2, round(w * .05)); yt = ya + 3; M = M[:max(0, yb - yt), :max(0, r - xs)]
             if M.size: v = a[yt:yt + M.shape[0], xs:xs + M.shape[1]]; g = M > 40; col[yt:yt + M.shape[0], xs:xs + M.shape[1]][g] = INK; np.maximum(v, (M * f).astype(np.uint8), out=v)
 
+    def _veil(self, ink, p, t, y, n):
+        """音符と波形の絵に、ゲートの刻み・フィルターのこもり・ディレイとリバーブの残像を付ける。残像は別の絵で返す。"""
+        a, c, d = ink; k = p.look; h, w = a.shape; y0, y1 = max(0, y - n), min(h, y + 2 * n); raw = a[y0:y1].astype(np.float32); hue = np.asarray(p.color, np.uint8); now = min(t, p.b - 1 / warp.RATE); back = None
+        if not raw.any() or t < p.a: return None
+        if k.gate is not None:                      # 刻みの形に切り、いま閉じている間は全体も暗くする
+            cut = k.gate[np.clip(((t + (np.arange(w) - self.head) / self.pps) * warp.RATE).astype(int), 0, len(k.gate) - 1)]; i = int(now * warp.RATE); raw *= (.16 + .84 * cut)[None, :].astype(np.float32) * (.5 + .5 * float(k.gate[i:i + 3].mean() if i < len(k.gate) else 1))
+        high, low = warp.value(k.high, now), warp.value(k.low, now)
+        if high > .03: raw *= 1 - .45 * high; c[y0:y1] = _mix(c[y0:y1], (225, 235, 255), .7 * high).astype(np.uint8)
+        wet = [(x, q, warp.value(v, now)) for x, q, v in k.echo]; room = [(x, warp.value(v, now)) for x, v in k.room]
+        if any(v > .02 for *_, v in wet) or any(v > .02 for _, v in room):
+            g = np.zeros_like(raw)
+            for gap, keep, v in wet:                # こだまは、少しずつ小さく、遅れて並ぶ
+                for j in range(1, 5):
+                    x = round(gap * j * self.pps); z = min(1, v * 1.7) * .62 * max(.3, keep) ** ((j - 1) * .8); dy = round(n * .04 * j)
+                    if 0 < x < w and z > .05: m = raw[:raw.shape[0] - dy, :-x] * z; np.maximum(g[dy:, x:], m, out=g[dy:, x:])
+            for decay, v in room:                   # 響きは、後ろへにじんで消える
+                m = raw * min(.75, v * 1.5); fall = .04 ** (1 / (min(4, decay) * .3 * self.pps)); x = 1
+                while x < min(w, 1024): m[:, x:] = np.maximum(m[:, x:], m[:, :-x] * fall ** x); x *= 2
+                np.maximum(g, np.asarray(Image.fromarray(m.astype(np.uint8)).filter(ImageFilter.GaussianBlur((2, max(2, n * .05))))), out=g)
+            top = y - y0; g[:top] = 0; g[top + n:] = 0            # 残像は自分の段からはみ出さない
+            edge = min(w, max(0, round(self.head + (p.b - t) * self.pps))); g[:, edge:] *= .35; b = np.zeros_like(a); b[y0:y1] = np.minimum(125, g * (1 - .5 * low)); back = (b, np.broadcast_to(hue, c.shape), np.ones_like(d))
+        if low > .03:                               # こもるほど、ぼやけて暗くなる
+            lone = a[y0:y1] == 0; c[y0:y1][lone] = hue; raw = np.asarray(Image.fromarray(raw.astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(.1, low * n * .06))), np.float32); raw = np.minimum(255, raw * (1 + 1.3 * low)) * (1 - .5 * low); d[y0:y1] = True
+        a[y0:y1] = raw; return back
+
+    def _shake(self, body, p, t, y, n):
+        """グリッチ。横の帯ごとにずらし、色の割れた影を付ける。同じ時刻なら必ず同じ絵になる。"""
+        k = int(warp.value(p.look.glitch, min(t, p.b - 1 / warp.RATE))); a, c, d = body; h, w = a.shape; y0, y1 = max(0, y - n // 2), min(h, y + n + n // 2); g = np.random.default_rng((k, int(t * 15))); A, C = a[y0:y1].copy(), c[y0:y1].copy(); at = y0
+        while at < y1:
+            m = int(g.integers(max(2, n // 9), max(4, n // 3))); x = round(g.uniform(-.085, .085) * w) if g.uniform() < .75 else 0; z = slice(at - y0, min(y1, at + m) - y0); A[z], C[z] = np.roll(A[z], x, 1), np.roll(C[z], x, 1); at += m
+            if x > 0: A[z, :x] = 0
+            elif x < 0: A[z, x:] = 0
+        for x, tint in ((9, CYAN), (-9, MAGENTA)): m = np.roll(A, x, 1); q = (m > 150) & (A < 150); A[q] = 150; C[q] = tint
+        a[y0:y1], c[y0:y1] = A, C
+
     def _draw_clips(self, t):
-        w, h = self.box[2] - self.box[0], self.box[3] - self.box[1]; col = np.zeros((h, w, 3), np.uint8); a = np.zeros((h, w), np.uint8); org = t * self.pps - self.head; rows = self._rows(t); todo = []; full = int(sum(r[3] for r in rows) / max(1e-6, sum(r[1] for r in rows))); full -= min(10, max(2, full // 5))   # 開ききった段の高さ。名前を出すかは、全部の段で同じにする
+        w, h = self.box[2] - self.box[0], self.box[3] - self.box[1]; col = np.zeros((h, w, 3), np.uint8); a = np.zeros((h, w), np.uint8); dull = np.zeros((h, w), bool); org = t * self.pps - self.head; rows = self._rows(t); todo = []; full = int(sum(r[3] for r in rows) / max(1e-6, sum(r[1] for r in rows))); full -= min(10, max(2, full // 5))   # 開ききった段の高さ。名前を出すかは、全部の段で同じにする
         for lane, k, y, n in rows:
             n -= min(10, max(2, n // 5))
             if n < 1: continue
             for p in lane.parts:
                 u, e = t - p.a - p.late[0], t - p.b - p.late[1]
-                if e < GONE and p.a * self.pps - org < w: todo.append(((1 if e >= 0 else 0) if u < 0 or e >= 0 else 3 - min(.5, u), lane, min(1, k), y, n, p, u, e))
+                if e < (FALL if p.rests and p.rests[-1][1] == math.inf else GONE) and p.a * self.pps - org < w: todo.append(((1 if e >= 0 else 0) if u < 0 or e >= 0 else 3 - min(.5, u), lane, min(1, k), y, n, p, u, e))
+        over = []; turn = {id(r[0]): q for q, r in enumerate(rows)}
+        def lay(b, c, d, dy, y, n, top=False):
+            """別に描いた絵を、列ごとにdyだけ下げて重ねる。topなら、下の絵より明るい所だけを置く。"""
+            y0, y1 = max(0, y - n + int(dy.min())), min(h, y + 2 * n + int(dy.max()))
+            if y1 <= y0: return
+            at = np.arange(y0, y1)[:, None] - dy[None, :]; x = np.arange(w)[None, :]; m = np.where((at >= 0) & (at < h), b[np.clip(at, 0, h - 1), x], 0); g = (m > a[y0:y1]) if top else m > 0; a[y0:y1][g] = m[g]; col[y0:y1][g] = c[np.clip(at, 0, h - 1), x][g]; dull[y0:y1][g] = d[np.clip(at, 0, h - 1), x][g]
+        new = lambda: (np.zeros_like(a), np.zeros_like(col), np.zeros_like(dull))
         for _, lane, k, y, n, p, u, e in sorted(todo, key=lambda x: x[0]):       # 弾んでいるクリップを一番上に重ねる
-            dy = self._curl(p, t, n)
-            if dy is None: self._clip(a, col, t, org, full, lane, k, y, n, p, u, e); continue
-            b, c = np.zeros_like(a), np.zeros_like(col); self._clip(b, c, t, org, full, lane, k, y, n, p, u, e); y0, y1 = max(0, y - 2 * n), min(h, y + 3 * n); at = np.arange(y0, y1)[:, None] - dy[None, :]; x = np.arange(w)[None, :]
-            m = np.where((at >= 0) & (at < h), b[np.clip(at, 0, h - 1), x], 0); g = m > 0; a[y0:y1][g] = m[g]; col[y0:y1][g] = c[np.clip(at, 0, h - 1), x][g]
+            dy, down = self._curl(p, t, n), self._drop(p, t, n, turn[id(lane)]); look = p.look if u >= 0 else None; now = min(t, p.b - 1 / warp.RATE); shake = look is not None and warp.value(look.glitch, now) > 0
+            if down is not None and y + int(down.min()) >= h: continue             # もう画面の下
+            body = new() if down is not None or shake else (a, col, dull); veil = look is not None and (look.gate is not None or look.low is not None or look.high is not None or look.echo or look.room); ink = new() if dy is not None or veil else None
+            self._clip(*body, t, org, full, lane, k, y, n, p, u, e, ink, warp.value(look.jump, now) if look and t < p.b else 0.0, warp.value(look.scroll, now) if look else 0.0)
+            back = self._veil(ink, p, t, y, n) if veil else None; flat = np.zeros(w, int); fall = flat if down is None else down
+            if shake: [self._shake(x, p, t, y, n) for x in (body, ink) if x]
+            if body[0] is not a: over.append((*body, fall, y, n))
+            for x in (back, ink):
+                if x: over.append((*x, fall if dy is None else dy + fall, y, n, veil))
+        for x in over: lay(*x)                                                   # 曲がった音と落ちるクリップは、どの段の枠よりも手前に描く
         if rows: y0, y1 = max(0, rows[0][2] - 10), rows[-1][2] + rows[-1][3] + 4; a[y0:y1, self.head - 1:self.head + 2] = 235; col[y0:y1, self.head - 1:self.head + 2] = INK
         for _, lane, k, y, n, p, u, e in todo:
-            if 0 <= u < BURST: self._burst(a, col, p, u, y + n / 2, n)
-        return Image.fromarray((a * self.side).astype(np.uint8)), Image.fromarray(col)
+            for v in (u, *(t - x for x in p.back)):
+                if 0 <= v < BURST: self._burst(a, col, p, v, y + n / 2, n)
+        a = (a * self.side).astype(np.uint8); return Image.fromarray(a), Image.fromarray(col), Image.fromarray(np.where(a > 130, np.where(dull, a // 5, a), a // 5).astype(np.uint8))      # 絵、色、光の強さ
 
     def _lyric(self, i, big):
         if (i, big) not in self._glyph:
@@ -503,7 +580,7 @@ class Scene:
         for x, y, v, r, ph, col in self.dots:
             px, py = (x + math.sin(ph + drift * .25) * .02) * self.w, ((y - drift * v - fall * v * 9) % 1.04 - .02) * self.h; a = int((45 + 110 * bass) * (.55 + .45 * math.sin(ph + t * 1.7))); d.ellipse((px - r, py - r, px + r, py + r), fill=(*col, a))
             if abs(z) > .02: d.line((px, py, px, py + z * v * self.h * 1.3), fill=(*col, a // 2), width=max(1, r))
-        a, color = self._draw_clips(t) if self.style == "clips" else self._sway(self._draw_circle(i) if self.style == "circle" else self._draw_bars(i), t, i); part = img.crop(self.box); lit = Image.new("RGB", a.size); lit.paste(color, mask=a.point(lambda v: v if v > 130 else v // 5) if self.style == "clips" else a); s = lit.resize(self.small, Image.Resampling.BOX, reducing_gap=1)
+        a, color, *light = self._draw_clips(t) if self.style == "clips" else self._sway(self._draw_circle(i) if self.style == "circle" else self._draw_bars(i), t, i); part = img.crop(self.box); lit = Image.new("RGB", a.size); lit.paste(color, mask=light[0] if light else a); s = lit.resize(self.small, Image.Resampling.BOX, reducing_gap=1)
         glow = ImageChops.add(s.filter(ImageFilter.GaussianBlur(2.2)), s.filter(ImageFilter.GaussianBlur(9)).point(lambda v: min(255, int(v * 1.3)))); glow = ImageChops.add(glow, Image.fromarray(np.clip(self.pulse * (bass ** 1.5 * .32), 0, 255).astype(np.uint8))); glow = ImageChops.multiply(glow, Image.merge("RGB", [self.edge] * 3))
         part = ImageChops.screen(part, glow.resize(a.size, Image.Resampling.BICUBIC)); part.paste(color, mask=a); show = 1.0
         if self.cover and t < self.hold + CROSS: show = max(0, (t - self.hold) / CROSS); part = Image.blend(self.cover, part, show)
@@ -516,7 +593,7 @@ class Scene:
 def still(pid: str, o: dict) -> bytes:
     """文字の配置を確かめるための1枚。歌詞があれば最初の行を出す。棒の形は見本で、曲の音ではない。クリップは本物で、歌詞が無ければ一番多く鳴る所を出す。"""
     _, doc = projects.load(pid); s, e, _ = span(doc, o); lines = lyric_lines(doc, s / SR, e / SR, o.get("lyrics_track_id")) if o["lyrics"] else []
-    moves, move = warp.survey(doc, s / SR, e / SR, heard(doc)); lanes = clip_lanes(doc, s / SR, e / SR, moves) if o["style"] == "clips" else []
+    moves, move = warp.survey(doc, s / SR, e / SR, heard(doc)); lanes = clip_lanes(doc, s / SR, e / SR, moves, warp.looks(doc, s / SR, e / SR, heard(doc))) if o["style"] == "clips" else []
     sc = Scene(o["orientation"], o["style"], o["title"] if o.get("title") is not None else doc["name"], o["author"], lines, sample_motion(20), 400, art=artwork(o.get("artwork")), lanes=lanes, move=move)
     if o.get("cover"): t = 0.0
     else: t = busiest(lanes, (e - s) / SR) if not sc.lines else (lambda m: (m[0][0] + m[-1][1]) / 2)(next((x for x in sc.lines if x.marks[-1][0] > COVER + CROSS), sc.lines[0]).marks); t = t if o.get("cover") else max(t, COVER + CROSS)
@@ -561,7 +638,7 @@ def _encode(sc: Scene, wav: Path, out: Path, af: str, meta: dict, progress, canc
 
 def job(pid: str, o: dict):
     _, doc = projects.load(pid); s, e, whole = span(doc, o); quota.spend((e - s) * 8, False)
-    lines = lyric_lines(doc, s / SR, e / SR, o.get("lyrics_track_id")) if o["lyrics"] else []; moves, move = warp.survey(doc, s / SR, e / SR, heard(doc)); lanes = clip_lanes(doc, s / SR, e / SR, moves) if o["style"] == "clips" else []; title = doc["name"] if o.get("title") is None else o["title"]; art = artwork(o.get("artwork"))
+    lines = lyric_lines(doc, s / SR, e / SR, o.get("lyrics_track_id")) if o["lyrics"] else []; moves, move = warp.survey(doc, s / SR, e / SR, heard(doc)); lanes = clip_lanes(doc, s / SR, e / SR, moves, warp.looks(doc, s / SR, e / SR, heard(doc))) if o["style"] == "clips" else []; title = doc["name"] if o.get("title") is None else o["title"]; art = artwork(o.get("artwork"))
     def run(progress, cancelled):
         xid = new_id("exp"); tmp = DATA / "tmp" / f"{xid}.wav"; part = DATA / "tmp" / f"{xid}.mp4"; out = DATA / "exports" / f"{xid}.mp4"
         try:

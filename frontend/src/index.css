@@ -49,3 +49,8 @@
   .md :is(th, td) { @apply border border-grid px-1.5 py-0.5 text-left align-top; overflow-wrap: normal; }
   .md th { @apply bg-bar font-semibold; }
 }
+
+/* 書き出しの進み具合。色は棒全体に固定し、進んだ所まで見せる */
+.export-bar { height: 8px; margin-bottom: 6px; border-radius: 4px; background: var(--color-app); box-shadow: inset 0 0 0 1px var(--color-grid); }
+.export-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--color-sel), #785AFF 50%, var(--color-accent)); transition: clip-path .3s linear; }
+@media (prefers-reduced-motion: reduce) { .export-bar i { transition: none; } }
