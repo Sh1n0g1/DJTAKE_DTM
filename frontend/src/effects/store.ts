@@ -1,5 +1,5 @@
 /** エフェクト講座の状態。試聴は audio.audition() だけを通し、開いている曲には何も書かない。 */
-import { parseWav, type ParamValue } from '@engine';
+import { parseWav, spec, type ParamValue } from '@engine';
 import { create } from 'zustand';
 import { api, raw } from '../api/client.ts';
 import { assetUrl, audio } from '../audio/engine.ts';
@@ -108,7 +108,7 @@ export function close() { audio.stop(); clearTimeout(timer); ticket++; set({ ope
 export async function toStudio() {
   const s = S(), type = s.type!, d = DEMOS[type]; if (s.busy || waiting(s)) return; set({ busy: true }); let made: string | null = null;
   try {
-    const p = await api.post('/projects', { name: `エフェクト講座 ${d.title}`, bpm: d.bpm }); made = p.id; await api.post(`/projects/${p.id}/commands`, { commands: commands(type, s.mine, s.place), label: 'エフェクト講座の曲を読み込み' });
-    close(); await openProject(p.id); toast(L('「{n}」を開きました。自由に編集できます', { n: p.name ?? d.title }), 'ok');
+    const p = await api.post('/projects', { name: `エフェクト講座 ${spec.effects[type].label_ja}`, bpm: d.bpm }); made = p.id; await api.post(`/projects/${p.id}/commands`, { commands: commands(type, s.mine, s.place), label: 'エフェクト講座の曲を読み込み' });
+    close(); await openProject(p.id); toast(L('「{n}」を開きました。自由に編集できます', { n: p.name }), 'ok');
   } catch (e) { fail(e); if (made && S().open) await api.del(`/projects/${made}`).catch(() => {}); } finally { set({ busy: false }); }
 }

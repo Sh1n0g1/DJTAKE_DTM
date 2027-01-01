@@ -14,7 +14,7 @@ export interface DemoTrack {
   /** 教えるエフェクトの手前にいつも挿しておく下ごしらえ。「なし」の時にもかかる */ pre?: { type: string; params: Params }[];
 }
 export interface Demo {
-  title: string; genre: string; bpm: number; bars: number; tracks: Record<string, DemoTrack>;
+  genre: string; bpm: number; bars: number; tracks: Record<string, DemoTrack>;
   /** 挿す場所。トラックの参照名、'mix'=全トラックをまとめたグループ、'clips'=split より前のクリップ全部 */
   on: string; /** on='clips' の時だけ。クリップを2つに分ける小節 */ split?: number; /** 前半のクリップだけに挿しておく曲 */ home?: 'clip';
   /** ちょうどよい設定と、効きすぎの設定。paramsは既定値との差だけを書く。sidechain はトラックの参照名 */

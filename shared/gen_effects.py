@@ -37,11 +37,11 @@ def track(name, inst, color, volume, notes, pan, cc):
 drums = lambda volume, notes, **p: pack("ドラム", "drums.pop", GOLD, volume, notes, reverb_send=0, **p)
 fx = lambda mix=1, **params: {"params": params, **({"mix": mix} if mix != 1 else {})}
 DEMOS = {}
-def demo(type, title, genre, bpm, tracks, on, good, much, bars=4, **o): DEMOS[type] = {"title": title, "genre": genre, "bpm": bpm, "bars": bars, "tracks": tracks, "on": on, **o, "good": good, "much": much}
+def demo(type, genre, bpm, tracks, on, good, much, bars=4, **o): DEMOS[type] = {"genre": genre, "bpm": bpm, "bars": bars, "tracks": tracks, "on": on, **o, "good": good, "much": much}
 
 # ==== 音の明るさ ====
 # こもったキーボード: 低めの和音が団子になり、ベースとぶつかる
-demo("eq", "くもり空のカフェ", "ローファイ・ヒップホップ", 82, {
+demo("eq", "ローファイ・ヒップホップ", 82, {
     "keys": synth("キーボード", None, BLUE, -5, swing(stabs([(53, 57, 60, 64), (52, 55, 59, 62), (50, 53, 57, 64), (43, 53, 57, 59)], [(0, 5.5, 92), (7, 2.5, 70), (10, 5.5, 84)]) + line([[(14, 2, 67, 84)], [(14, 2, 71, 84)], [(12, 2, 69, 80), (14, 2, 67, 76)], [(12, 4, 65, 80)]]), 40),
                   osc1_wave="sawtooth", osc1_level=.55, osc2_wave="triangle", osc2_level=.6, sub_level=.35, cutoff=1500, fenv_amount=1.6, fenv_decay=300, attack=3, decay=2200, sustain=.25, release=220, gain=-13),
     "bass": pack("ベース", "future.sub", GREEN, -9, line([[(0, 6, 41), (10, 5, 41)], [(0, 6, 40), (10, 5, 40)], [(0, 6, 38), (10, 5, 38)], [(0, 6, 43), (10, 3, 43), (14, 2, 41)]]), warmth=6, glide_ms=0),
@@ -49,14 +49,14 @@ demo("eq", "くもり空のカフェ", "ローファイ・ヒップホップ", 8
 }, "keys", fx(hp_on=True, hp_freq=110, mid1_freq=300, mid1_gain=-8, mid1_q=.8, high_freq=4500, high_gain=8), fx(hp_on=True, hp_freq=700, mid1_gain=-18, mid1_q=.5, mid2_freq=3500, mid2_gain=9, high_freq=5000, high_gain=16))
 
 # 低い所まで厚いパッドが、動くベースを覆い隠す
-demo("highpass", "夜明けのブランケット", "オルタナティブR&B", 92, {
+demo("highpass", "オルタナティブR&B", 92, {
     "pad": synth("パッド", "Pad", VIOLET, -9, stabs([(46, 53, 58, 62, 65), (48, 52, 55, 60, 67), (38, 50, 57, 60, 65), (45, 52, 55, 60, 64)], [(0, 15.5, 96)]), sub_level=.7, cutoff=2600, attack=60, release=350),
     "bass": synth("ベース", "Synth Bass", GREEN, 0, line([[(0, 3, 34), (4, 1.5, 34), (6, 3, 41), (10, 2, 46), (13, 2.5, 45)], [(0, 3, 36), (4, 1.5, 36), (6, 3, 43), (10, 2, 48), (13, 2.5, 43)], [(0, 3, 38), (4, 1.5, 38), (6, 3, 45), (10, 2, 50), (13, 2.5, 48)], [(0, 3, 33), (4, 1.5, 33), (6, 3, 40), (10, 2, 45), (12, 2, 43), (14, 2, 36)]]), cutoff=420),
     "drums": drums(-5, hits(KICK, R4, (0, 6, 11), 104) + hits(CLAP, R4, (4, 12), 88) + hits(HAT, R4, [(s, 70 if s % 4 == 2 else 48) for s in range(0, 16, 2)])),
 }, "pad", fx(freq=280, slope="24"), fx(freq=2200, slope="24"))
 
 # 明るいコードの刻みを、壁の向こうへ
-demo("lowpass", "フィルターの向こう", "フレンチハウス", 124, {
+demo("lowpass", "フレンチハウス", 124, {
     "chords": pack("コード", "future.saw", BLUE, -7, stabs([(59, 62, 66, 71, 74), (57, 62, 64, 67, 74), (57, 62, 66, 69, 76), (59, 62, 66, 69, 74)], [(0, 2.5, 104), (3, 2, 90), (6, 3, 100), (10, 1.5, 88), (12, 1.5, 94), (14, 1.5, 100)]), reverb_send=0, cutoff=15000, decay_ms=260, sustain=.5, release_ms=80),
     "bass": pack("ベース", "hyper.bass", GREEN, -4, line([[(2, 1.5, r), (6, 1.5, r), (10, 1.5, r + 12), (14, 1.5, r)] for r in (40, 45, 38, 47)]), drive_db=8, glide_ms=0),
     "drums": drums(-6, hits(KICK, R4, (0, 4, 8, 12), 112) + hits(CLAP, R4, (4, 12), 92) + hits(OPEN, R4, (2, 6, 10, 14), 62, 1)),
@@ -64,7 +64,7 @@ demo("lowpass", "フィルターの向こう", "フレンチハウス", 124, {
 
 # ==== 音の大きさ ====
 # 強さがばらばらのベース: 弱い音はドラムに隠れ、強い音だけ飛び出す
-demo("compressor", "でこぼこファンク", "ファンク", 104, {
+demo("compressor", "ファンク", 104, {
     "bass": synth("ベース", "Synth Bass", GREEN, -2, line([[(0, 2, 40, 127), (3, 1, 52, 42), (4, 1.5, 40, 58), (6, 1.5, 43, 120), (8, 1.5, 45, 44), (10, 1.5, 46, 50), (11.5, 2, 47, 124), (14, 1.5, 50, 46)],
                                                          [(0, 2, 45, 124), (3, 1, 57, 44), (4, 1.5, 45, 54), (6, 1.5, 48, 118), (8, 1.5, 50, 42), (10, 1.5, 52, 122), (12, 1.5, 50, 46), (14, 1.5, 48, 52)],
                                                          [(0, 2, 40, 126), (3, 1, 52, 40), (4, 1.5, 40, 56), (6, 1.5, 43, 122), (8, 1.5, 45, 46), (10, 1.5, 46, 44), (11.5, 2, 47, 126), (14, 1.5, 50, 44)],
@@ -75,7 +75,7 @@ demo("compressor", "でこぼこファンク", "ファンク", 104, {
 }, "bass", fx(threshold=-34, ratio=5, attack=4, release=70, makeup=12), fx(threshold=-54, ratio=30, attack=.1, release=25, makeup=34))
 
 # 飛び出す太鼓の山が邪魔をして、全体を大きくできない曲
-demo("limiter", "ガツンと前へ", "ダンスポップ", 126, {
+demo("limiter", "ダンスポップ", 126, {
     "drums": drums(-6, hits(KICK, R4, (0, 4, 8, 12), 124) + hits(CLAP, R4, (4, 12), 112) + hits(SNARE, R4, (4, 12), 100) + hits(HAT, R4, (2, 6, 10, 14), 80) + [N(CRASH, 0, 0, 6, 84)] + [N(p, 3, 13 + i, 1, 108) for i, p in enumerate(TOMS)]),
     "bass": pack("ベース", "hyper.bass", GREEN, -6, line([[(s, 1.6, r) for s in (2, 6, 10)] + [(14, 1.6, r + 12)] for r in (41, 37, 44, 39)]), drive_db=12, glide_ms=0),
     "chords": pack("コード", "future.saw", BLUE, -12, stabs([(60, 65, 68, 72), (61, 65, 68, 73), (60, 63, 68, 72), (58, 63, 67, 70)], [(0, 2.5), (3, 2.5), (6, 2), (10, 5)], 96), reverb_send=0),
@@ -85,7 +85,7 @@ demo("limiter", "ガツンと前へ", "ダンスポップ", 126, {
 # 全員で鳴らして全員で止まる。止まった所に「サー」が残る
 # 雑音の入った録音の代わり: 同じ音源で、聞こえないほど低い音(0)を弱く伸ばし、混ぜてある雑音だけを鳴らし続ける
 TUTTI = [(0, 1.5), (3, 1), (6, 1.5)]
-demo("gate", "止めて、鳴らして", "ファンク(キメ)", 100, {
+demo("gate", "ファンク(キメ)", 100, {
     "guitar": synth("雑音の入ったギター", None, BLUE, -8, stabs([(57, 60, 64, 67), (57, 60, 64, 67), (57, 62, 66, 69), (55, 59, 62, 65)], [(0, 1.5, 112), (3, 1, 100), (6, 1.5, 108)]) + stabs([(60, 64, 69), (), (59, 62, 67)], [(12, 1, 100)], first=1) + [N(0, b, 0, 16, 62) for b in R4],
                     osc1_wave="sine", osc2_wave="sine", osc2_semi=12, osc2_level=0, fm_amount=2, noise_level=.45, filter_type="highpass", cutoff=250, attack=0, decay=250, sustain=.6, release=40, velocity_sens=1),
     "bass": synth("ベース", "Synth Bass", GREEN, -1, line([[(s, d, r, 108) for s, d in TUTTI] for r in (33, 33, 38, 43)]), portamento=0, release=40),
@@ -94,7 +94,7 @@ demo("gate", "止めて、鳴らして", "ファンク(キメ)", 100, {
 
 # 静かな粒まで持ち上げて、きらきらの壁にする
 FB = [(53, 60, 64, 67, 72), (55, 59, 62, 67, 74), (52, 59, 62, 67, 71), (57, 60, 64, 67, 76)]
-demo("ott", "ラムネの空", "フューチャーベース", 150, {
+demo("ott", "フューチャーベース", 150, {
     "saw": pack("スーパーソー", "future.saw", BLUE, -6, stabs(FB[:3], [(0, 5.5, 118), (6, 1.5, 58), (8, 1.5, 70), (10, 1.5, 84), (12, 3.5, 108)]) + stabs(FB[3:], [(0, 5.5, 118), (6, 1.5, 54), (8, 1.5, 66), (10, 1.5, 78), (12, 1.5, 96), (14, 1.5, 116)], first=3), reverb_send=0, cutoff=7000, decay_ms=700, sustain=.35),
     "sub": pack("サブベース", "future.sub", GREEN, -8, line([[(0, 5.5, r), (8, 3.5, r), (12, 3.5, r)] for r in (29, 31, 28, 33)]), warmth=6, glide_ms=0),
     "bell": pack("ベル", "kawaii.bell", VIOLET, -11, line([[(0, 2, 88), (3, 2, 84), (6, 2, 79)], [(0, 2, 86), (3, 2, 83), (6, 2, 79)], [(0, 2, 83), (3, 2, 86), (6, 2, 91)], [(0, 2, 88), (3, 2, 84), (6, 4, 81)]])),
@@ -102,14 +102,14 @@ demo("ott", "ラムネの空", "フューチャーベース", 150, {
 }, "saw", fx(depth=.55, output=-1), fx(depth=1, time=.3, high=8, output=-4))
 
 # 伸ばしっぱなしの和音とキックが重なる
-demo("pump", "真夜中のハイウェイ", "プログレッシブハウス", 128, {
+demo("pump", "プログレッシブハウス", 128, {
     "saw": pack("伸ばすコード", "future.saw", BLUE, -10, stabs([(56, 61, 65, 68, 72), (58, 63, 67, 70, 75), (56, 60, 65, 68, 72), (55, 60, 63, 67, 72)], [(0, 15.9, 100)]), reverb_send=0, ducking=0, decay_ms=300, sustain=.95, release_ms=30),
     "bass": pack("ベース", "hyper.bass", GREEN, -5, line([[(s, 1.5, r) for s in (2, 6, 10, 14)] for r in (37, 39, 41, 36)]), drive_db=10, glide_ms=0),
     "drums": drums(-5, hits(KICK, R4, (0, 4, 8, 12), 118) + hits(CLAP, R4, (4, 12), 84) + hits(OPEN, R4, (2, 6, 10, 14), 60, 1)),
 }, "saw", fx(depth=.75), fx(depth=1, curve=5, length=1))
 
 # 小節いっぱいに伸ばした和音。刻むと、それだけでリフになる
-demo("trance_gate", "光のトンネル", "トランス", 138, {
+demo("trance_gate", "トランス", 138, {
     "saw": pack("伸ばすシンセ", "future.saw", VIOLET, -8, stabs([(57, 60, 64, 69, 76), (53, 60, 65, 69, 72), (55, 60, 64, 67, 72), (55, 59, 62, 67, 74)], [(0, 15.9, 104)]), reverb_send=0, ducking=0, decay_ms=300, sustain=.95, release_ms=30),
     "bass": pack("ベース", "hyper.bass", GREEN, -7, line([[(s, 1.5, r) for s in (2, 6, 10, 14)] for r in (33, 41, 36, 43)]), drive_db=8, glide_ms=0),
     "drums": drums(-6, hits(KICK, R4, (0, 4, 8, 12), 116) + hits(CLAP, R4, (4, 12), 80) + hits(OPEN, R4, (2, 6, 10, 14), 56, 1)),
@@ -117,20 +117,20 @@ demo("trance_gate", "光のトンネル", "トランス", 138, {
 
 # ==== 広さ ====
 # 音と音の間が広く空いたベル。何も付けないと、すぐ静けさに戻る
-demo("reverb", "雪の朝", "バラード", 72, {
+demo("reverb", "バラード", 72, {
     "bell": pack("ベル", "kawaii.bell", VIOLET, 0, line([[(0, 2, 79, 100), (4, 2, 83, 88)], [(0, 2, 78, 96), (4, 2, 74, 84)], [(0, 2, 76, 98), (4, 2, 79, 88), (6, 2, 83, 92)], [(0, 2, 81, 96), (4, 2, 78, 80)]]), reverb_send=0, decay_ms=500, release_ms=200),
     "keys": pack("やさしい鍵盤", "kawaii.keys", BLUE, -8, stabs([(43, 55, 62), (42, 54, 57), (40, 52, 59), (48, 52, 60)], [(0, 5, 70)]), reverb_send=0, decay_ms=1200),
 }, "bell", fx(.42, decay=4, predelay=25), fx(.8, decay=12, size=1.6, damping=12000))
 
 # 短いフレーズのあとに休み。こだまがその休みを埋める
-demo("delay", "ネオンの交差点", "シンセウェーブ", 104, {
+demo("delay", "シンセウェーブ", 104, {
     "pluck": synth("プラック", "Pluck", PINK, 2, line([[(0, 1, 76, 112), (2, 1, 81, 100), (4, 1, 84, 108)], [(0, 1, 83, 108), (2, 1, 79, 96)], [(0, 1, 77, 108), (2, 1, 81, 100), (4, 1, 84, 112)], [(0, 1, 86, 110), (2, 1, 83, 100)]]), decay=200, release=80, cutoff=1500),
     "bass": synth("ベース", "Synth Bass", GREEN, -5, line([[(s, 1.5, r, 92) for s in range(0, 16, 2)] for r in (33, 40, 41, 43)]), portamento=0, cutoff=350),
     "drums": drums(-7, hits(KICK, R4, (0, 8), 108) + hits(SNARE, R4, (4, 12), 96)),
 }, "pluck", fx(.42, feedback=.5), fx(.6, feedback=.9))
 
 # 真ん中に寄ったパッドを左右へ開く
-demo("width", "ひろがる空", "チルウェイブ", 90, {
+demo("width", "チルウェイブ", 90, {
     "pad": pack("パッド", "future.pad", VIOLET, -7, stabs([(50, 57, 61, 66, 69), (47, 57, 62, 66, 69), (43, 55, 59, 62, 66), (45, 55, 59, 62, 64)], [(0, 15.5, 96)]), reverb_send=0, chorus_send=0, width=.6, cutoff=4200, attack_ms=80, release_ms=400),
     "keys": pack("鍵盤", "kawaii.keys", BLUE, -5, line([[(0, 3, 78), (3, 3, 81), (8, 6, 76)], [(0, 3, 78), (3, 3, 81), (8, 6, 83)], [(0, 3, 74), (3, 3, 78), (8, 6, 81)], [(0, 3, 79), (3, 3, 76), (8, 4, 74)]], 84), reverb_send=0),
     "bass": pack("ベース", "future.sub", GREEN, -8, line([[(0, 7, r), (10, 5, r)] for r in (38, 35, 31, 33)]), warmth=5, glide_ms=0),
@@ -138,7 +138,7 @@ demo("width", "ひろがる空", "チルウェイブ", 90, {
 }, "pad", fx(width=1.6, mono_below=120), fx(width=2))
 
 # ==== ゆらす ====
-demo("chorus", "海沿いの午後", "シティポップ", 108, {
+demo("chorus", "シティポップ", 108, {
     "keys": synth("クリーンな鍵盤", None, BLUE, -4, stabs([(57, 60, 64, 67), (55, 59, 62, 65), (55, 59, 62, 64), (55, 61, 64, 69)], [(0, 5.5, 96), (6, 3.5, 82), (10, 5.5, 92)]) + line([[(12, 2, 76), (14, 2, 79)], [(12, 4, 74)], [(12, 2, 71), (14, 2, 74)], [(12, 4, 73)]], 88),
                   osc1_wave="triangle", osc1_level=.7, osc2_wave="pulse25", osc2_level=.3, cutoff=3500, fenv_amount=1, decay=1800, sustain=.4, release=150, gain=-14),
     "bass": synth("ベース", "Synth Bass", GREEN, -4, line([[(0, 2, r), (3, 1, r), (4, 2, r + 12), (7, 1, r), (8, 2, r + 7), (11, 1, r + 12), (14, 1.5, n)] for r, n in ((41, 42), (43, 42), (40, 44), (45, 43))], 96), portamento=0),
@@ -147,20 +147,20 @@ demo("chorus", "海沿いの午後", "シティポップ", 108, {
 
 # 同じリフの繰り返し。うねりだけが動く
 RIFF = [(0, 1.5, 0), (2, .8, 0), (3, .8, 0), (4, 1.5, 3), (6, 1.5, 5), (8, .8, 0), (9, .8, 0), (10, 1.5, 0), (12, 3.5, -2)]
-demo("flanger", "ジェット気流", "ハードロック", 132, {
+demo("flanger", "ハードロック", 132, {
     "riff": synth("ギター風リフ", None, PINK, -6, [N(p + o, b, s, d, 104) for b in R4 for s, d, o in (RIFF if b < 3 else RIFF[:7] + [(10, 1.5, 3), (12, 3.5, 5)]) for p in (52, 59, 64)], osc1_wave="sawtooth", osc2_wave="sawtooth", osc2_fine=6, osc2_level=.6, noise_level=.3, cutoff=9000, decay=300, sustain=.75, release=40, gain=-16),
     "bass": synth("ベース", "Synth Bass", GREEN, -5, [N(40 + o, b, s, d, 100) for b in R4 for s, d, o in (RIFF if b < 3 else RIFF[:7] + [(10, 1.5, 3), (12, 3.5, 5)])], portamento=0),
     "drums": drums(-6, hits(KICK, R4, (0, 2, 8, 10), 112) + hits(SNARE, R4, (4, 12), 110) + hits(HAT, R4, range(0, 16, 2), 66) + [N(CRASH, 0, 0, 4, 80)]),
 }, "riff", fx(.5, rate=.2, depth=4, feedback=.65), fx(.6, rate=1.6, depth=5, feedback=.88))
 
-demo("phaser", "紫のソファ", "ネオソウル", 78, {
+demo("phaser", "ネオソウル", 78, {
     "keys": synth("エレピ", None, VIOLET, -3, swing(stabs([(51, 58, 62, 65, 70), (50, 57, 60, 65, 69), (48, 55, 58, 62, 67), (53, 57, 63, 67, 72)], [(0, 6.5, 96), (7, 2.5, 74), (10, 5.5, 88)]), 50), osc1_wave="sawtooth", osc1_level=.6, osc2_wave="triangle", osc2_level=.5, cutoff=3800, fenv_amount=.6, decay=2500, sustain=.55, release=200, gain=-17),
     "bass": pack("ベース", "future.sub", GREEN, -10, swing(line([[(0, 3, 39), (6, 1, 46), (7, 2.5, 39), (10, 4, 39), (15, 1, 37)], [(0, 3, 38), (6, 1, 45), (7, 2.5, 38), (10, 4, 38), (15, 1, 37)], [(0, 3, 36), (6, 1, 43), (7, 2.5, 36), (10, 4, 36), (15, 1, 40)], [(0, 3, 41), (6, 1, 48), (7, 2.5, 41), (10, 3, 41), (14, 2, 34)]]), 50), warmth=8, glide_ms=20),
     "drums": drums(-6, swing(hits(KICK, R4, (0, 7, 10), 104) + hits(SNARE, R4, (4, 12), 88) + hits(HAT, R4, [(s, 66 if s % 2 == 0 else 38) for s in range(16)]), 50)),
 }, "keys", fx(.5, rate=.3, depth=1.8, feedback=.55), fx(.6, rate=4, center=1100, depth=3, feedback=.9))
 
 # ==== 汚す・温める ====
-demo("distortion", "鉄のエンジン", "インダストリアル・メタル", 140, {
+demo("distortion", "インダストリアル・メタル", 140, {
     "bass": synth("ベースリフ", None, PINK, -3, line([[(0, 2.5, 38), (3, 1, 38), (4, 1, 38), (6, 1.5, 41), (8, 1, 38), (9, 1, 38), (10, 1.5, 44), (12, 3, 43)], [(0, 2.5, 38), (3, 1, 38), (4, 1, 38), (6, 1.5, 41), (8, 1, 38), (9, 1, 38), (10, 1.5, 36), (12, 3, 37)],
                                                       [(0, 2.5, 38), (3, 1, 38), (4, 1, 38), (6, 1.5, 41), (8, 1, 38), (9, 1, 38), (10, 1.5, 44), (12, 3, 43)], [(0, 2, 46), (2, 2, 45), (4, 2, 44), (6, 1.5, 41), (8, 4, 39), (12, 3.5, 37)]], 110), osc1_wave="triangle", osc2_wave="sine", osc2_level=.4, cutoff=1200, decay=400, sustain=.8, release=40, gain=-9),
     "stab": pack("警報", "hyper.lead", GRAY, -14, line([[(12, 1, 74), (14, 1, 75)], [], [(12, 1, 74), (14, 1, 75)], [(8, 3, 80), (12, 3, 79)]]), delay_send=0),
@@ -168,13 +168,13 @@ demo("distortion", "鉄のエンジン", "インダストリアル・メタル",
 }, "bass", fx(drive=32, tone=6000, output=-16), fx(mode="fuzz", drive=54, tone=18000, output=-15))
 
 # 音程はあるのに、小さなスピーカーでは消えてしまう低い音
-demo("saturation", "地下の低音", "トラップ", 140, {
+demo("saturation", "トラップ", 140, {
     "sub": synth("サブベース", None, GREEN, 0, line([[(0, 6, 29), (7, 2, 29), (10, 5, 32)], [(0, 6, 29), (7, 2, 27), (10, 5, 25)], [(0, 6, 29), (7, 2, 29), (10, 5, 34)], [(0, 6, 32), (7, 2, 31), (10, 3, 27), (14, 2, 28)]], 112), osc1_wave="sine", osc1_level=1, filter_type="off", attack=4, decay=1500, sustain=.8, release=60, mono=True, gain=-9),
     "bell": pack("暗いベル", "kawaii.bell", VIOLET, -11, line([[(0, 2, 77), (3, 2, 80), (6, 2, 84), (10, 4, 79)], [(0, 2, 77), (3, 2, 80), (6, 2, 85), (10, 4, 84)], [(0, 2, 77), (3, 2, 80), (6, 2, 84), (10, 4, 82)], [(0, 2, 80), (3, 2, 79), (6, 2, 75), (10, 4, 76)]], 88)),
     "drums": drums(-6, hits(KICK, R4, (0, 10), 112) + hits(CLAP, R4, (8,), 104) + hits(HAT, R4, range(0, 16, 2), 60) + hits(HAT, ODD, (13, 14.5, 15, 15.5), 48, .25)),
 }, "sub", fx(drive=13, warmth=.6, output=-9), fx(drive=36, warmth=1, output=-12))
 
-demo("bitcrusher", "ドット絵の冒険", "チップチューン", 150, {
+demo("bitcrusher", "チップチューン", 150, {
     "lead": synth("メロディ", None, PINK, -5, line([[(0, 2, 72), (2, 2, 76), (4, 3, 79), (8, 2, 81), (10, 2, 79), (12, 3, 76)], [(0, 2, 77), (2, 2, 76), (4, 3, 74), (8, 2, 71), (10, 2, 74), (12, 3, 79)], [(0, 2, 81), (2, 2, 79), (4, 3, 84), (8, 2, 83), (10, 2, 79), (12, 3, 76)], [(0, 2, 77), (2, 2, 81), (4, 2, 79), (6, 2, 74), (8, 6, 72)]], 104), osc1_wave="triangle", osc2_wave="sine", osc2_semi=12, osc2_level=.2, filter_type="off", decay=350, sustain=.6, release=60, gain=-9),
     "arp": pack("アルペジオ", "kawaii.pluck", BLUE, -6, [N(c[i % 3] + (12 if i % 4 == 3 else 0), b, i, .9, 84) for b, c in enumerate(((60, 64, 67), (59, 62, 67), (57, 60, 64), (53, 57, 60))) for i in range(16)], delay_send=0, reverb_send=0),
     "bass": pack("ベース", "future.sub", GREEN, -8, line([[(s, 1.5, r + (12 if s % 4 else 0)) for s in range(0, 16, 2)] for r in (36, 31, 33, 29)]), warmth=8, glide_ms=0),
@@ -194,7 +194,7 @@ def bends(song):
             out += [{"tick": t, "value": round(off + slide, 3)}, {"tick": t + 360, "value": off}] if slide else [{"tick": t, "value": off}]
             if d > 5: out += [{"tick": e - 200, "value": off}, {"tick": e, "value": round(off - 1.2, 3)}]  # 語尾を落とす
     return out
-demo("autotune", "まっすぐな歌", "エレクトロポップ", 88, {
+demo("autotune", "エレクトロポップ", 88, {
     "vocal": synth("歌の代わりのリード", None, PINK, -3, line([[(s, d, p, 104) for s, d, p, *_ in row] for row in SONG]), cc={"bend": bends(SONG)}, osc1_wave="sawtooth", osc1_level=.8, cutoff=1900, resonance=1.4, attack=25, decay=400, sustain=.85, release=60, lfo_pitch=.06, lfo_rate=5.5, mono=True, velocity_sens=.3, gain=-10),
     "keys": pack("鍵盤", "kawaii.keys", BLUE, -8, stabs([(48, 55, 60, 64), (43, 55, 59, 62), (45, 55, 60, 64), (41, 53, 57, 60)], [(0, 7, 84), (8, 7, 72)]), reverb_send=0),
     "drums": drums(-7, hits(KICK, R4, (0, 8, 10), 104) + hits(CLAP, R4, (4, 12), 84) + hits(HAT, R4, range(0, 16, 2), 50)),
@@ -202,7 +202,7 @@ demo("autotune", "まっすぐな歌", "エレクトロポップ", 88, {
 
 # 1〜4小節の盛り上がりを急停止し、5小節目から落とす
 BUILD = [(57, 64, 69, 72), (53, 60, 65, 69), (55, 62, 67, 71), (52, 59, 64, 68)]
-demo("tape_stop", "ゼロになる瞬間", "ダブステップ", 140, {
+demo("tape_stop", "ダブステップ", 140, {
     "chords": pack("コード", "future.saw", BLUE, -10, stabs(BUILD[:2], [(0, 3.5), (4, 3.5), (8, 3.5), (12, 3.5)], 92) + stabs(BUILD[2:3], [(s, 1.7) for s in range(0, 16, 2)], 98, 2) + stabs(BUILD[3:], [(s, .9) for s in range(16)], 108, 3)
                    + stabs([(57, 60, 64, 69), (53, 57, 60, 65), (57, 60, 64, 69), (52, 56, 59, 64)], [(0, 2, 100), (12, 1, 88)], first=4), reverb_send=0, release_ms=60),
     "lead": pack("上がる音", "chip.square", PINK, -6, line([[(0, 4, 69), (4, 4, 72), (8, 8, 76)], [(0, 4, 69), (4, 4, 72), (8, 8, 77)], [(0, 4, 74), (4, 4, 79), (8, 8, 83)], [(s, 1, p) for s, p in enumerate((76, 80, 83, 88) * 2)] + [(8, 8, 88)]]), delay_send=0, vibrato=0),
@@ -240,32 +240,32 @@ HALF = hits(KICK, R4, (0, 6), 108) + hits(CLAP, R4, (8,), 100) + hits(HAT, R4, [
 
 # ---- 声を整える ----
 # 歌い出しの3音が、少し低い歌
-demo("vocal_tune", "川べりのうた", "アコースティックポップ", MALE, {"vocal": sing("voice_male", 1), "keys": soft(-9, [C, AM, C, G]), "drums": drums(-13, BEAT)}, "vocal", fx(speed=25, amount=1, humanize=.2), fx(mode="hard", speed=0, amount=1, humanize=0, vibrato=0))
+demo("vocal_tune", "アコースティックポップ", MALE, {"vocal": sing("voice_male", 1), "keys": soft(-9, [C, AM, C, G]), "drums": drums(-13, BEAT)}, "vocal", fx(speed=25, amount=1, humanize=.2), fx(mode="hard", speed=0, amount=1, humanize=0, vibrato=0))
 # 「s」の音を、高い音を持ち上げてきつくした歌
-demo("deesser", "まぶしいマイク", "ドリームポップ", FEMALE, {"vocal": sing("voice_female", -4, pre=[pre("eq", high_freq=5000, high_gain=15)]), "pad": pad(-14, [F, AM, C, G]), "drums": drums(-14, hits(KICK, R4, (0, 8), 96) + hits(CLAP, R4, (4, 12), 70))}, "vocal", fx(threshold=-24, range=14), fx(threshold=-60, range=24))
+demo("deesser", "ドリームポップ", FEMALE, {"vocal": sing("voice_female", -4, pre=[pre("eq", high_freq=5000, high_gain=15)]), "pad": pad(-14, [F, AM, C, G]), "drums": drums(-14, hits(KICK, R4, (0, 8), 96) + hits(CLAP, R4, (4, 12), 70))}, "vocal", fx(threshold=-24, range=14), fx(threshold=-60, range=24))
 # 歌の合間に、息の代わりの雑音(録音の終わりの静かな所を、クリップの音量で大きくしたもの)を足した歌
 BREATHS = [{"media": "voice_female", "start": s, "offset": 384600, "length": n, "gain_db": 22, "fade_in": n * 2 // 3, "fade_out": n // 4} for s, n in ((round(7.58 * 960), 10000), (round(15.25 * 960), 17600))]
-demo("breath", "息つぎのすきま", "室内楽ポップ", FEMALE, {"vocal": sing("voice_female", -4, extra=BREATHS, end=15.2, pre=[pre("eq", hp_on=True, hp_freq=200)]), "keys": soft(-14, [C, F, AM, G], ((0, 5, 72), (8, 4, 62)))}, "vocal", fx(amount=24), fx(amount=40, sensitivity=1))
+demo("breath", "室内楽ポップ", FEMALE, {"vocal": sing("voice_female", -4, extra=BREATHS, end=15.2, pre=[pre("eq", hp_on=True, hp_freq=200)]), "keys": soft(-14, [C, F, AM, G], ((0, 5, 72), (8, 4, 62)))}, "vocal", fx(amount=24), fx(amount=40, sensitivity=1))
 # 低い音を持ち上げて、マイクに近すぎる録音のようにした歌
-demo("plosive", "マイクに近い夜", "ジャズバラード", FEMALE, {"vocal": sing("voice_female", -5, pre=[pre("eq", low_freq=140, low_gain=18)]), "keys": soft(-10, [AM, F, C, G]), "drums": drums(-15, hits(HAT, R4, (0, 4, 6, 8, 12, 14), 60))}, "vocal", fx(amount=24, sensitivity=.8), fx(amount=30, sensitivity=1, freq=300))
+demo("plosive", "ジャズバラード", FEMALE, {"vocal": sing("voice_female", -5, pre=[pre("eq", low_freq=140, low_gain=18)]), "keys": soft(-10, [AM, F, C, G]), "drums": drums(-15, hits(HAT, R4, (0, 4, 6, 8, 12, 14), 60))}, "vocal", fx(amount=24, sensitivity=.8), fx(amount=30, sensitivity=1, freq=300))
 # 言葉ごとに、クリップの音量をばらばらにした歌
-demo("leveler", "近づいたり離れたり", "フォークポップ", FEMALE, {"vocal": sing("voice_female", -3, ((0, 1), (4, -10), (6, 0), (8, -12), (10, 0), (12, -11))), "keys": soft(-10, [C, C, AM, G]), "drums": drums(-13, BEAT)}, "vocal", fx(target=-20, range=10, speed=90), fx(target=-20, range=18, speed=50))
+demo("leveler", "フォークポップ", FEMALE, {"vocal": sing("voice_female", -3, ((0, 1), (4, -10), (6, 0), (8, -12), (10, 0), (12, -11))), "keys": soft(-10, [C, C, AM, G]), "drums": drums(-13, BEAT)}, "vocal", fx(target=-20, range=10, speed=90), fx(target=-20, range=18, speed=50))
 
 # ---- 声を変える ----
-demo("voice", "ふたごの声", "カワイイ・フューチャーベース", FEMALE, {"vocal": sing("voice_female", -4), "chords": pack("コード", "future.saw", BLUE, -15, stabs([F, G, AM, C], [(0, 5.5, 100), (6, 1.5, 76), (10, 5, 96)]), reverb_send=0), "drums": drums(-10, HALF)}, "vocal", fx(formant=3), fx(pitch=7, formant=10))
-demo("harmony", "三人いるみたい", "コーラスポップ", FEMALE, {"vocal": sing("voice_female", -6), "keys": soft(-11, [C, AM, C, G]), "bass": sub(-14, (36, 33, 36, 31))}, "vocal", fx(v1_level=-5, v1_pan=-.7, v2_on=True, v2_level=-6, v2_pan=.7), fx(dry=-8, v1_level=3, v1_interval="octave_up", v1_humanize=1, v1_detune=40, v2_on=True, v2_level=3, v2_interval="fifth_up", v2_detune=-40, v2_humanize=1, v2_delay=90, v3_on=True, v3_level=0, v4_on=True, v4_level=0))
+demo("voice", "カワイイ・フューチャーベース", FEMALE, {"vocal": sing("voice_female", -4), "chords": pack("コード", "future.saw", BLUE, -15, stabs([F, G, AM, C], [(0, 5.5, 100), (6, 1.5, 76), (10, 5, 96)]), reverb_send=0), "drums": drums(-10, HALF)}, "vocal", fx(formant=3), fx(pitch=7, formant=10))
+demo("harmony", "コーラスポップ", FEMALE, {"vocal": sing("voice_female", -6), "keys": soft(-11, [C, AM, C, G]), "bass": sub(-14, (36, 33, 36, 31))}, "vocal", fx(v1_level=-5, v1_pan=-.7, v2_on=True, v2_level=-6, v2_pan=.7), fx(dry=-8, v1_level=3, v1_interval="octave_up", v1_humanize=1, v1_detune=40, v2_on=True, v2_level=3, v2_interval="fifth_up", v2_detune=-40, v2_humanize=1, v2_delay=90, v3_on=True, v3_level=0, v4_on=True, v4_level=0))
 # 和音のトラックを「音程を取るトラック」に選び、声に和音を弾かせる
-demo("vocoder", "しゃべるシンセ", "エレクトロ", FEMALE, {"vocal": sing("voice_female", -5), "chords": pad(-19, [(48, 55, 60, 64), (45, 52, 57, 60), (41, 53, 57, 60), (43, 55, 59, 62)]), "bass": sub(-13, (36, 33, 29, 31)), "drums": drums(-9, FOUR)}, "vocal", fx(carrier="supersaw", source="midi", midi="chords", bands=28, sibilance=.7), fx(carrier="square", source="midi", midi="chords", bands=8, attack=50, release=300, sibilance=0))
-demo("vocal_dist", "割れたメガネ", "ハイパーポップ", MALE, {"vocal": sing("voice_male", 1), "bass": pack("ベース", "hyper.bass", GREEN, -13, line([[(s, 1.6, r) for s in (0, 3, 6, 10)] for r in (36, 33, 29, 31)]), drive_db=12, glide_ms=0), "drums": drums(-11, HALF)}, "vocal", fx(.7, type="hard_clip", drive=20, tone=9000), fx(type="wavefold", drive=36, bits=5, rate=9000))
-demo("speaker", "もしもし、きこえる？", "インディーポップ", FEMALE, {"vocal": sing("voice_female", -4), "keys": soft(-12, [C, F, C, G]), "drums": drums(-13, BEAT)}, "vocal", fx(drive=9, noise=.1), fx(type="broken", drive=24, noise=.6, output=8))
+demo("vocoder", "エレクトロ", FEMALE, {"vocal": sing("voice_female", -5), "chords": pad(-19, [(48, 55, 60, 64), (45, 52, 57, 60), (41, 53, 57, 60), (43, 55, 59, 62)]), "bass": sub(-13, (36, 33, 29, 31)), "drums": drums(-9, FOUR)}, "vocal", fx(carrier="supersaw", source="midi", midi="chords", bands=28, sibilance=.7), fx(carrier="square", source="midi", midi="chords", bands=8, attack=50, release=300, sibilance=0))
+demo("vocal_dist", "ハイパーポップ", MALE, {"vocal": sing("voice_male", 1), "bass": pack("ベース", "hyper.bass", GREEN, -13, line([[(s, 1.6, r) for s in (0, 3, 6, 10)] for r in (36, 33, 29, 31)]), drive_db=12, glide_ms=0), "drums": drums(-11, HALF)}, "vocal", fx(.7, type="hard_clip", drive=20, tone=9000), fx(type="wavefold", drive=36, bits=5, rate=9000))
+demo("speaker", "インディーポップ", FEMALE, {"vocal": sing("voice_female", -4), "keys": soft(-12, [C, F, C, G]), "drums": drums(-13, BEAT)}, "vocal", fx(drive=9, noise=.1), fx(type="broken", drive=24, noise=.6, output=8))
 
 # ---- 声で遊ぶ ----
-demo("reverse", "さかさまの川", "アンビエント", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-13, [AM, F, C, G])}, "vocal", fx(.5, sync="1/8", fade=15), fx(sync="1/1"))
-demo("stutter", "ボ、ボ、ボート", "エレクトロハウス", FEMALE, {"vocal": sing("voice_female", -5), "chords": pack("コード", "future.saw", BLUE, -17, stabs([C, AM, F, G], [(2, 1.5), (6, 1.5), (10, 1.5), (14, 1.5)], 92), reverb_send=0), "drums": drums(-10, FOUR)}, "vocal", fx(at_end=True, length="1/2"), fx(at_end=True, length="1/1", rate="1/64", gate=.4, window="1/1", pitch=1), home="clip")
-demo("glitch", "バグった川くだり", "グリッチホップ", MALE, {"vocal": sing("voice_male", 1), "bass": sub(-13, (36, 33, 29, 31), ((0, 3), (6, 2), (10, 4))), "drums": drums(-12, HALF)}, "vocal", fx(chance=.3, crush=.15, pitch=5, seed=7), fx(chance=1, rate="1/32", repeat=1, reverse=.6, crush=1, pitch=24))
-demo("pitch_bend", "ボートが沈む", "トラップポップ", FEMALE, {"vocal": sing("voice_female", -4), "bell": pack("ベル", "kawaii.bell", VIOLET, -15, line([[(0, 2, 84), (6, 2, 79)], [(0, 2, 81), (6, 2, 76)], [(0, 2, 84), (6, 2, 81)], [(0, 2, 79), (6, 4, 83)]])), "drums": drums(-11, HALF)}, "vocal", fx(range=10), fx(range=36, length="2/1", curve=.6), home="clip")
-demo("granular", "霧になった歌", "アンビエント・テクノ", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-15, [C, AM, F, G]), "drums": drums(-14, hits(KICK, R4, (0, 4, 8, 12), 90))}, "vocal", fx(.45, size=140, density=8, spray=150), fx(size=30, density=3, spray=500, pitch_random=12, spread=1, reverse=.6))
-demo("rhythm_gate", "きざむ声", "トランス", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-14, [AM, F, C, G]), "drums": drums(-11, FOUR)}, "vocal", fx(depth=.85, length=.6, pattern="gallop"), fx(rate="1/32", length=.1, smooth=1))
+demo("reverse", "アンビエント", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-13, [AM, F, C, G])}, "vocal", fx(.5, sync="1/8", fade=15), fx(sync="1/1"))
+demo("stutter", "エレクトロハウス", FEMALE, {"vocal": sing("voice_female", -5), "chords": pack("コード", "future.saw", BLUE, -17, stabs([C, AM, F, G], [(2, 1.5), (6, 1.5), (10, 1.5), (14, 1.5)], 92), reverb_send=0), "drums": drums(-10, FOUR)}, "vocal", fx(at_end=True, length="1/2"), fx(at_end=True, length="1/1", rate="1/64", gate=.4, window="1/1", pitch=1), home="clip")
+demo("glitch", "グリッチホップ", MALE, {"vocal": sing("voice_male", 1), "bass": sub(-13, (36, 33, 29, 31), ((0, 3), (6, 2), (10, 4))), "drums": drums(-12, HALF)}, "vocal", fx(chance=.3, crush=.15, pitch=5, seed=7), fx(chance=1, rate="1/32", repeat=1, reverse=.6, crush=1, pitch=24))
+demo("pitch_bend", "トラップポップ", FEMALE, {"vocal": sing("voice_female", -4), "bell": pack("ベル", "kawaii.bell", VIOLET, -15, line([[(0, 2, 84), (6, 2, 79)], [(0, 2, 81), (6, 2, 76)], [(0, 2, 84), (6, 2, 81)], [(0, 2, 79), (6, 4, 83)]])), "drums": drums(-11, HALF)}, "vocal", fx(range=10), fx(range=36, length="2/1", curve=.6), home="clip")
+demo("granular", "アンビエント・テクノ", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-15, [C, AM, F, G]), "drums": drums(-14, hits(KICK, R4, (0, 4, 8, 12), 90))}, "vocal", fx(.45, size=140, density=8, spray=150), fx(size=30, density=3, spray=500, pitch_random=12, spread=1, reverse=.6))
+demo("rhythm_gate", "トランス", FEMALE, {"vocal": sing("voice_female", -4), "pad": pad(-14, [AM, F, C, G]), "drums": drums(-11, FOUR)}, "vocal", fx(depth=.85, length=.6, pattern="gallop"), fx(rate="1/32", length=.1, smooth=1))
 
 # ==== 検査 ====
 def check():
@@ -280,7 +280,6 @@ def check():
             elif isinstance(d["default"], bool): assert isinstance(v, bool), f"{at}: {k}={v}"
             else: assert isinstance(v, (int, float)) and not isinstance(v, bool) and d["min"] <= v <= d["max"], f"{at}: {k}={v}"
     assert set(DEMOS) == set(spec["effects"]), set(DEMOS) ^ set(spec["effects"])
-    assert len({d["title"] for d in DEMOS.values()}) == len(DEMOS), "題名の重複"
     for type, d in DEMOS.items():
         end, clips = d["bars"] * BAR, d["on"] == "clips"
         assert 2 <= len(d["tracks"]) <= 4 and d.get("home") in (None, "clip") and d["bars"] == (8 if clips else 4), type

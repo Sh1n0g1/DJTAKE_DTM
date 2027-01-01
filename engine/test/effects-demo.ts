@@ -8,7 +8,7 @@ export const SR = 48000, BAR = 3840, S16 = 240;
 export interface Setting { params: Params; mix?: number }
 /** 歌の素材を置いたクリップ。位置はtick、長さは素材のフレーム */
 export interface VoiceClip { media: string; start: number; offset: number; length: number; gain_db: number; fade_in: number; fade_out: number }
-export interface Demo { title: string; genre: string; bpm: number; bars: number; on: string; split?: number; home?: 'clip'; good: Setting; much: Setting; tracks: Record<string, { name: string; color: string; volume: number; pan?: number; instrument: any; notes: Note[]; cc?: Record<string, AutoPoint[]>; clips?: VoiceClip[]; pre?: { type: string; params: Params }[] }> }
+export interface Demo { genre: string; bpm: number; bars: number; on: string; split?: number; home?: 'clip'; good: Setting; much: Setting; tracks: Record<string, { name: string; color: string; volume: number; pan?: number; instrument: any; notes: Note[]; cc?: Record<string, AutoPoint[]>; clips?: VoiceClip[]; pre?: { type: string; params: Params }[] }> }
 export const DEMOS = (raw as unknown as { demos: Record<string, Demo> }).demos;
 export type Stereo = [Float32Array, Float32Array];
 /** 同梱の歌。画面ではサーバーから届くものと同じ録音 */
